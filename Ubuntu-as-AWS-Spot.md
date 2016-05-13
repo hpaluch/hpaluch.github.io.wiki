@@ -23,7 +23,7 @@ Typical spot price for `us-east-1c` (May 2016) is:
 
 ### Example permissions for AWS CLI user
 
-Here are my example permissions (set them via [[IAM console|https://console.aws.amazon.com/iam/home?region=us-east-1#home]]:
+Here are my example permissions (set them via [[IAM console|https://console.aws.amazon.com/iam/home?region=us-east-1#home]]):
 
 Managed Policies:
 
@@ -64,7 +64,8 @@ Inline Policies:
 > Please refine and review these policies before applying them.
 >
 > Keep in mind to **never** expose access keys of such powerful IAM users - malicious people
-> can misuse it to create hundred of Spot instances for each AZ thus having serious consequences you!
+> can misuse it to create hundred of Spot instances for each AZ thus having serious consequences
+> for you!
 >
 > See https://bitcalm.com/blog/howi-became-12000-amazons-debtor-in-24-hours/ for one such
 > example (with happy end).   
