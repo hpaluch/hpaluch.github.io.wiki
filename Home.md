@@ -4,6 +4,9 @@ Here shall be published my tips manuals and tutorials.
 
 ##My KB Wiki Pages
 
+* AWS (Cloud)
+  * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
+
 * General
   * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
 
