@@ -2,13 +2,16 @@ Welcome to the Henryk's Wiki Knowledge Base (KB)!
 
 Here shall be published my tips manuals and tutorials.
 
-My KB Wiki Pages
--------------
+##My KB Wiki Pages
 
-* [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
+* General
+  * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
 
-Resources
----------
+* Windows related
+  * [[RDP from Linux]]
+
+
+#Resources
 
 * [[Henryk's website|http://www.henryx.info]]
 * [[Henryk's GitHub repositories|https://github.com/hpaluch]]
