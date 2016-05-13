@@ -1,6 +1,6 @@
 # Remote Desktop Protocol (RDP) from Linux
 
-Even Linux users many times need to connect remotely to Window GUI using RDP protcol
+Even Linux users many times need to connect remotely to Windows(R) GUI using RDP protcol
 (in case of Windows there exists client called `mstsc.exe`).
 
 ## Instructions for Ubuntu Linux 14.04.4
@@ -11,11 +11,13 @@ Install `rdesktop` command using
 sudo apt-get install rdesktop
 # sudo may ask for your password
 ```
+
 ### Using rdesktop
 
 ```shell
 rdesktop IP_ADDRESS_OF_WIN_SERVER
 ```
+
 ### Sharing local disk via RDP
 
 You can use ths command:
