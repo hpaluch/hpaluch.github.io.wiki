@@ -8,24 +8,39 @@ of Ruby, but we should be prepared for future...
 
 Ruby 2.0 and Gem2.0 install:
 
-```bash
+```shell
 sudo apt-get install ruby2.0-dev ruby2.0
 ```
 
 Install bundler (into /usr/local/bin) via command:
 
-	:::bash
-	sudo gem2.0 install bundler
+```shell
+sudo gem2.0 install bundler
+```
 
 Clone this Wiki project:
 
-	:::bash
-	git clone https://github.com/hpaluch/hpaluch.github.io.wiki.git
-
+```shell
+git clone https://github.com/hpaluch/hpaluch.github.io.wiki.git
+```
 Install Gollum and its dependencies (may ask for sudo password):
 
-	:::bash
-	bundler install
+```shell
+bundler install
+```
 
+Running Gollum
+--------------
+
+Issue:
+```shell
+bundler exec gollum
+```
+Point your browser to [[http://localhost:4567]]
+
+**Important notes:**
+
+* Gollum sees only __commited__ (=repository) changes, that means you need to invoke git add/commit 
+  to see them
 
 
