@@ -61,6 +61,14 @@ Inline Policies:
 }
 ```
 
+> Please refine and review these policies before applying them.
+>
+> Keep in mind to **never** expose access keys of such powerful IAM users - malicious people
+> can misuse it to create hundred of Spot instances for each AZ thus having serious consequences you!
+>
+> See https://bitcalm.com/blog/howi-became-12000-amazons-debtor-in-24-hours/ for one such
+> example (with happy end).   
+
 ###Setup scripts
 
 Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
