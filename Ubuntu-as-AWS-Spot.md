@@ -1,17 +1,18 @@
 # Ubuntu on AWS as m1.small Spot instance for $0.0075/hr
 
 Here is quick guide how to request 32-bit Ubuntu Linux as m1.small spot instance on AWS
-for just $0.0075/hr (typically $0.0073/hr)
+for just $0.0075/hr.
 
-Current (May 2016) m1.small On-Demand price for Linux is:
-
+Current (May 2016) m1.small On-Demand price for Linux is (from https://aws.amazon.com/ec2/previous-generation/):
 
 
 |Type    |vCPU| ECU|Memory (GiB)|Instance Storage (GB)|Price|
 |--------|---:|---:|-----------:|--------------------:|--------------:|
 |m1.small|   1|   1|         1.7|              1 x 160|$0.044 per Hour|
 
-Typical spot price for `us-east-1c` (May 2016) is about $0.0073.
+Typical spot price for `us-east-1c` (May 2016) is:
+
+[[files/aws-spot-m1small.png|alt=AWS Spot prices for m1.small classic]]
 
 ##Requirements
 
@@ -20,11 +21,54 @@ Typical spot price for `us-east-1c` (May 2016) is about $0.0073.
 * you need to have created **Key-pair** to access your Linux instance (named as "your_keypair" in this example) and you need to have this keypair accessible on your ssh client machine
 * you need to have created **Security Group** - at least port 22 for SSH should be enabled there
 
+### Example permissions for AWS CLI user
+
+Here are my example permissions (set them via [[IAM console|https://console.aws.amazon.com/iam/home?region=us-east-1#home]]:
+
+Managed Policies:
+
+* AmazonEC2ReadOnlyAccess
+* AmazonVPCReadOnlyAccess
+
+Inline Policies:
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "Stmt1462180585000",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:StopInstances",
+                "ec2:TerminateInstances"
+            ],
+            "Resource": [
+                "arn:aws:ec2:us-east-1::instance/*"
+            ]
+        },
+        {
+            "Sid": "Stmt1462180585001",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:RequestSpotInstances"
+            ],
+            "Resource": [
+                "*"
+            ]
+        }
+    ]
+}
+```
+
+###Setup scripts
+
 Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 
 * `your_keypair` with your Key-pair name
 * `sg-12345678` with your security group
 * you can leave `ami-a3a805c8` unchanged for Ubuntu 14.04.3 LTS, 32-bit
+* you can change Placement/AvailabilityZone to reflect best price
 
 File `request_spot_ubuntu.json`:
 ```json
