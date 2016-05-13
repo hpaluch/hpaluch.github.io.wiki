@@ -2,10 +2,10 @@ Welcome to the Henryk's Wiki Knowledge Base (KB)!
 
 Here shall be published my tips manuals and tutorials.
 
-My Wiki Pages
+My KB Wiki Pages
 -------------
 
-* [[Gollum]]
+* [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
 
 Resources
 ---------
