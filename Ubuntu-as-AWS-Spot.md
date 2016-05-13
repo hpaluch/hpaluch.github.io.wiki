@@ -26,6 +26,7 @@ Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 * `sg-12345678` with your security group
 * you can leave `ami-a3a805c8` unchanged for Ubuntu 14.04.3 LTS, 32-bit
 
+File `request_spot_ubuntu.json`:
 ```json
 {
   "ImageId": "ami-a3a805c8",
@@ -37,6 +38,17 @@ Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
   }
 }
 ```
+
+> If you want another Ubuntu edition (for example 64bit) you can choose from list at
+> https://cloud-images.ubuntu.com/releases/14.04/14.04.3/
+> 
+> However keep in mind that for m1.small it must be:
+> * Region: us-east-1
+> * Storage: instance (not hvm-instance) 
+> * do NOT use VPC - I have no luck fulfilling Spot requests for m1.small in VPC (why?)
+
+> Another note: if you choose improper image the Spot request may return confusing
+> errors (like "Capacity not available)
 
 * create shell script `request_spot_ubuntu.sh` with contents:
 
@@ -74,7 +86,7 @@ chmod a+rx request_spot_ubuntu.sh
 
 ###Connecting to running Ubuntu instance
 
-Invoke this command (replace your_keypair.pem and YOUR_INSTANCE_PUBLIC_IP):
+Invoke this command (replace `your_keypair.pem` and `YOUR_INSTANCE_PUBLIC_IP`):
 
 ```shell
 ssh -i path_to_your/your_keypair.pem ubuntu@YOUR_INSTANCE_PUBLIC_IP
@@ -87,3 +99,4 @@ sudo apt-get upgrade
 ```
 
 > NOTE: you may be billed additional "inter AZ data transfer rate" (!) - about $0.01 for 300MB of upgrade data
+
