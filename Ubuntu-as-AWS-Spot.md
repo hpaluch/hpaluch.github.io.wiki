@@ -3,7 +3,7 @@
 Here is quick guide how to request 32-bit Ubuntu Linux as m1.small spot instance on AWS
 for just $0.0075/hr (typically $0.0073/hr)
 
-Typical m1.small On-Demand price is:
+Current (May 2016) m1.small On-Demand price for Linux is:
 
 
 
@@ -11,5 +11,79 @@ Typical m1.small On-Demand price is:
 |--------|---:|---:|-----------:|--------------------:|--------------:|
 |m1.small|   1|   1|         1.7|              1 x 160|$0.044 per Hour|
 
-Typical spot price for `us-east-1c` as of May/2016 is about $0.0073.
+Typical spot price for `us-east-1c` (May 2016) is about $0.0073.
 
+##Requirements
+
+* you need to have installed and working AWS CLI
+* you need proper permissions for your AWS CLI user
+* you need to have created **Key-pair** to access your Linux instance (named as "your_keypair" in this example) and you need to have this keypair accessible on your ssh client machine
+* you need to have created **Security Group** - at least port 22 for SSH should be enabled there
+
+Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
+
+* `your_keypair` with your Key-pair name
+* `sg-12345678` with your security group
+* you can leave `ami-a3a805c8` unchanged for Ubuntu 14.04.3 LTS, 32-bit
+
+```json
+{
+  "ImageId": "ami-a3a805c8",
+  "KeyName": "your_keypair",
+  "SecurityGroupIds": [ "sg-12345678" ],
+  "InstanceType": "m1.small",
+  "Placement": {
+    "AvailabilityZone": "us-east-1c"
+  }
+}
+```
+
+* create shell script `request_spot_ubuntu.sh` with contents:
+
+```shell
+et -ex
+cd `dirname $0`
+dryrun=" --dry-run "
+
+aws ec2 request-spot-instances $dryrun --spot-price 0.0075 \
+   --instance-count 1 \
+   --type one-time \
+   --launch-specification file://`pwd`/request_spot_ubuntu.json
+```
+
+* fix permissions on script:
+```shell
+chmod a+rx request_spot_ubuntu.sh
+```
+
+* try this script (it is in dry-run mode):
+
+```shell
+./request_spot_ubuntu.sh
+```
+
+* if everything works well, comment out the line
+
+```shell
+#dryrun=" --dry-run "
+```
+
+* and run that script again
+
+* Watch your request state and/or running instances on AWS console
+
+###Connecting to running Ubuntu instance
+
+Invoke this command (replace your_keypair.pem and YOUR_INSTANCE_PUBLIC_IP):
+
+```shell
+ssh -i path_to_your/your_keypair.pem ubuntu@YOUR_INSTANCE_PUBLIC_IP
+```
+
+You can upgrade your Ubuntu to latest version using command:
+
+```shell
+sudo apt-get upgrade
+```
+
+> NOTE: you may be billed additional "inter AZ data transfer rate" (!) - about $0.01 for 300MB of upgrade data
