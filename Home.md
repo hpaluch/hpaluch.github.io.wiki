@@ -1,0 +1,16 @@
+Welcome to the Henryk's Wiki Knowledge Base (KB)!
+
+Here shall be published my tips manuals and tutorials.
+
+My Wiki Pages
+-------------
+
+TODO
+
+Resources
+---------
+
+* [[Henryk's website|http://www.henryx.info]]
+* [[Henryk's GitHub repositories|https://github.com/hpaluch]]
+* [[Henryk's BitBucket repositories|https://bitbucket.org/hpaluch]]
+
