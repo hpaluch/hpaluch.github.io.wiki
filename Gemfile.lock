@@ -3,6 +3,7 @@ GEM
   specs:
     charlock_holmes (0.7.3)
     diff-lcs (1.2.5)
+    github-markdown (0.6.9)
     github-markup (1.4.0)
     gitlab-grit (2.8.1)
       charlock_holmes (~> 0.6)
@@ -49,6 +50,7 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
+  github-markdown
   gollum
 
 BUNDLED WITH
