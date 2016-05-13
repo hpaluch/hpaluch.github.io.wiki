@@ -8,8 +8,9 @@ of Ruby, but we should be prepared for future...
 
 Ruby 2.0 and Gem2.0 install:
 
-	:::bash
-	sudo apt-get install ruby2.0-dev ruby2.0
+```bash
+sudo apt-get install ruby2.0-dev ruby2.0
+```
 
 Install bundler (into /usr/local/bin) via command:
 
