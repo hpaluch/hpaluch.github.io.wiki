@@ -1,6 +1,6 @@
 # How to create git branch from working directory changes
 
-Here is a typical situation from my project [https://bitbucket.org/hpaluch/react-diag]:
+Here is a typical situation from my project [[https://bitbucket.org/hpaluch/react-diag]]:
 * my current branch is `master`
 * I made lot of local changes to working directory (no `add` and no `commit` yet)
 * Suddenly I decided that to store these changes into new branch (called `lunr_fulltext`)
@@ -24,7 +24,7 @@ add 'data-small/data.js'
 add 'lib/lunr.min.js'
 ```
 
-Here is solution - from [[http://stackoverflow.com/questions/1394797/move-existing-uncommited-work-to-a-new-branch-in-git]
+Here is solution - from [[http://stackoverflow.com/questions/1394797/move-existing-uncommited-work-to-a-new-branch-in-git]]
 
 * stash you working directory to temp area:
 ```shell
@@ -72,7 +72,7 @@ git log --graph --all --decorate --oneline
 * 76936f0 (HEAD, origin/master, origin/HEAD, master) Setup on Ubuntu 14
 * 92f2411 Now using browserify
 ```
-That's all 
-* our changes went to lunr_fulltext branch only.
+That's all:
+* our changes went to `lunr_fulltext `branch only.
 * Our working directory is copy of original `master` prior these changes...
 * add/commit will go again to `master` branch
