@@ -10,6 +10,7 @@ Here shall be published my tips manuals and tutorials.
 * General
   * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
+  * [[Git branch from working directory]]
 
 * Windows related
   * [[RDP from Linux]]
