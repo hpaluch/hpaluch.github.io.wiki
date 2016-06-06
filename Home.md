@@ -12,6 +12,9 @@ Here shall be published my tips manuals and tutorials.
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
   * [[Git branch from working directory]]
 
+* Ubuntu
+  * [[Fix printing on LaserJet 1100A]]
+
 * Windows related
   * [[RDP from Linux]]
 
