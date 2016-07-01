@@ -11,6 +11,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
   * [[Git branch from working directory]]
+  * [[Nginx root vs alias]]
 
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
