@@ -6,8 +6,8 @@ location /ks/ {
 		root /opt/images/;
 }
 ```
-This is wrong! The URL `http://localhost/ks/` is be mapped to `/opt/images/ks` by Nginx (but in Apache
- maps it just to `/opt/images`)
+**This is wrong!** The URL `http://localhost/ks/` is mapped to `/opt/images/ks` by Nginx (but in Apache
+ it maps just to `/opt/images`)
 
 The right way is to use Nginx's `alias` option:
 
