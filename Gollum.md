@@ -1,6 +1,17 @@
 Gollum (local editor for GitHub Wiki Pages)
 ==========================================
 
+Setup for Uubntu 16.04 LTS
+--------------------------
+
+Install Ruby 2 and its requirements:
+
+```bash
+sudo apt-get install ruby-bundler ruby-dev
+# this is required by charlock_holmes gem:
+sudo apt-get install libicu-dev libz-dev
+```
+
 Setup for Ubuntu 14.04.4 LTS
 ----------------------------
 Note: strictly speaking Gollum should be usable with older versions
@@ -17,6 +28,9 @@ Install bundler (into /usr/local/bin) via command:
 ```shell
 sudo gem2.0 install bundler
 ```
+
+Common setup
+------------
 
 Clone this Wiki project:
 
