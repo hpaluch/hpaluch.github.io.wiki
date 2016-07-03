@@ -20,7 +20,28 @@ To install Windows 7 you need:
 
 # Creating Win7 VM
 
-Start *Virtual Machine Manager* (either from you favorite Desktop, or issuing `virt-manager` from terminal).
+* Start *Virtual Machine Manager* (either from you favorite Desktop, or issuing `virt-manager` from terminal).
+* Click on Icon *Create a new virtual machine*
+* Keep *Local install media...* selection and click on *Forward*
+* Select *Use ISO image* and *Browse...* to your Win7 installation DVD
+* Click on *Forward*
+* Use proper CPU and Memory for Win7 for example:
+  * 1x CPU
+  * 2048MB of RAM
+* Keep selected *Enable storage* and *Create disk image...* - recomended size is 30GB or more.
+* Click on *Forward*
+* Select checkbox *Customize configuration before install*
+* Click on *Finish*
+
+Now we need to ajdust our configuration:
+
+* switch to *Virtual hardware details* (Icon with "i")
+* Click on *IDE Disk 1*
+  * expand *Advanced*
+  * change Disk bus to "VirtIO" and click on "Apply" - sometimes error appears - click on "OK" and try
+    to switch between *Show the graphical console* and *Show Virtual hardware details*
+
+TODO
 
 TODO...
 
