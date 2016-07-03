@@ -68,14 +68,21 @@ Now you can finally click on toolbar *Power on virtual machine*
 * Click on *Next*
 * click on *Install Now*
 
+> NOTE: At any time you can yuse *Ctrl-Alt* to release mouse from KVM to X-Window
 
+* Click agreement
+* Click on *Custom (Advanced)* installation Type
+* there would be warning `No drives were found`
+  * click on *Load Driver*
+  * click *Browse*
+  * On driver labeled *win-virtio...* Expand path to `\viostor\w7\amd64`
+  * confirm driver *RedHat VirtIO SCSI controller* clicking on *Next*
+* now there should be visible *Disk 0 unallocated space*
+* click on *Next* - Windows should start Copying and Expanding files
 
-
-TODO
-
-TODO...
-
-
+TODO:
+* Network driver
+* Graphics driver
 
 
 ##Resources
