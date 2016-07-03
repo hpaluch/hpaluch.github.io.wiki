@@ -56,6 +56,20 @@ Now we need to ajdust our configuration:
   * Using *Manage...* Add your `virtio-win-*.iso` image
   * click on *Finish*
 * on your both *IDE CD-ROMs* select checkbox *Shareable* and clik on *Apply*
+* click on your *IDE CD-ROM1* and use *Connect* button to connect it to your Win7 Installation DVD
+  (in may case that association in Wizard was lost for some reason)
+* click on *Boot options* and add *IDE CDROM1* as First bootable device, click on *Apply*
+
+
+
+Now you can finally click on toolbar *Power on virtual machine*
+* click on *Show the graphical console* to see Windows boot
+* After a while a window *Install Windows* should appear
+* Click on *Next*
+* click on *Install Now*
+
+
+
 
 TODO
 
