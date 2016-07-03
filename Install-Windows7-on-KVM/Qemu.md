@@ -1,3 +1,5 @@
+> WARNING: This guide is in progress...
+
 If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve two problems:
 
 * lockup on boot (ending with _Starting Windows_ with animated logo)
