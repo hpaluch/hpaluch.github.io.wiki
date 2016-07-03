@@ -35,11 +35,27 @@ To install Windows 7 you need:
 
 Now we need to ajdust our configuration:
 
+* ensure that your new guest is NOT running (use *Power Off* if it is running)
 * switch to *Virtual hardware details* (Icon with "i")
 * Click on *IDE Disk 1*
   * expand *Advanced*
   * change Disk bus to "VirtIO" and click on "Apply" - sometimes error appears - click on "OK" and try
     to switch between *Show the graphical console* and *Show Virtual hardware details*
+* click on *Display Spice*
+  * change *Type* from *Spice server* to *VNC Server*
+* click on *Apply*
+* click on *Video QXL*
+  * change *Model* from *QXL* to *Cirrus*
+* click on *Apply*
+* click on *NIC: ...*
+  * change *Device Model* to *VirtIO*
+* click on *Apply*
+* Remove *Sound: ich6*
+* click on *Add hardware*
+  * select *Storage* and select on *Device Type*: *CD-ROM Device*
+  * Using *Manage...* Add your `virtio-win-*.iso` image
+  * click on *Finish*
+* on your both *IDE CD-ROMs* select checkbox *Shareable* and clik on *Apply*
 
 TODO
 
