@@ -102,7 +102,7 @@ Finally you can click on *Begin installation*
 After few reboots you should have Windows 7 desktop ready.
 However there are few things that need to be fixed...
 
-## Installing Network driver
+## Installing Network and other RedHat drivers
 
 Windows 7 knows nothing about VirtIO (or KVM at all) - so you need to install network card driver.
 
@@ -118,8 +118,38 @@ Windows 7 knows nothing about VirtIO (or KVM at all) - so you need to install ne
 
 Now you should have installed *RedHat VirtIO Ethernet adapter*
 
+Repeate above steps for remaining *Other devices*:
+
+1. *PCI Device* -> should install *VirtIO Balloon Driver*
+2. *PCI Simple Communications Controller* -> *VirtIO-Serial Driver*
+
+##Windows Guest Agent
+
+In your windows guest run from your *virtio-win...* ISO CD Guest agent - in a path like
+`\guest-agent\qemu-ga-64.msi`
+
 ## Accelerated Display Driver
 
+> It seems that MSIE has troubles downloading files from www.spice-space.org (it usually
+> cuts the connection).
+> The known workaround is to dissable HTTP1.1 in Internet Options -> Advanced
+
+This is a bit Tricky:
+* Download [http://www.spice-space.org/download/windows/qxl/qxl-0.1-21/qxl_w7_x64.zip](http://www.spice-space.org/download/windows/qxl/qxl-0.1-21/qxl_w7_x64.zip) to your Windows Guest
+* Use Windows Explorer to extract this file (Right-click and *Extract all...*
+* Run again Device Manager 
+* On Display ->  *Standard VGA Graphics Adapater* choice *Update Driver Software...*
+* choice *Browse my computer...*
+* immediately choice *Let me pick from a list of device drivers*
+* click on *Have Disk ...*
+* enter path to your extractet driver, for example `C:\Users\YOUR_LOGIN\Downloads\qxl_w7_x64\w7\amd64\`
+* confirm *RedHat QXL GPU* and click *Next*
+* confirm with *Yes* driver Warning
+
+Ooooppss...
+
+
+Also, download [http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe](http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe) and run them.
 
 
 ##Resources
