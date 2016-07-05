@@ -17,8 +17,8 @@ sudo apt-get install virt-manager qemu-kvm libvirt-bin ubuntu-vm-builder bridge-
 # Requirements
 To install Windows 7 you need:
 * Windows 7 installation DVD in ISO file (licensed original of course!)
-* VirtIO driver disk - get it from [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso) or look at
-  [http://www.linux-kvm.org/page/WindowsGuestDrivers/Download_Drivers](http://www.linux-kvm.org/page/WindowsGuestDrivers/Download_Drivers) for recent version.
+* VirtIO driver disk - download from [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso) or look at
+  [https://fedoraproject.org/wiki/Windows_Virtio_Drivers](https://fedoraproject.org/wiki/Windows_Virtio_Drivers) for recent version of VirtIO drivers
 
 # Creating Win7 VM
 
@@ -26,23 +26,27 @@ To install Windows 7 you need:
 * Click on Icon *Create a new virtual machine*
 * Keep *Local install media...* selection and click on *Forward*
 * Select *Use ISO image* and *Browse...* to your Win7 installation DVD
+* NOTE: OS auto-detection failed in my case, so don't worry - you are not left alone
+* Uncheck *automatically detect OS...*
+* select in listboxes:
+  * OS Type: Windows
+  * Version: Microsoft Windows 7
 * Click on *Forward*
 * Use proper CPU and Memory for Win7 for example:
   * 1x CPU
   * 2048MB of RAM
-* Keep selected *Enable storage* and *Create disk image...* - recomended size is 30GB or more.
+* Keep selected *Enable storage* and *Create disk image...* - recommended size is 30GB or more.
 * Click on *Forward*
-* Select checkbox *Customize configuration before install*
+* Select check-box *Customize configuration before install*
 * Click on *Finish*
 
-Now we need to ajdust our configuration:
+Now we need to adjust our configuration:
 
 * ensure that your new guest is NOT running (use *Power Off* if it is running)
 * switch to *Virtual hardware details* (Icon with "i")
 * Click on *IDE Disk 1*
   * expand *Advanced*
-  * change Disk bus to "VirtIO" and click on "Apply" - sometimes error appears - click on "OK" and try
-    to switch between *Show the graphical console* and *Show Virtual hardware details*
+  * change Disk bus to "VirtIO" and click on "Apply"
 * click on *Display Spice*
   * change *Type* from *Spice server* to *VNC Server*
 * click on *Apply*
@@ -55,16 +59,20 @@ Now we need to ajdust our configuration:
 * Remove *Sound: ich6*
 * click on *Add hardware*
   * select *Storage* and select on *Device Type*: *CD-ROM Device*
-  * Using *Manage...* Add your `virtio-win-*.iso` image
   * click on *Finish*
-* on your both *IDE CD-ROMs* select checkbox *Shareable* and clik on *Apply*
-* click on your *IDE CD-ROM1* and use *Connect* button to connect it to your Win7 Installation DVD
-  (in may case that association in Wizard was lost for some reason)
-* click on *Boot options* and add *IDE CDROM1* as First bootable device, click on *Apply*
+* click on your *IDE CDROM 1* and change:
+  * click on Connect and select your `virt-winio-*.iso`
+  * enable checkbox *Shareable*
+  * click on *Apply*
+* click on *IDE CDROM 2* and change:
+  * click on *Connect* and select your Windows 7 installation DVD ISO
+  * enable checkbox *Shareable*
+  * click on *Apply*
 
+* click on *Boot options* and add *IDE CDROM 2* as First bootable device, click on *Apply*
 
+Finally you can click on *Begin installation*
 
-Now you can finally click on toolbar *Power on virtual machine*
 * click on *Show the graphical console* to see Windows boot
 * After a while a window *Install Windows* should appear
 * Click on *Next*
