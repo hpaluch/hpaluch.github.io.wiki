@@ -1,4 +1,3 @@
-
 If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve two problems:
 
 * lockup on boot (ending with _Starting Windows_ and animated logo)
@@ -21,17 +20,19 @@ To install Windows 7 you need:
 
 # Creating Win7 VM
 
-* Start *Virtual Machine Manager* (either from you favorite Desktop, or issuing `virt-manager` from terminal).
+* Start *Virtual Machine Manager* (either from your favorite Desktop (LXDE), or issuing `virt-manager` from terminal).
 * Click on Icon *Create a new virtual machine*
 * Keep *Local install media...* selection and click on *Forward*
 * Select *Use ISO image* and *Browse...* to your Win7 installation DVD
-* NOTE: OS auto-detection failed in my case, so don't worry - you are not left alone
+
+> NOTE: OS auto-detection failed in my case, so don't worry - you are not left alone
+
 * Uncheck *automatically detect OS...*
 * select in listboxes:
-  * OS Type: Windows
-  * Version: Microsoft Windows 7
+  * OS Type: *Windows*
+  * Version: *Microsoft Windows 7*
 * Click on *Forward*
-* Use proper CPU and Memory for Win7 for example:
+* Use proper CPU and Memory for Win7, reasonable minimums are:
   * 1x CPU
   * 2048MB of RAM
 * Keep selected *Enable storage* and *Create disk image...* - recommended size is 30GB or more.
@@ -41,11 +42,9 @@ To install Windows 7 you need:
 
 Now we need to adjust our configuration:
 
-* ensure that your new guest is NOT running (use *Power Off* if it is running)
-* switch to *Virtual hardware details* (Icon with "i")
 * Click on *IDE Disk 1*
   * expand *Advanced*
-  * change Disk bus to "VirtIO" 
+  * change *Disk bus* to *VirtIO*
   * click on "Apply"
 * click on *Display Spice*
   * change *Type* from *Spice server* to *VNC Server*
@@ -89,7 +88,10 @@ Finally you can click on *Begin installation*
 
 * confirm license terms (but rather don't read them if you want to sleep well)
 * Click on *Custom (Advanced)* installation Type
-* there _should_ be warning `No drives were found`
+
+> NOTE: there _should_ be warning `No drives were found` - it is expected...
+
+* do this to fix missing Disk Drive problem:
   * click on *Load Driver*
   * click on *Browse*
   * On driver labeled *win-virtio...* Expand path to `\viostor\w7\amd64`
