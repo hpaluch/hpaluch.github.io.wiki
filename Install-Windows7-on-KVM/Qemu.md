@@ -104,11 +104,23 @@ However there are few things that need to be fixed...
 
 ## Installing Network driver
 
-TODO
+Windows 7 knows nothing about VirtIO (or KVM at all) - so you need to install network card driver.
+
+* Open *Control Panel* (in Start menu)
+* hold Win+R and type `devmgmt.msc` to Run box
+* a *Device Manager* should appear
+* Right-click on Other Devices -> Ethernet Controller (with question mark)
+* Click on *Update Driver Software...*
+* choice *Browse my computer for driver software*
+* click on *Browse...* and choice your CD with *Win-VirtIO...* label
+* ensure that *Include subfolders* is checked on - click on Next
+* confirm, that RedHat driver is trusted.
+
+Now you should have installed *RedHat VirtIO Ethernet adapter*
 
 ## Accelerated Display Driver
 
-TODO
+
 
 ##Resources
 
