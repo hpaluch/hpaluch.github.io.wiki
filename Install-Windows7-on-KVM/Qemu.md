@@ -1,11 +1,10 @@
-> WARNING: This guide is in progress...
 
 If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve two problems:
 
-* lockup on boot (ending with _Starting Windows_ with animated logo)
+* lockup on boot (ending with _Starting Windows_ and animated logo)
 * need to have VirtIO disk and drivers for good IO performance
 
-## Setup for Ubuntu 16 LTS
+## Setup for Ubuntu 16.04 LTS 64-bit
 
 Install at least following packages in Ubuntu:
 ```bash
