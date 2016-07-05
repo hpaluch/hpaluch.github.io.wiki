@@ -15,7 +15,7 @@ sudo apt-get install virt-manager qemu-kvm libvirt-bin ubuntu-vm-builder bridge-
 # Requirements
 To install Windows 7 you need:
 * Windows 7 installation DVD in ISO file (licensed original of course!)
-* VirtIO driver disk - download from [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.102/virtio-win-0.1.102.iso) or look at
+* VirtIO driver disk - download from [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.118-2/virtio-win-0.1.118.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.118-2/virtio-win-0.1.118.iso) or look at
   [https://fedoraproject.org/wiki/Windows_Virtio_Drivers](https://fedoraproject.org/wiki/Windows_Virtio_Drivers) for recent version of VirtIO drivers
 
 # Creating Win7 VM
@@ -130,23 +130,16 @@ In your windows guest run from your *virtio-win...* ISO CD Guest agent - in a pa
 
 ## Accelerated Display Driver
 
-> It seems that MSIE has troubles downloading files from www.spice-space.org (it usually
-> cuts the connection).
-> The known workaround is to dissable HTTP1.1 in Internet Options -> Advanced
-
-This is a bit Tricky:
-* Download [http://www.spice-space.org/download/windows/qxl/qxl-0.1-21/qxl_w7_x64.zip](http://www.spice-space.org/download/windows/qxl/qxl-0.1-21/qxl_w7_x64.zip) to your Windows Guest
-* Use Windows Explorer to extract this file (Right-click and *Extract all...*
 * Run again Device Manager 
 * On Display ->  *Standard VGA Graphics Adapater* choice *Update Driver Software...*
 * choice *Browse my computer...*
 * immediately choice *Let me pick from a list of device drivers*
 * click on *Have Disk ...*
-* enter path to your extractet driver, for example `C:\Users\YOUR_LOGIN\Downloads\qxl_w7_x64\w7\amd64\`
+* enter path to your VirtIO driver ISO, for example `E:\qxl\w7\amd64\qxl.inf`
 * confirm *RedHat QXL GPU* and click *Next*
 * confirm with *Yes* driver Warning
 
-Ooooppss...
+> Oops ended with _the driver selected for this device does not support this version of Windows_
 
 
 Also, download [http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe](http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe) and run them.
