@@ -46,34 +46,42 @@ Now we need to adjust our configuration:
 * switch to *Virtual hardware details* (Icon with "i")
 * Click on *IDE Disk 1*
   * expand *Advanced*
-  * change Disk bus to "VirtIO" and click on "Apply"
+  * change Disk bus to "VirtIO" 
+  * click on "Apply"
 * click on *Display Spice*
   * change *Type* from *Spice server* to *VNC Server*
-* click on *Apply*
+  * click on *Apply*
 * click on *Video QXL*
   * change *Model* from *QXL* to *Cirrus*
-* click on *Apply*
+  * click on *Apply*
 * click on *NIC: ...*
   * change *Device Model* to *VirtIO*
-* click on *Apply*
+  * click on *Apply*
 * Remove *Sound: ich6*
 * click on *Add hardware*
   * select *Storage* and select on *Device Type*: *CD-ROM Device*
   * click on *Finish*
-* click on your *IDE CDROM 1* and change:
-  * click on Connect and select your `virt-winio-*.iso`
-  * enable checkbox *Shareable*
-  * click on *Apply*
-* click on *IDE CDROM 2* and change:
+* click on *IDE CDROM 1* and change:
   * click on *Connect* and select your Windows 7 installation DVD ISO
   * enable checkbox *Shareable*
   * click on *Apply*
+* click on your *IDE CDROM 2* and change:
+  * click on Connect and select your `virt-winio-*.iso`
+  * enable checkbox *Shareable*
+  * click on *Apply*
 
-* click on *Boot options* and add *IDE CDROM 2* as First bootable device, click on *Apply*
+> NOTE: There is some rumor, that ordering DVD as Driver ISO First and OS ISO last will
+> automatically load required drivers - but I have never such luck...
+
+* click on *Boot options*
+  * check *Enable Boot Menu*
+  * reorder entries so in this order:
+    * IDE CDROM 1
+    * VirtIO Disk 1
+  * click on Apply
 
 Finally you can click on *Begin installation*
 
-* click on *Show the graphical console* to see Windows boot
 * After a while a window *Install Windows* should appear
 * Click on *Next*
 * click on *Install Now*
@@ -84,7 +92,7 @@ Finally you can click on *Begin installation*
 * Click on *Custom (Advanced)* installation Type
 * there would be warning `No drives were found`
   * click on *Load Driver*
-  * click *Browse*
+  * click on *Browse*
   * On driver labeled *win-virtio...* Expand path to `\viostor\w7\amd64`
   * confirm driver *RedHat VirtIO SCSI controller* clicking on *Next*
 * now there should be visible *Disk 0 unallocated space*
