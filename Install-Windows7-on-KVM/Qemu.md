@@ -1,3 +1,5 @@
+> WARNING: QXL Display driver is not working yet...
+
 If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve two problems:
 
 * lockup on boot (ending with _Starting Windows_ and animated logo)
@@ -129,6 +131,8 @@ In your windows guest run from your *virtio-win...* ISO CD Guest agent - in a pa
 `\guest-agent\qemu-ga-64.msi`
 
 ## Accelerated Display Driver
+
+> WARNING: Does not work yet...
 
 * Run again Device Manager 
 * On Display ->  *Standard VGA Graphics Adapater* choice *Update Driver Software...*
