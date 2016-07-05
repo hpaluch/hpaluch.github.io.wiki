@@ -88,20 +88,26 @@ Finally you can click on *Begin installation*
 
 > NOTE: At any time you can yuse *Ctrl-Alt* to release mouse from KVM to X-Window
 
-* Click agreement
+* confirm license terms (but rather don't read them if you want to sleep well)
 * Click on *Custom (Advanced)* installation Type
-* there would be warning `No drives were found`
+* there _should_ be warning `No drives were found`
   * click on *Load Driver*
   * click on *Browse*
   * On driver labeled *win-virtio...* Expand path to `\viostor\w7\amd64`
   * confirm driver *RedHat VirtIO SCSI controller* clicking on *Next*
 * now there should be visible *Disk 0 unallocated space*
-* click on *Next* - Windows should start Copying and Expanding files
+* just click on *Next* - Windows should start Copying and Expanding files
 
-TODO:
-* Network driver
-* Graphics driver
+After few reboots you should have Windows 7 desktop ready.
+However there are few things that need to be fixed...
 
+## Installing Network driver
+
+TODO
+
+## Accelerated Display Driver
+
+TODO
 
 ##Resources
 
