@@ -15,7 +15,7 @@ Here shall be published my tips manuals and tutorials.
 
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
-  * [[Install Windows7 on KVM Qemu|Install Windows7 on KVM/Qemu]]
+  * [[Install Windows7 on KVM/Qemu|Install Windows7 on KVM Qemu]]
   * [[Using autofs to mount ISO images]]
 
 * Windows related
