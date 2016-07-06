@@ -137,9 +137,9 @@ proper drivers (with exception of Disk driver - it was already done in setup par
 * Right-click on *Other Devices* -> *Ethernet Controller* (with question mark)
   * Click on *Update Driver Software...*
   * choice *Browse my computer for driver software*
-  * click on *Browse...* and choice your CD with *Win-VirtIO...* label
+  * click on *Browse...* and choice your CD with *virtio-win-0.1.1* label
   * ensure that *Include subfolders* is checked on - click on Next
-  * confirm, that RedHat driver is trusted.
+  * confirm *always trust sofwtare from "Red Hat, Inc."*
 
 Now you should have installed *RedHat VirtIO Ethernet adapter*
 
@@ -147,27 +147,19 @@ Repeate above steps for remaining *Other devices*:
 
 1. *PCI Device* -> should install *VirtIO Balloon Driver*
 2. *PCI Simple Communications Controller* -> *VirtIO-Serial Driver*
+3. *Video Controller* -> *Red Hat QXL GPU*
 
-##Windows Guest Agent
+#Windows Guest Agent
 
-In your windows guest run from your *virtio-win...* ISO CD Guest agent - in a path like
+In your windows guest run from your *virtio-win-0.1.1* ISO CD Guest agent - in a path like
 `\guest-agent\qemu-ga-64.msi`
 
-## Accelerated Display Driver
+## Enable Accelerated Display Driver
 
 * Run again Device Manager 
-* On Display ->  *Standard VGA Graphics Adapater* choice *Update Driver Software...*
-* choice *Browse my computer...*
-* immediately choice *Let me pick from a list of device drivers*
-* click on *Have Disk ...*
-* enter path to your VirtIO driver ISO, for example `E:\qxl\w7\amd64\qxl.inf`
-* confirm *RedHat QXL GPU* and click *Next*
-* confirm with *Yes* driver Warning
-
-> Oops ended with _the driver selected for this device does not support this version of Windows_
-
-
-Also, download [http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe](http://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-0.100.exe) and run them.
+* Verify that QXL is detected and working proberly - there should be a device in:
+  * _Display Adapters_ -> *Red Hat QXL GPU*
+* Shutdown your Windows Guest
 
 
 ##Resources
