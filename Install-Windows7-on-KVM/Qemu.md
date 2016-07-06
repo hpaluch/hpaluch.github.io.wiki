@@ -159,7 +159,14 @@ In your windows guest run from your *virtio-win-0.1.1* ISO CD Guest agent - in a
 * Run again Device Manager 
 * Verify that QXL is detected and working proberly - there should be a device in:
   * _Display Adapters_ -> *Red Hat QXL GPU*
-* Shutdown your Windows Guest
+* Shutdown your Windows Guest (thanks to Guest Agent it should be possible to use 
+  event *Virtual Machine Manager* -> *Shut Down*)
+* Switch Manager to *i* icon (*Show Virtual Hardware Details*)
+* Remove these devices:
+  * _Display VNC_
+  * _Video Cirrus_
+
+Power on your Windows Guest - it should work with QXL/Spice now...
 
 
 ##Resources
