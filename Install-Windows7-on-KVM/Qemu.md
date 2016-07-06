@@ -1,9 +1,8 @@
-> WARNING: QXL Display driver is not working yet...
-
-If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve two problems:
+If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolve few problems:
 
 * lockup on boot (ending with _Starting Windows_ and animated logo)
 * need to have VirtIO disk and drivers for good IO performance
+* optional: install QXL graphics card driver
 
 ## Setup for Ubuntu 16.04 LTS 64-bit
 
@@ -119,27 +118,27 @@ _Finally_ you can click on *Begin installation*
 * do this to fix missing Disk Drive problem:
   * click on *Load Driver*
   * click on *Browse*
-  * On driver labeled *win-virtio...* Expand path to `\viostor\w7\amd64`
-  * confirm driver *RedHat VirtIO SCSI controller* clicking on *Next*
+  * On DVD labeled *virtio-win-0.1.1* Expand path to `\viostor\w7\amd64`
+  * confirm driver *Red Hat VirtIO SCSI controller* clicking on *Next*
 * now there should be visible *Disk 0 unallocated space*
 * just click on *Next* - Windows should start Copying and Expanding files
 
 After few reboots you should have Windows 7 desktop ready.
 However there are few things that need to be fixed...
 
-## Installing Network and other RedHat drivers
+## Installing QEMU drivers
 
-Windows 7 knows nothing about VirtIO (or KVM at all) - so you need to install network card driver.
+Windows 7 knows nothing about VirtIO (or KVM at all) - so you need to install
+proper drivers (with exception of Disk driver - it was already done in setup part).
 
-* Open *Control Panel* (in Start menu)
 * hold Win+R and type `devmgmt.msc` to Run box
 * a *Device Manager* should appear
-* Right-click on Other Devices -> Ethernet Controller (with question mark)
-* Click on *Update Driver Software...*
-* choice *Browse my computer for driver software*
-* click on *Browse...* and choice your CD with *Win-VirtIO...* label
-* ensure that *Include subfolders* is checked on - click on Next
-* confirm, that RedHat driver is trusted.
+* Right-click on *Other Devices* -> *Ethernet Controller* (with question mark)
+  * Click on *Update Driver Software...*
+  * choice *Browse my computer for driver software*
+  * click on *Browse...* and choice your CD with *Win-VirtIO...* label
+  * ensure that *Include subfolders* is checked on - click on Next
+  * confirm, that RedHat driver is trusted.
 
 Now you should have installed *RedHat VirtIO Ethernet adapter*
 
@@ -154,8 +153,6 @@ In your windows guest run from your *virtio-win...* ISO CD Guest agent - in a pa
 `\guest-agent\qemu-ga-64.msi`
 
 ## Accelerated Display Driver
-
-> WARNING: Does not work yet...
 
 * Run again Device Manager 
 * On Display ->  *Standard VGA Graphics Adapater* choice *Update Driver Software...*
