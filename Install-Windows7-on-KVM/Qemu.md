@@ -2,7 +2,7 @@ If you plan to install Windows 7 on KVM/Qemu Hypervisor you would need to resolv
 
 * lockup on boot (ending with _Starting Windows_ and animated logo)
 * need to have VirtIO disk and drivers for good IO performance
-* optional: install QXL graphics card driver
+* install QXL graphics card driver (a bit tricky)
 
 ## Setup for Ubuntu 16.04 LTS 64-bit
 
