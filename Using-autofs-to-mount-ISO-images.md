@@ -1,8 +1,10 @@
 There are many ways to mount ISOs with loopback device.
-However good IT profesionall is also lazy (that is - doing least amount of work to get acceptable results).
+However good IT professional *is* lazy (i.e. - doing least amount of work to get acceptable results).
 So it is good idea to use *autofs*
 
 ##Setup for Ubuntu 16.04 LTS
+
+> Everything bellow is done as `root` superuser
 
 Install autofs:
 
