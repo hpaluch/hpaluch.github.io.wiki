@@ -52,18 +52,18 @@ Now we need to adjust our configuration:
   * change *Disk bus* to *VirtIO*
   * click on "Apply"
 * click on *Display Spice*
-  * change *Type* from *Spice server* to *VNC Server*
+  * change *Type:* to *VNC Server*
   * click on *Apply*
 * click on *Video QXL*
-  * change *Model* from *QXL* to *Cirrus*
+  * change *Model:* to *Cirrus*
   * click on *Apply*
 * click on *NIC: ...*
-  * change *Device Model* to *VirtIO*
+  * change *Device Model:* to *VirtIO*
   * click on *Apply*
 * Remove *Sound: ich6*
 * click on *Add hardware*
   * select *Storage*
-  * select *Device Type*: *CDROM Device*
+  * select *Device Type:* to *CDROM Device*
   * click on *Finish*
 * click on *IDE CDROM 1* and change:
   * click on *Connect* and select your Windows 7 installation DVD ISO
@@ -82,14 +82,14 @@ Now we need to adjust our configuration:
   * enable and reorder these entries so that boot menu looks like:
     * IDE CDROM 1
     * VirtIO Disk 1
-    * *...others...*
+    * _...others..._
   * click on Apply
 
-> Now we need to add (temporarily) secondary QXL adapater, otherwise the graphics drivers
+> Now we need to add (temporarily) secondary QXL adapater, otherwise the Windows graphics drivers
 > will be unable to install.
 
-> However - primary adapter must be (temporarily) Cirrus - otherwise we would be unable to see
-> Windows installation program...
+> However - primary adapter must be (temporarily) Cirrus - otherwise Windows would have no chance
+> to display installation setup.
 
 Add QXL using:
 
@@ -121,7 +121,8 @@ _Finally_ you can click on *Begin installation*
   * On DVD labeled *virtio-win-0.1.1* Expand path to `\viostor\w7\amd64`
   * confirm driver *Red Hat VirtIO SCSI controller* clicking on *Next*
 * now there should be visible *Disk 0 unallocated space*
-* just click on *Next* - Windows should start Copying and Expanding files
+* just click on *Next* - Windows should start Copying and Expanding files - the installation
+  itself should take about 30minutes
 
 After few reboots you should have Windows 7 desktop ready.
 However there are few things that need to be fixed...
@@ -142,7 +143,7 @@ proper drivers (with exception of Disk driver - it was already done in setup par
 
 Now you should have installed *RedHat VirtIO Ethernet adapter*
 
-Repeate above steps for remaining *Other devices*:
+Repeat above steps for remaining *Other devices*:
 
 1. *PCI Device* -> should install *VirtIO Balloon Driver*
 2. *PCI Simple Communications Controller* -> *VirtIO-Serial Driver*
@@ -181,7 +182,7 @@ spice://127.0.0.1:5900
 
 In Windows Guest you can verify or change your Adapater settings using:
 
-* Right-Click on somewhere Windows Desktop
+* Right-Click somewhere on Windows Desktop
 * click on *Screen resolution*
 * You should see *Display:* like: *1. (Default Monitor) on Red Hat QXL GPU*
 
