@@ -20,6 +20,9 @@ To install Windows 7 you need:
 * VirtIO driver disk - download from [https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.118-2/virtio-win-0.1.118.iso](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.118-2/virtio-win-0.1.118.iso) or look at
   [https://fedoraproject.org/wiki/Windows_Virtio_Drivers](https://fedoraproject.org/wiki/Windows_Virtio_Drivers) for recent version of VirtIO drivers
 
+> NOTE: It is recommended to use VirtIO Win ISO version 0.1.103 or higher (older versions do not contain
+> QXL graphics drivers)
+
 # Creating Win7 VM
 
 * Start *Virtual Machine Manager* (either from your favorite Desktop (LXDE), or issuing `virt-manager` from terminal).
@@ -39,7 +42,8 @@ To install Windows 7 you need:
   * 2048MB of RAM
 * Keep selected *Enable storage* and *Create disk image...* - recommended size is 30GB or more.
 * Click on *Forward*
-* Select check-box *Customize configuration before install*
+  * change *Name:* to something reasonable
+  * Select check-box *Customize configuration before install*
 * Click on *Finish*
 
 Now we need to adjust our configuration:
@@ -59,28 +63,47 @@ Now we need to adjust our configuration:
   * click on *Apply*
 * Remove *Sound: ich6*
 * click on *Add hardware*
-  * select *Storage* and select on *Device Type*: *CD-ROM Device*
+  * select *Storage*
+  * select *Device Type*: *CDROM Device*
   * click on *Finish*
 * click on *IDE CDROM 1* and change:
   * click on *Connect* and select your Windows 7 installation DVD ISO
   * enable checkbox *Shareable*
   * click on *Apply*
 * click on your *IDE CDROM 2* and change:
-  * click on Connect and select your `virt-winio-*.iso`
+  * click on Connect and select your `virtio-win-0.1.118.iso`
   * enable checkbox *Shareable*
   * click on *Apply*
 
 > NOTE: There is some rumor, that ordering DVD as Driver ISO First and OS ISO last will
-> automatically load required drivers - but I have never such luck...
+> automatically load required drivers - but I had never such luck...
 
 * click on *Boot options*
   * check *Enable Boot Menu*
-  * reorder entries so in this order:
+  * enable and reorder these entries so that boot menu looks like:
     * IDE CDROM 1
     * VirtIO Disk 1
+    * *...others...*
   * click on Apply
 
-Finally you can click on *Begin installation*
+> Now we need to add (temporarily) secondary QXL adapater, otherwise the graphics drivers
+> will be unable to install.
+
+> However - primary adapter must be (temporarily) Cirrus - otherwise we would be unable to see
+> Windows installation program...
+
+Add QXL using:
+
+* Click on *Add Hardware*
+  * Select *Graphics*
+  * Keep *Type:* to *Spice Server*
+  * Click *Finish*
+* again Click on *Add Hardware*
+  * click on *Video*
+  * Change *Model:* to *QXL*
+  * click on *Finish*
+
+_Finally_ you can click on *Begin installation*
 
 * After a while a window *Install Windows* should appear
 * Click on *Next*
