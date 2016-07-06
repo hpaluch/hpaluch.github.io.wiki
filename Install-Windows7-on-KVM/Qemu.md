@@ -20,7 +20,7 @@ To install Windows 7 you need:
   <https://fedoraproject.org/wiki/Windows_Virtio_Drivers> for recent version of VirtIO drivers
 
 > NOTE: According to <https://fedoraproject.org/wiki/Windows_Virtio_Drivers>
-> QXL Graphics drivers is included in *virtio-win-0.1.103-1* and later
+> QXL Graphics driver is included in *virtio-win-0.1.103-1* and later
 > Therefore we use 0.1.118 here (to fulfill this requirement)
 
 # Creating Win7 VM
@@ -109,7 +109,7 @@ _Finally_ you can click on *Begin installation*
 * Click on *Next*
 * click on *Install Now*
 
-> NOTE: At any time you can yuse *Ctrl-Alt* to release mouse from KVM to X-Window
+> NOTE: At any time you can use *Ctrl-Alt* to release mouse from KVM to X-Window
 
 * confirm license terms (but rather don't read them if you want to sleep well)
 * Click on *Custom (Advanced)* installation Type
