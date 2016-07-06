@@ -168,6 +168,25 @@ In your windows guest run from your *virtio-win-0.1.1* ISO CD Guest agent - in a
 
 Power on your Windows Guest - it should work with QXL/Spice now...
 
+Spice can be verified using `virsh` for example:
+```bash
+virsh
+virsh # list
+ Id    Name                           State
+----------------------------------------------------
+ 4     win7tutor                      running
+
+virsh # domdisplay win7tutor
+spice://127.0.0.1:5900
+```
+
+In Windows Guest you can verify or change your Adapater settings using:
+
+* Right-Click on somewhere Windows Desktop
+* click on *Screen resolution*
+* You should see *Display:* like: *1. (Default Monitor) on Red Hat QXL GPU*
+
+That's all.
 
 ##Resources
 
