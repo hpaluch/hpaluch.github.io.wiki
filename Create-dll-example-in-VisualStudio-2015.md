@@ -10,7 +10,16 @@
 
 ## Tutorial
 
-* Run your Visual Studio 2015 (CE)
+Run your Visual Studio 2015 (CE) - for example from Menu or Start...
+
+# Creating Solution and ExampleApp project
+In this part we will create solution *DllExample2015* that would contain these projects:
+
+* ExampleApp
+* ExampleDll
+
+Do this in Visual Studio:
+
 * create new *Solution* clicking on menu File -> New -> Project... (yes - *solution* is created
   from *project* menu :-)
 * Select *Templates* -> *Visual C++* -> *Win32*
@@ -26,4 +35,25 @@
 * on *Application Settings* wizard page:
   * select *Console Application*
 * click on *Finish*
+
+# Creating ExampleDll project
+
+* Click on *Solution Explorer* tab (on right side)
+* right-click on *DllExample2015* Solution
+* Choose *Add* -> *New Project ...*
+* Select *Installed* -> *Visual C/C++* -> *Win32* and *Win32 Project* Item in list
+* fill in:
+  Name: `ExampleDll`
+* click on *OK*
+
+When *Win32 Application Wizard* appears then:
+
+* click *Next*
+* select *Application Type:* `DLL`
+* click *Finish*
+
+xxxx
+
+
+* 
 
