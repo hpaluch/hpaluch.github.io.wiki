@@ -1,3 +1,5 @@
+> Warning: It is work in progress
+
 > Here is a step by step tutorial - how to create and use DLL in Visual Studio 2015
 
 ## Requirements
@@ -41,7 +43,7 @@ Do this in Visual Studio:
 * Click on *Solution Explorer* tab (on right side)
 * right-click on *DllExample2015* Solution
 * Choose *Add* -> *New Project ...*
-* Select *Installed* -> *Visual C/C++* -> *Win32* and *Win32 Project* Item in list
+* Select *Installed* -> *Visual C/C++* -> *Win32* and **Win32 Console** Item in list
 * fill in:
   Name: `ExampleDll`
 * click on *OK*
@@ -52,8 +54,16 @@ When *Win32 Application Wizard* appears then:
 * select *Application Type:* `DLL`
 * click *Finish*
 
-xxxx
+TODO:
+
+* change header, change cpp
+* add Reference
+* add Include path...
+* add include to App
+* add breakpoint
+* debug
 
 
-* 
+
+ 
 
