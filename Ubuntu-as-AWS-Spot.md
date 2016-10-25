@@ -144,7 +144,7 @@ Install jq to your client (workstation) Linux, for example:
 sudo apt-get install jq
 ```
 
-Use this command to get Public DNS names of all your EC2 Instances:
+Use this command to get Public DNS names of all your EC2 Spot Instances:
 ```bash
 aws ec2 describe-instances | jq '.Reservations[].Instances[] | select ( .InstanceLifecycle == "spot" ) | .PublicDnsName'
   OUTPUT: "ec2-1-2-3-4.compute-1.amazonaws.com"
