@@ -55,12 +55,25 @@ Inline Policies:
             ],
             "Resource": [
                 "*"
-            ]
-        }
+            ],
+            "Condition": {
+                "IpAddress": {
+                    "aws:SourceIp": "X.X.X.X/32"
+                }
+            }
+         }
     ]
 }
 ```
-
+>
+> NOTE: replace `X.X.X.X` on line `"aws:SourceIp": "X.X.X.X/32"` 
+> with public IP address of your Client Linux (where you run AWS CLI commands).
+> 
+> You can invoke this command on your Client Linux to get your Public IP address:
+> ```bash
+> curl  http://checkip.amazonaws.com
+> ```
+>
 > Please refine and review these policies before applying them.
 >
 > Keep in mind to **never** expose access keys of such powerful IAM users - malicious people
