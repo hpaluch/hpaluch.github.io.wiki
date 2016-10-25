@@ -139,6 +139,16 @@ chmod a+rx request_spot_ubuntu.sh
 
 ###Connecting to running Ubuntu instance
 
+Install jq to your client (workstation) Linux, for example:
+```bash
+sudo apt-get install jq
+```
+
+Use this command to get Public DNS names of all your EC2 Instances:
+```bash
+aws ec2 describe-instances | jq '.Reservations[].Instances[].PublicDnsName'
+  OUTPUT: "ec2-1-2-3-4.compute-1.amazonaws.com"
+```
 Invoke this command (replace `your_keypair.pem` and `YOUR_INSTANCE_PUBLIC_IP`):
 
 ```shell
