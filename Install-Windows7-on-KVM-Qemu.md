@@ -26,7 +26,7 @@ To install Windows 7 you need:
 
 * Start *Virtual Machine Manager* (either from your favorite Desktop (LXDE), or issuing `virt-manager` from terminal).
 * Click on Icon *Create a new virtual machine*
-* Keep *Local install media...* selection and click on *Forward*
+* Keep *Local install media(ISO image or CDROM)* selection and click on *Forward*
 * Select *Use ISO image* and *Browse...* to your Win7 installation DVD
 
 > NOTE: OS auto-detection failed in my case, so don't worry - you are not alone
