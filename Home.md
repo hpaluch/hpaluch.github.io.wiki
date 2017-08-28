@@ -2,7 +2,7 @@ Welcome to the Henryk's Wiki Knowledge Base (KB)!
 
 Here shall be published my tips manuals and tutorials.
 
-##My KB Wiki Pages
+## My KB Wiki Pages
 
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
@@ -24,7 +24,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Create dll example in VisualStudio 2015]]
 
 
-#Resources
+# Resources
 
 * [[Henryk's website|http://www.henryx.info]]
 * [[Henryk's GitHub repositories|https://github.com/hpaluch]]
