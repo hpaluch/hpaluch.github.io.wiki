@@ -149,7 +149,7 @@ Repeat above steps for remaining *Other devices*:
 2. *PCI Simple Communications Controller* -> *VirtIO-Serial Driver*
 3. *Video Controller* -> *Red Hat QXL GPU*
 
-#Windows Guest Agent
+## Windows Guest Agent
 
 In your windows guest run from your *virtio-win-0.1.1* ISO CD Guest agent - in a path like
 `\guest-agent\qemu-ga-64.msi`
@@ -188,6 +188,6 @@ In Windows Guest you can verify or change your Adapater settings using:
 
 That's all.
 
-##Resources
+## Resources
 
 * [http://www.linux-kvm.org/page/Windows7Install](http://www.linux-kvm.org/page/Windows7Install)
