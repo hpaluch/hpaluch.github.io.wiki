@@ -14,7 +14,7 @@ Typical spot price for `us-east-1c` (October 2016) is:
 
 [[files/aws-spot-m1small.png|alt=AWS Spot prices for m1.small classic]]
 
-##Requirements
+## Requirements
 
 * you need to have installed and working AWS CLI
 * you need proper permissions for your AWS CLI user
@@ -83,7 +83,7 @@ Inline Policies:
 > See https://bitcalm.com/blog/howi-became-12000-amazons-debtor-in-24-hours/ for one such
 > example (with happy end).   
 
-###Setup scripts
+### Setup scripts
 
 Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 
@@ -150,7 +150,7 @@ chmod a+rx request_spot_ubuntu.sh
 
 * Watch your request state and/or running instances on AWS console
 
-###Connecting to running Ubuntu instance
+### Connecting to running Ubuntu instance
 
 Install jq to your client (workstation) Linux, for example:
 ```bash
