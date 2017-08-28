@@ -15,12 +15,12 @@ sudo apt-get install virt-manager qemu-kvm libvirt-bin ubuntu-vm-builder bridge-
 # Requirements
 To install Windows 7 you need:
 * Windows 7 installation DVD in ISO file (licensed original of course!)
-* VirtIO driver disk - download from <https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.118-2/virtio-win-0.1.118.iso> or look at
+* VirtIO driver disk - download from <https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.126-2/virtio-win-0.1.126.iso> or look at
   <https://fedoraproject.org/wiki/Windows_Virtio_Drivers> for recent version of VirtIO drivers
 
 > NOTE: According to <https://fedoraproject.org/wiki/Windows_Virtio_Drivers>
 > QXL Graphics driver is included in *virtio-win-0.1.103-1* and later
-> Therefore we use 0.1.118 here (to fulfill this requirement)
+> Therefore we use 0.1.126 here (to fulfill this requirement)
 
 # Creating Win7 VM
 
