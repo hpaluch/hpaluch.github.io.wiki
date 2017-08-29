@@ -91,7 +91,7 @@ Testing standalone WSO2 EI server:
 * Click on _Try on alternate *http*_ (this is needed because *https* may not work
   due invalid server certificate)
 * Click on _Send_
-* You should see in response windows XML response like:
+* You should see in _Response_ panel XML response like:
   ```xml
   <ns:getVersionResponse xmlns:ns="http://version.services.core.carbon.wso2.org">
      <return>WSO2 Enterprise Integrator-6.1.1</return>
