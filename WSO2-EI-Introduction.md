@@ -44,11 +44,20 @@ Tested Environment is:
 
 ### WSO2 EI
 
+Download/install:
 * Please go to http://wso2.com/integration#download to download WSO2 EI
   * Fill in valid e-mail address 
   * click on _Download Server_
   * you should be redirected to download
     like https://product-dist.wso2.com/products/enterprise-integrator/6.1.1/wso2ei-6.1.1.zip
 * Save `wso2ei-6.1.1.zip` somewhere
+
+Extract ZIP:
+* To extract ZIP right-click on downloaded `wso2ei-6.1.1.zip`
+  and select _Extract all..._
+* Change extraction path to something meaningful, for example:
+  `c:\WSO2\wso2ei-6.1.1`
+* And click on _Extract_ button.
+* After a while there should be extracted WSO2 EI server at `c:\WSO2\wso2ei-6.1.1`
 
 
