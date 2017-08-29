@@ -142,11 +142,15 @@ which would send back response like `Hello, {msg}!`.
 
 Note: This part of tutorial is partially modeled by https://docs.wso2.com/display/EI600/Sending+a+Simple+Message. However we don't rely on invoking other service (we make our own payload).
 
-How to create this service:
+Step-by-step guide how to create service:
+
+Opening Eclipse:
 * Open your Eclipse tooling (if not running from previous chapter) 
   by double-clicking on `c:\WSO2\eclipse\eclipse.exe`
 * Confirm selected workspace if needed
 * Close _Welcome_ Window
+
+Creating `HelloService` projects:
 * In menu select _Developer Studio_ -> _Open Dashboard_
 * Click on _ESB Solution Project_ (it should be the 1st row of the 2nd column)
 * Fill in `HelloService` to _ESB Project Name:_
@@ -156,4 +160,16 @@ How to create this service:
   * _Create Composite Application Project_ (`HelloServiceCompositeApplication`)
 * Click on _Finish_
 
+Creating API:
+* API is Entry point to your new service
+* select _Developer Studio Dashboard_ (this tab should be already there)
+* click on _REST API_
+* Wizard _New Synapse API_ should appear
+* Keep selected _Create a New API Artifact_
+* Click on _Next_
+* Fill in:
+  * Name: `HelloAPI`
+  * Context: `/hello`
+* Click on _Finish_
 
+TODO
