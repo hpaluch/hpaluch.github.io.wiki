@@ -1,4 +1,4 @@
-### WSO2 EI Introduction
+# WSO2 EI Introduction
 
 Here is step by step guide how to install WSO2 EI and create Hello World like service.
 
