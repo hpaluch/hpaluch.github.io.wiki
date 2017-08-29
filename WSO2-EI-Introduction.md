@@ -86,8 +86,17 @@ Testing standalone WSO2 EI server:
 
 * Then open URL displayed on console (in my example https://192.168.122.143:9443/carbon/)
 * Use login/password: admin/admin to login to Carbon Console
-
-TODO: Must switch protocol to 'http' (AJAX would fail on invalid X.509 certificates)
+* Click on _Services_ -> _List_
+* Click on _Try this Service_ link of service `Version`
+* Click on _Try on alternate *http*_ (this is needed because *https* may not work
+  due invalid server certificate)
+* Click on _Send_
+* You should see in response windows XML response like:
+  ```xml
+  <ns:getVersionResponse xmlns:ns="http://version.services.core.carbon.wso2.org">
+     <return>WSO2 Enterprise Integrator-6.1.1</return>
+  </ns:getVersionResponse>
+  ```
 
 ### Installing Eclipse Tooling for EI
 
