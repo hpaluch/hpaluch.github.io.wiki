@@ -256,8 +256,69 @@ Start Carbon Server:
   > Confirm `Allow Access` on _Windows Firewall Dialog_
 
 * Wait until new Browser window appear with Login to Carbon console
-* xxxxxx
+* Also the Server state on `Servers` tab should change to `[Started,Synchronized]`
+
+Fixing error:
+```
+[...] [EI-Core]  WARN - ApplicationManager No artifacts found to be deployed in this server. Ignoring Carbon Application : HelloServiceCompositeApplication_1.0.0.car
+```
+Using following:
+* Expand `HelloServiceCompositeApplication` and open its `pom.xml` (using double-click)
+* In Dependencies Check-ON `HelloService` (it is unchecked which is error!)
+* use `Ctrl`-`S` to Save
+* Now you should see in `Console` tab messages like:
+
+```
+[...] [EI-Core]  INFO - ApplicationManager Deploying Carbon Application : HelloServiceCompositeApplication_1.0.0.car...
+[...] [EI-Core]  INFO - API Initializing API: HelloAPI
+[...] [EI-Core]  INFO - DependencyTracker API : HelloAPI was added to the Synapse configuration successfully - [ Deployed From Artifact Container: HelloServiceCompositeApplication ] 
+[...] [EI-Core]  INFO - APIDeployer API named 'HelloAPI' has been deployed from file : C:\WSO2\wso2ei-6.1.1\tmp\carbonapps\-1234\1504023457577HelloServiceCompositeApplication_1.0.0.car\HelloAPI_1.0.0\HelloAPI-1.0.0.xml
+[...] [EI-Core]  INFO - ApplicationManager Successfully Deployed Carbon Application : HelloServiceCompositeApplication_1.0.0 {super-tenant}
+
+```
+
+### Testing our new `HelloAPI`
+
+For impatient:
+* Open this URL: http://localhost:8280/hello/Boys in your browser
+* Save result as xml, for example `Boys.xml`
+* Open it in your favorite application - even Notepad would suffice
+
+Testing in Carbon console:
+* Login to Carbon console (there should be already browser window)
+  using login/password: admin/admin
+* Click on _Service Bus_ -> _APIs_
+* Copy&Paste _API Invocation URL_
+* Change that URL to something like 
+   may looks like `http://localhost:8280/hello/Clever%20Boys`
+* Try it in your browser (Save as XML file and look into it)
+
+### Installing curl
+For future testing/diagnostics it is really good idea to have curl installed
+* Go to https://skanthak.homepage.t-online.de/download/curl-7.55.1.cab
+* Try this in CMD:
+
+```bat
+md c:\apps\curl
+expand %userprofile%\Downloads\curl-7.55.1.cab -F:* c:\apps\curl
+cd \apps\curl\AMD64
+```
+
+Now try:
+```bat
+C:\apps\curl\AMD64>curl -D - -fsSk http://localhost:8280/hello/Clever%20Boys
+HTTP/1.1 200 OK
+Accept: */*
+Host: localhost:8280
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+Date: Tue, 29 Aug 2017 16:35:55 GMT
+Transfer-Encoding: chunked
+
+<msg>Hello, Clever Boys!</msg>
+```
 
 
+TODO:
+* Fixing content type
+* Content type negotiation (for JSON response)
 
-TODO
