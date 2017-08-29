@@ -172,4 +172,16 @@ Creating API:
   * Context: `/hello`
 * Click on _Finish_
 
+Editing API parameters:
+* Now you should see active tab `HelloAPI.xml` in `Design` mode
+* Click on green box `Resource`
+* Activate `Properties` tab in bottom Windows
+* Change:
+  * URL Style to `URI_TEMPLATE`
+  * focus another entry (for example `Protocol`)
+  * now click on `URI-Template` and fill in: `/{msg}`
+  * again focus something elese (for example `Protocol`)
+  * Rather Save-all files using `Ctrl`-`Shift`-`S`
+
+
 TODO
