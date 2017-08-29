@@ -102,6 +102,11 @@ Testing standalone WSO2 EI server:
      <return>WSO2 Enterprise Integrator-6.1.1</return>
   </ns:getVersionResponse>
   ```
+* When done - hit `Ctrl`-`C` in your Carbon CMD Window
+* After a while confirm `Terminate batch job (Y/N)?` answering `Y`
+
+> Note: we terminated this Carbon instance to avoid later conflict
+> with another instance run directly from _Eclipse Tooling_
 
 ### Installing Eclipse Tooling for EI
 
@@ -110,12 +115,25 @@ Downloading Eclipse Tooling:
 * Fill-in you e-mail address again (if empty - depends on your cookies policy)
 * Click on link _Downlaod Tooling_ -> _for Windows 64-bit_
 * You should be redirected to download https://product-dist.wso2.com/products/enterprise-integrator/6.1.1/developer-studio-ei-eclipse-jee-mars-2-win64-x86_64-1.1.0.zip
-* Unpack downloaded `developer-studio-ei-eclipse-jee-mars-2-win64-x86_64-1.1.0.zip` somewhere
-  for example into `C:\WSO2` directory
-xxx
 
+Unpacking Eclipse:
+* Unpack downloaded `developer-studio-ei-eclipse-jee-mars-2-win64-x86_64-1.1.0.zip`
+  into `C:\WSO2` directory - it should create `eclipse` subfolder (to unzip file use same procedure
+  as for `wso2ei-6.1.1.zip`)
 
-TODO
+Adding path to `javaw.exe`:
+* Right-click on `c:\WSO2\eclipse\eclipse.ini`
+* Select _Open With_ -> _Wordpad_ (Note: Do NOT use Notepad - it is unable to format Unix LF well)
+* Add these two lines just before `-vmargs` line:
+  ```
+  -vm
+  c:\Program Files\Java\jdk1.8.0_144\bin\javaw.exe
+  ```
+* Save/Close `eclipse.ini` in WordPad.
+
+Now you can run `c:\WSO2\eclipse\eclipse.exe`
+* Confirm offered workspace (something like `C:\Users\YOUR_LOGIN\workspace`)
+* Now you should be ready to proceed to next chapter
 
 ## Creating Hello World like service
 
