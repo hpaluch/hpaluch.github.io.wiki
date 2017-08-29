@@ -113,7 +113,7 @@ Testing standalone WSO2 EI server:
 Downloading Eclipse Tooling:
 * Go to http://wso2.com/integration#download page again
 * Fill-in you e-mail address again (if empty - depends on your cookies policy)
-* Click on link _Downlaod Tooling_ -> _for Windows 64-bit_
+* Click on link _Download Tooling_ -> _for Windows 64-bit_
 * You should be redirected to download https://product-dist.wso2.com/products/enterprise-integrator/6.1.1/developer-studio-ei-eclipse-jee-mars-2-win64-x86_64-1.1.0.zip
 
 Unpacking Eclipse:
