@@ -234,7 +234,22 @@ To verify your source:
     </resource>
 </api>
 ```
+
 Register Carbon Server instance:
+* Activate again _Developer Studio Dashboard_ tab
+* Click on _Add Server_ -> _Server_ link
+* Expand/Select: _WSO2_ -> _WSO2 Enterprise Integrator 6.1.0_
+* click on _Next_
+* change `CARBON_HOME` to `C:/WSO2/wso2ei-6.1.1` (it should also clear
+  STOP red mark)
+* click on _Next_
+* clikc on _Next_
+* on _Add and Remove_ add your `HelloServiceCompositeApplication` to right list
+  (select it and click on `Add >` button)
+* click on _Finish_
+
+
+
 
 
 
