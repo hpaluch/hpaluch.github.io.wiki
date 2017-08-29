@@ -248,8 +248,15 @@ Register Carbon Server instance:
   (select it and click on `Add >` button)
 * click on _Finish_
 
+Start Carbon Server:
+* click on bottom window tab `Servers`
+* There should be (after a while) `WSO2 Enterprise Integrator 6.1.0 at localhost [Stopped]`
+* Right-click on it and select _Start_
 
+  > Confirm `Allow Access` on _Windows Firewall Dialog_
 
+* Wait until new Browser window appear with Login to Carbon console
+* xxxxxx
 
 
 
