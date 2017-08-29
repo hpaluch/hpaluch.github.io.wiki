@@ -27,7 +27,7 @@ Tested Environment is:
  
 ## Installation
 
-### Oracle JDK
+### Installing Oracle JDK
 * Please download Oracle JDK 1.8 (JDK 8 is required for WSO2 EI 6.1.1)
   from http://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html
   as `Windows x64` item.
@@ -42,7 +42,7 @@ Tested Environment is:
 * After install please note your JDK location, typically it is something like:
   `c:\Program Files\Java\jdk1.8.0_144`
 
-### WSO2 EI
+### Installing WSO2 EI
 
 Download/install:
 * Please go to http://wso2.com/integration#download to download WSO2 EI
@@ -83,11 +83,11 @@ CARBON_HOME environment variable is set to c:\WSO2\WSO2EI~1.1\bin\..
 
 > Confirm _Allow Access_ when Windows Firewall dialog appears.
 
-### Eclipse Tooling for EI
+### Installing Eclipse Tooling for EI
 
 TODO
 
-### Creating Hello World like service
+## Creating Hello World like service
 
 TODO
 
