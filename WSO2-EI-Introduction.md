@@ -18,9 +18,20 @@ One compelling reason to use WSO2 EI (instead of Apache Synapse) is nice
 Eclipse based IDE for development (called "Tooling" on http://wso2.com/integration#download page).
 
 ## Requirements
-Windows 7 Professional SP1 was used as OS for both development and deployment.
+Tested Environment is:
+* OS: Windows 7 Professional SP1, 64-bit
+* 1xCPU
+* 2GB RAM
+* 30GB disk
+* KVM-QEMU Hypervisor (please see [[xxxxx]] for more information).
  
 ## Installation
 
-TODO
+### Oracle JDK
+* Please download Oracle JDK 1.8 (JDK 8 is required for WSO2 EI 6.1.1)
+  from http://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html
+  as `Windows x64` item.
+  Note: Version 8u144 (`jdk-8u144-windows-x64.exe`) was used.
+* Run downloaded exe (in this case `jdk-8u144-windows-x64.exe`)
+* Ensure that you have checked ``
 
