@@ -137,5 +137,23 @@ Now you can run `c:\WSO2\eclipse\eclipse.exe`
 
 ## Creating Hello World like service
 
-TODO
+Here we will create very simple REST-like service with one `msg` argument
+which would send back response like `Hello, {msg}!`.
+
+Note: This part of tutorial is partially modeled by https://docs.wso2.com/display/EI600/Sending+a+Simple+Message. However we don't rely on invoking other service (we make our own payload).
+
+How to create this service:
+* Open your Eclipse tooling (if not running from previous chapter) 
+  by double-clicking on `c:\WSO2\eclipse\eclipse.exe`
+* Confirm selected workspace if needed
+* Close _Welcome_ Window
+* In menu select _Developer Studio_ -> _Open Dashboard_
+* Click on _ESB Solution Project_ (it should be the 1st row of the 2nd column)
+* Fill in `HelloService` to _ESB Project Name:_
+* Keep also checked and generated names for all 3 projects:
+  * _Create Registry Resources Project_ (`HelloServiceRegistry`)
+  * _Create Connector Exporter Project_ (`HelloServiceConnectorExporter`)
+  * _Create Composite Application Project_ (`HelloServiceCompositeApplication`)
+* Click on _Finish_
+
 
