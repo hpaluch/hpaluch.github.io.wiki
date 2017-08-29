@@ -78,10 +78,16 @@ c:\WSO2\wso2ei-6.1.1\bin>integrator.bat
 JAVA_HOME environment variable is set to c:\Program Files\Java\jdk1.8.0_144
 CARBON_HOME environment variable is set to c:\WSO2\WSO2EI~1.1\bin\..
 ...
-
+[...] []  INFO - StartupFinalizerServiceComponent WSO2 Carbon started in 385 sec
+[...] []  INFO - CarbonUIServiceComponent Mgt Console URL  : https://192.168.122.143:9443/carbon/
   ```
 
 > Confirm _Allow Access_ when Windows Firewall dialog appears.
+
+* Then open URL displayed on console (in my example https://192.168.122.143:9443/carbon/)
+* Use login/password: admin/admin to login to Carbon Console
+
+TODO: Must switch protocol to 'http' (AJAX would fail on invalid X.509 certificates)
 
 ### Installing Eclipse Tooling for EI
 
