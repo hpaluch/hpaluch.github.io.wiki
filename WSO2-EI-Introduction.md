@@ -208,7 +208,33 @@ Transporting message from Inboud to Outbound:
 Sending back our XML response:
 * Drag-and-drop `Send` anywhere to Outbound flow (there are `<-` left arrows on this area)
 
+To verify your source:
+* activate `Source` tab of ``HelloAPI.xml`
+* It should look like:
 
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<api context="/hello" name="HelloAPI" xmlns="http://ws.apache.org/ns/synapse">
+    <resource methods="GET" uri-template="/{msg}">
+        <inSequence>
+            <payloadFactory description="XML Response" media-type="xml">
+                <format>
+                    <msg xmlns="">Hello, $1!</msg>
+                </format>
+                <args>
+                    <arg evaluator="xml" expression="get-property('uri.var.msg')"/>
+                </args>
+            </payloadFactory>
+            <loopback description="Loopback"/>
+        </inSequence>
+        <outSequence>
+            <send/>
+        </outSequence>
+        <faultSequence/>
+    </resource>
+</api>
+```
+Register Carbon Server instance:
 
 
 
