@@ -82,3 +82,12 @@ CARBON_HOME environment variable is set to c:\WSO2\WSO2EI~1.1\bin\..
   ```
 
 > Confirm _Allow Access_ when Windows Firewall dialog appears.
+
+### Eclipse Tooling for EI
+
+TODO
+
+### Creating Hello World like service
+
+TODO
+
