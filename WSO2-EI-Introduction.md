@@ -305,8 +305,8 @@ cd \apps\curl\AMD64
 ```
 
 Now try:
-```bat
-C:\apps\curl\AMD64>curl -D - -fsSk http://localhost:8280/hello/Clever%20Boys
+```
+curl -D - -fsSk http://localhost:8280/hello/Clever%20Boys
 HTTP/1.1 200 OK
 Accept: */*
 Host: localhost:8280
