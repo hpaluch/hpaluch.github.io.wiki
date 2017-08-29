@@ -23,7 +23,7 @@ Tested Environment is:
 * 1xCPU
 * 2GB RAM
 * 30GB disk
-* KVM-QEMU Hypervisor (please see [[xxxxx]] for more information).
+* KVM-QEMU Hypervisor (please see [[Install Windows7 on KVM Qemu]] for more information).
  
 ## Installation
 
