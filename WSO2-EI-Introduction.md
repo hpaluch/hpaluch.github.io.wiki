@@ -66,7 +66,7 @@ Extract ZIP:
 
 Testing standalone WSO2 EI server:
 * Add to beginning of `c:\WSO2\wso2ei-6.1.1\bin\integrator.bat` line setting JAVA_HOME:
-  ```winbatch
+  ```bat
 @echo off
 rem Remember to change the path is you installed different JDK or in different target...
 set JAVA_HOME=c:\Program Files\Java\jdk1.8.0_144
