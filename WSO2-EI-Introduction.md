@@ -14,7 +14,7 @@ WSO2 ESB itself is based on Apache Synapse (see http://synapse.apache.org/) and 
 uses WSO2 Carbon (OSGi based application server) as container. Please
 see http://wso2.com/products/carbon/ for more information about WSO2 Carbon.
 
-One compelling reason to use WSO2 EI (instead of Apache Synapse) is nice
+One good reason to use WSO2 EI (instead of Apache Synapse) is nice
 Eclipse based IDE for development (called "Tooling" on http://wso2.com/integration#download page).
 
 ## Requirements
@@ -40,6 +40,15 @@ Tested Environment is:
   * _Public JRE_
 * They are not needed for WSO2 EI and especially _Public JRE_ is quite obtrusive.
 * After install please note your JDK location, typically it is something like:
-  `xxx`
+  `c:\Program Files\Java\jdk1.8.0_144`
+
+### WSO2 EI
+
+* Please go to http://wso2.com/integration#download to download WSO2 EI
+  * Fill in valid e-mail address 
+  * click on _Download Server_
+  * you should be redirected to download
+    like https://product-dist.wso2.com/products/enterprise-integrator/6.1.1/wso2ei-6.1.1.zip
+* Save `wso2ei-6.1.1.zip` somewhere
 
 
