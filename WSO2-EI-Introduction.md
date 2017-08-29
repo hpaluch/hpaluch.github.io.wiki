@@ -85,6 +85,9 @@ Testing standalone WSO2 EI server:
 > Confirm _Allow Access_ when Windows Firewall dialog appears.
 
 * Then open URL displayed on console (in my example https://192.168.122.143:9443/carbon/)
+  > NOTE: it seems that current Carbon Application server contains expired
+  > certificate - please see https://github.com/wso2/carbon-kernel/issues/1442
+  > Temporary solution: Just accept it...
 * Use login/password: admin/admin to login to Carbon Console
 * Click on _Services_ -> _List_
 * Click on _Try this Service_ link of service `Version`
