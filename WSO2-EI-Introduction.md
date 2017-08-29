@@ -33,5 +33,13 @@ Tested Environment is:
   as `Windows x64` item.
   Note: Version 8u144 (`jdk-8u144-windows-x64.exe`) was used.
 * Run downloaded exe (in this case `jdk-8u144-windows-x64.exe`)
-* Ensure that you have checked ``
+* Ensure that you have checked ON:
+  * _Development Tools_
+* You may UNcheck both:
+  * _Source Code_
+  * _Public JRE_
+* They are not needed for WSO2 EI and especially _Public JRE_ is quite obtrusive.
+* After install please note your JDK location, typically it is something like:
+  `xxx`
+
 
