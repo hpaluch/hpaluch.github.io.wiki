@@ -183,5 +183,33 @@ Editing API parameters:
   * again focus something elese (for example `Protocol`)
   * Rather Save-all files using `Ctrl`-`Shift`-`S`
 
+Now we have reeady API with context like `/hello/Clever%20Boys` - but it does not return response
+data yet.
+
+To create response:
+* click back to your tab `HelloAPI.xml`
+* in _Palette_ expand _Mediators_ and select _PayloadFactory_
+* Drag and drop _PayloadFactory_ at at the right of _right Arrow_ from API Resource greenbox
+* Name it `XML Response`
+* Go to `Properties` tab and fill in:
+  *  Payload: change `<inline/>` to:
+     ```xml
+     <msg>Hello, $1!</msg>
+     ```
+  * Args: click on _Add_
+    * Change _Type_ to `Expression`
+    * Change _Value_ to `get-property('var.uri.msg')`
+* Go back to `Design`
+* In palette expand again _Mediators_
+
+Transporting message from Inboud to Outbound:
+* Drag-and-Drop `Loopback` right after our existing `XML Response` _PayloadFactory_
+
+Sending back our XML response:
+* Drag-and-drop `Send` anywhere to Outbound flow (there are `<-` left arrows on this area)
+
+
+
+
 
 TODO
