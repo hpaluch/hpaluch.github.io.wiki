@@ -59,7 +59,7 @@ Extract ZIP:
   `c:\WSO2\wso2ei-6.1.1`
 * And click on _Extract_ button.
 * After a while there should be extracted WSO2 EI server at `c:\WSO2\wso2ei-6.1.1`
-* WARNING: Windows ZIP Extraction is terribly slow (it showed 17minut estimated remaining time for me!!!).
+* WARNING: Windows ZIP Extraction is terribly slow (it showed scary 17minut estimated remaining time for me!!!).
   Use something more reliable if possible - for example favorite Total Commander
 
 
