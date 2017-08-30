@@ -414,6 +414,18 @@ Transfer-Encoding: chunked
 
 Now we got nice JSON response. Done!
 
+> Please see https://docs.wso2.com/display/EI600/JSON+Support
+> for more information how to fine-tune json processing in WSO2 EI.
+>
+> WSO2 (or Apache Synapse) by default uses XML format for message (often even SOAP).
+> What is noteworthy - there is no way, how to distinguish arrays in XML
+> if there is just one element (it is ambiguous whether it is single element or the only element
+> of array).
+> However JSON must explicitly state
+> what is Object and what is Array. Please see above URL for more information
+> (the solution depends on chosen MessageBuilder.
+
+
 ## Enabling Content negotiation
 
 TODO
