@@ -317,6 +317,44 @@ Transfer-Encoding: chunked
 <msg>Hello, Clever Boys!</msg>
 ```
 
+## Changing Content Type to XML
+
+As you can see from curl's response, there is a bit 
+exotic Content-Type of `application/x-www-form-urlencoded`.
+
+* To see available so called `MessageBuilder`s please open
+  your `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
+* You should see lines like:
+
+```xml
+...
+<messageBuilder class="org.apache.axis2.builder.ApplicationXMLBuilder" contentType="application/xml"/>
+...
+```
+So we we change our `HelloAPI.xml` to retrun `application/xml`:
+* open your `HelloAPI.xml` in `Design` tab in Eclipse Tooling
+* Drag&Drop _Mediator_ -> _Properties_ on the right side (after) `Send` component
+* Name it (for example) `Set XML Content Type`
+* Go to `Properties` tab and set:
+  * _New Property Name:_ `messageType`
+  * _Value:_ `application/xml`
+* focus another property (for example _Property Action_) to ensure that your changes
+  had been reflected.
+* Switch you `HelloAPI.xml` to `Source` tab and verify, that it looks like:
+
+```xml
+...
+        <outSequence>
+            <property description="set XML response" name="messageType" scope="default" type="STRING" value="application/xml"/>
+            <send/>
+        </outSequence>
+...
+```
+* press `Ctrl`-`S` to Save `HelloAPI.xml`
+* go to `Servers` tab and `Start` your Server.
+
+
+
 
 TODO:
 * Fixing content type
