@@ -428,7 +428,31 @@ Now we got nice JSON response. Done!
 
 ## Enabling Content negotiation
 
-TODO
+> **This does not work!!!**
+
+Sometimes it is useful when client may choose response format using `Accept: format` http header.
+
+Enabling Content negotiation in axis2.xml:
+* Just ensure that this line has `true` value in `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
+  (should be default):
+
+```xml
+   <parameter name="httpContentNegotiation">true</parameter>
+```
+
+Modify your `HelloAPI.xml` - remove whole `<property.../>` element, so output channel looks like:
+```xml
+        <outSequence>
+            <send/>
+        </outSequence>
+```
+* wait until application is redeployed. Sometimes you must
+  expand `Servers` tab, `WSO2 Enterprise Integrator 6.1.0 at localhost`
+  -> `HelloServiceCompositeApplication` and right-click and choose
+  _Redeploy_
+* try these curl commands:
+
+
 
 ## Resources
 * how to deal with `302` redeployment
