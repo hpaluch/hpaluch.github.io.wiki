@@ -383,11 +383,40 @@ Content-Type: application/xml; charset=UTF-8
 
 ## Make JSON response
 
-TODO
+XML Service is fine, but today JSON data is standard (one reason is that JSON has
+JavaScript syntax and thus simple `eval` of JSON structure is enough to instantiate them.
 
-TODO:
-* Enable JSON...
-* Content type negotiation (for JSON response)
+Fortunately there already exists proper MessageBuilder for `application/json` content type,
+so just change your `HelloAPI.xml` property to:
+
+```xml
+...
+        <outSequence>
+            <property description="set XML response" name="messageType" scope="axis2" type="STRING" value="application/json"/>
+            <send/>
+        </outSequence>
+...
+```
+* redeploy (but see Resources bellow for possible troubles)
+* And try curl again:
+
+```
+C:\apps\curl\AMD64>curl -D - -fsSk http://localhost:8280/hello/Clever%20Boys
+HTTP/1.1 200 OK
+Accept: */*
+Host: localhost:8280
+Content-Type: application/json; charset=UTF-8
+Date: Wed, 30 Aug 2017 16:05:04 GMT
+Transfer-Encoding: chunked
+
+{"msg":"Hello, Clever Boys!!!"}
+```
+
+Now we got nice JSON response. Done!
+
+## Enabling Content negotiation
+
+TODO
 
 ## Resources
 * how to deal with `302` redeployment
