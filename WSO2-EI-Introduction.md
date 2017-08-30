@@ -322,7 +322,7 @@ Transfer-Encoding: chunked
 As you can see from curl's response, there is a bit 
 exotic Content-Type of `application/x-www-form-urlencoded`.
 
-* To see available Content Types, look for so called `MessageBuilders in `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
+* To see available Content Types, look for so called `MessageBuilders` in `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
 * You should see lines like:
 
 ```xml
