@@ -353,11 +353,38 @@ So we we change our `HelloAPI.xml` to retrun `application/xml`:
 ```
 * press `Ctrl`-`S` to Save `HelloAPI.xml`
 * go to `Servers` tab and `Start` your Server.
+* Once your application is redeployed you may try curl again:
 
+```
+c:
+cd \apps\curl\AMD64
+curl -D - -fsSk http://localhost:8280/hello/Clever%20Boys
+HTTP/1.1 200 OK
+Accept: */*
+Host: localhost:8280
+Content-Type: application/xml; charset=UTF-8
+Date: Wed, 30 Aug 2017 09:35:29 GMT
+Transfer-Encoding: chunked
 
+<msg>Hello, Clever Boys!</msg>
+```
+* Done! Now we have correct:
 
+```
+Content-Type: application/xml; charset=UTF-8
+
+```
+* Even You may try that URL http://localhost:8280/hello/Clever%20Boys 
+  in system default MSIE 8 - it should display formatted XML response.
+
+## Make JSON response
+
+TODO
 
 TODO:
-* Fixing content type
+* Enable JSON...
 * Content type negotiation (for JSON response)
 
+## Resources
+* how to deal with `302` redeployment
+  errors: https://stackoverflow.com/questions/41240592/error-while-creating-car-302-error-found-wso2-esb-tooling
