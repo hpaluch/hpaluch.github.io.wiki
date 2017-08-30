@@ -338,6 +338,7 @@ So we we change our `HelloAPI.xml` to retrun `application/xml`:
 * Go to `Properties` tab and set:
   * _New Property Name:_ `messageType`
   * _Value:_ `application/xml`
+  * _Property Scope:_ `axis2` - important!
 * focus another property (for example _Property Action_) to ensure that your changes
   had been reflected.
 * Switch you `HelloAPI.xml` to `Source` tab and verify, that it looks like:
@@ -345,7 +346,7 @@ So we we change our `HelloAPI.xml` to retrun `application/xml`:
 ```xml
 ...
         <outSequence>
-            <property description="set XML response" name="messageType" scope="default" type="STRING" value="application/xml"/>
+            <property description="set XML response" name="messageType" scope="axis2" type="STRING" value="application/xml"/>
             <send/>
         </outSequence>
 ...
