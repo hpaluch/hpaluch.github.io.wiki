@@ -322,8 +322,7 @@ Transfer-Encoding: chunked
 As you can see from curl's response, there is a bit 
 exotic Content-Type of `application/x-www-form-urlencoded`.
 
-* To see available so called `MessageBuilder`s please open
-  your `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
+* To see available Content Types, look for so called `MessageBuilders in `c:\WSO2\wso2ei-6.1.1\conf\axis2\axis2.xml`
 * You should see lines like:
 
 ```xml
@@ -331,7 +330,11 @@ exotic Content-Type of `application/x-www-form-urlencoded`.
 <messageBuilder class="org.apache.axis2.builder.ApplicationXMLBuilder" contentType="application/xml"/>
 ...
 ```
-So we we change our `HelloAPI.xml` to retrun `application/xml`:
+
+* Please see https://docs.wso2.com/display/EI611/Working+with+Message+Builders+and+Formatters
+  for more details about Message Builders.
+
+So we need to change our `HelloAPI.xml` to return `application/xml` content type:
 * open your `HelloAPI.xml` in `Design` tab in Eclipse Tooling
 * Drag&Drop _Mediator_ -> _Properties_ on the right side (after) `Send` component
 * Name it (for example) `Set XML Content Type`
@@ -374,8 +377,9 @@ Transfer-Encoding: chunked
 Content-Type: application/xml; charset=UTF-8
 
 ```
-* Even You may try that URL http://localhost:8280/hello/Clever%20Boys 
-  in system default MSIE 8 - it should display formatted XML response.
+* Also you may try that URL http://localhost:8280/hello/Clever%20Boys 
+  in system default MSIE 8 - it should display formatted XML response
+  (instead of Download dialog as in previous example)
 
 ## Make JSON response
 
