@@ -69,7 +69,7 @@ Once you have shell, you can try for example:
   ```
   Ooops, you can see that this kindle has just 780MB of RAM installed
 
-* Using package manager to list installed packages in format `PATHANE=PACKAGE_NAME:
+* Using package manager to list installed packages in format `package:PATH_NANE=PACKAGE_NAME:
   ```
   pm list packages -f
       package:/system/app/AmazonJacksonApk-release.apk=amazon.jackson19
