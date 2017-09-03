@@ -9,9 +9,10 @@ HD display resolution (1080p). Such resolution comes very handy when reading PDF
 
 However I later found several unexpected limitations:
 * No _Chrome browser_ available (Kindle has Amazons's browser called _Silk_)
-* No _Google Play_ store access - you can easily access Amazon App Store only which contains
-  only little fraction of Android applications
+* No _Google Play_ apps store access - you can easily access Amazon _Apps & Games_ store only which contains
+  just little fraction of Android applications
 * Missing many national keyboards (Czech in my case)
+
 
 > NOTE: some of above problem can be workarounded (for example you can install some _Google Play_
 > apps to your mobile phone with Android OS and transfer it to Kindle - but it is unexpected mess.
