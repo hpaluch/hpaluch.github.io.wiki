@@ -31,9 +31,9 @@ available from: https://www.amazon.com/gp/product/B00AP36S4Y/ (I have installed 
 * Launch this _QPython_ app
 * Once Python logo appears (on black background) - swipe it to left
 * Than click on _Console_
-* You should get Python Console.
+* You should get _Python Console_ (prompt starting with `>>>`).
 
-How to turn Python Console to shell Console:
+How to turn _Python Console_ to _Shell Console_:
 
 1. If your console text start with something like:
    ```shell
