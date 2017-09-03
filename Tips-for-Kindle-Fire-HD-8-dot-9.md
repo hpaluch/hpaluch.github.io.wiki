@@ -43,6 +43,7 @@ How to turn Python Console to shell Console:
    ```python
    import os
    os.system('sh')
+   ```
 
 Once any of these command work, you can try for example:
 * getting ARM CPU info:
@@ -51,7 +52,7 @@ Once any of these command work, you can try for example:
       Processor       : ARMv7 Processor rev 10 (v7l)
       processor       : 0
       BogoMIPS        : 2982.32
-      ...
+      ... (it seems that there are 2 cores?)
   ```
 * Getting memory info:
   ```
