@@ -78,20 +78,40 @@ Once any of these command work, you can try for example:
     If you attempt to kill them they start again (ehm)...
 * Also these common unix commands works:
   ```
+  cat   # catalog (show file)
   df    # free space on volumes
   dmesg # show kernel messages
-  mount # show mounted volumes
   id    # show your uids and groups (=unix rights)
-  cat   # catalog (show file)
-  set   # show envirnment variables
+  mount # show mounted volumes
   ps    # show process list
+  set   # show envirnment variables
   top   # show process list each X seconds
   ```
-* Please note that these commands *are missing*:
+* Please note that these commands **are missing**:
   ```
   cp   # not avilable - use "cat source_file > destination_file" to replace missing "cp" command
   grep # not available
+  sed  # not available
   ```
+* Crudee way to backup apps:
+  * use above `pm list packages -f` to find Path of App to backup,
+    for example _PDF Max_ from https://www.amazon.com/gp/product/B00RDSHI66/:
+    ```
+    pm list packages -f
+        ...
+        package:/data/app/com.mobeera.pdfmax-1.apk=com.mobeera.pdfmax
+        ...
+    # "backup" command
+    cat /data/app/com.mobeera.pdfmax-1.apk > /mnt/sdcard/Download/data/app/com.mobeera.pdfmax-1.apk
+    ```
+    > NOTE: once you have ADB connection working there exists many other ways how to backup files
+    > (either `adb pull file` or `adb backup st`...) - but that is another story
+
+  * You can than connect your device via USB cable and normally access `Download` folder from
+    your Windows/Linux OS
+    
+    > NOTE: Sometimes that files does not appear in OS List - in worst case restart of Kindle
+    > should reload everything and show that file.
 
 Additional Tips for QPython Console:
 * Please click on _Special Keys_ to see common Hot-key mapping, for example:
