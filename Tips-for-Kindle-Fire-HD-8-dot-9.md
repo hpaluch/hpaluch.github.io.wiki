@@ -93,7 +93,7 @@ Once any of these command work, you can try for example:
   grep # not available
   sed  # not available
   ```
-* Crudee way to backup apps:
+* Crude way to backup apps:
   * use above `pm list packages -f` to find Path of App to backup,
     for example _PDF Max_ from https://www.amazon.com/gp/product/B00RDSHI66/:
     ```
