@@ -8,12 +8,11 @@ I bought _Kindle Fire HD 8.9"_ for very simple reason - it was the _el cheapo_ T
 HD display resolution (1920x1200 or 1080p). Such resolution comes very handy when reading PDF
 files (unlike mobi/epub they can't be reformatted - so high resolution is absolute must).
 
-However I later found several unexpected limitations:
+However I later found several unexpected limitations (unless rooted etc.):
 * No _Chrome browser_ available (Kindle has Amazons's browser called _Silk_)
 * No _Google Play_ app store access - you can easily access Amazon _Apps & Games_ store only which contains
   just little fraction of Android applications
-* Missing many national keyboards (Czech in my case)
-
+* Missing many national keyboards (Czech in my case - although it is part of standard Android OS)
 
 > NOTE: some of above problems can be workarounded (for example you can install some _Google Play_
 > apps to your mobile phone with Android OS and transfer it to Kindle - but it is unexpected mess.
