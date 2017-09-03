@@ -38,6 +38,7 @@ How to turn Python Console to shell Console:
    ```
    > NOTE: exit( non_zero ) is required to skip evil `&& exit` command which 
    > would otherwise close our console
+
 1. If above thing does not work, you can try to invoke shell directly from python langugage using:
    ```python
    import os
