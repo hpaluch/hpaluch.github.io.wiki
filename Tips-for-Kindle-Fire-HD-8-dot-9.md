@@ -5,7 +5,8 @@ I'm owner of this device since June 2013. And I'd like to share some tips with y
 ## Thinking about buying Kindle Fire Tablet?
 
 I bought _Kindle Fire HD 8.9"_ for very simple reason - it was the _el cheapo_ Tablet with full
-HD display resolution (1920x1200 or 1080p). Such resolution comes very handy when reading PDF files (they can't be reformatted so high resolution is absolute must).
+HD display resolution (1920x1200 or 1080p). Such resolution comes very handy when reading PDF
+files (unlike mobi/epub they can't be reformatted - so high resolution is absolute must).
 
 However I later found several unexpected limitations:
 * No _Chrome browser_ available (Kindle has Amazons's browser called _Silk_)
