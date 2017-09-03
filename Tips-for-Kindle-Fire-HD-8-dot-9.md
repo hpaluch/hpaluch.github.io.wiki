@@ -109,7 +109,7 @@ Once you have shell, you can try for example:
         package:/data/app/com.mobeera.pdfmax-1.apk=com.mobeera.pdfmax
         ...
     # "backup" command
-    cat /data/app/com.mobeera.pdfmax-1.apk > /mnt/sdcard/Download/data/app/com.mobeera.pdfmax-1.apk
+    cat /data/app/com.mobeera.pdfmax-1.apk > /mnt/sdcard/Download/com.mobeera.pdfmax-1.apk
     ```
     > NOTE: once you have ADB connection working there exists many other ways how to backup files
     > (either `adb pull file` or `adb backup st`...) - but that is another story
