@@ -4,17 +4,17 @@ I'm owner of this device since June 2013. And I'd like to share some tips with y
 
 ## Thinking about buying Kindle Fire Tablet?
 
-I bout _Kindle Fire HD 8.9"_ for very simple reason - it was most cheap Tablet with full
+I bought _Kindle Fire HD 8.9"_ for very simple reason - it was the _el cheapo_ Tablet with full
 HD display resolution (1080p). Such resolution comes very handy when reading PDF files (they can't be reformatted so high resolution is absolute must).
 
 However I later found several unexpected limitations:
 * No _Chrome browser_ available (Kindle has Amazons's browser called _Silk_)
-* No _Google Play_ apps store access - you can easily access Amazon _Apps & Games_ store only which contains
+* No _Google Play_ app store access - you can easily access Amazon _Apps & Games_ store only which contains
   just little fraction of Android applications
 * Missing many national keyboards (Czech in my case)
 
 
-> NOTE: some of above problem can be workarounded (for example you can install some _Google Play_
+> NOTE: some of above problems can be workarounded (for example you can install some _Google Play_
 > apps to your mobile phone with Android OS and transfer it to Kindle - but it is unexpected mess.
 
 ## Easy non-root shell in Kindle
@@ -40,13 +40,13 @@ How to turn Python Console to shell Console:
    > NOTE: exit( non_zero ) is required to skip evil `&& exit` command which 
    > would otherwise close our console
 
-1. If above thing does not work, you can try to invoke shell directly from python langugage using:
+1. If above thing does not work, you can try to invoke shell directly from python language using:
    ```python
    import os
    os.system('sh')
    ```
 
-Once any of these command work, you can try for example:
+Once you have shell, you can try for example:
 * getting ARM CPU info:
   ```
   cat /proc/cpuinfo
@@ -77,7 +77,7 @@ Once any of these command work, you can try for example:
     stopped, disabled or removed by user
   * packages located in `/system/app` are system packages - they can't be disabled nor uninstalled.
     If you attempt to kill them they start again (ehm)...
-* Also these common unix commands works:
+* Also these common unix commands work:
   ```
   cat   # catalog (show file)
   df    # free space on volumes
@@ -90,9 +90,9 @@ Once any of these command work, you can try for example:
   ```
 * Please note that these commands **are missing**:
   ```
-  cp   # not avilable - use "cat source_file > destination_file" to replace missing "cp" command
-  grep # not available
-  sed  # not available
+  cp   # not available (N/A) - use "cat source_file > destination_file" to replace missing "cp" command
+  grep # N/A
+  sed  # N/A
   ```
 * Crude way to backup apps:
   * use above `pm list packages -f` to find Path of App to backup,
@@ -111,7 +111,8 @@ Once any of these command work, you can try for example:
   * You can than connect your device via USB cable and normally access `Download` folder from
     your Windows/Linux OS
     
-    > NOTE: Sometimes that files does not appear in OS List - in worst case restart of Kindle
+    > NOTE: Sometimes the files and/or folders do not appear via MTP device connection - in
+    > worst case restart of Kindle
     > should reload everything and show that file.
 
 Additional Tips for QPython Console:
