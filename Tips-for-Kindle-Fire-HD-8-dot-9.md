@@ -76,6 +76,32 @@ Once any of these command work, you can try for example:
     stopped, disabled or removed by user
   * packages located in `/system/app` are system packages - they can't be disabled nor uninstalled.
     If you attempt to kill them they start again (ehm)...
+* Also these common unix commands works:
+  ```
+  df    # free space on volumes
+  dmesg # show kernel messages
+  mount # show mounted volumes
+  id    # show your uids and groups (=unix rights)
+  cat   # catalog (show file)
+  set   # show envirnment variables
+  ps    # show process list
+  top   # show process list each X seconds
+  ```
+* Please note that these commands *are missing*:
+  ```
+  cp   # not avilable - use "cat source_file > destination_file" to replace missing "cp" command
+  grep # not available
+  ```
+
+Additional Tips for QPython Console:
+* Please click on _Special Keys_ to see common Hot-key mapping, for example:
+  * `Volume Up`+`w` = _Arrow Up_ (got previous command in shell history)
+  * `Volume Up`+`t` = _Tab_ (expand path in shell)
+* Use `exit` command to Exit current shell and close _Console_ window
+
+## Enabling Android Debugger (ADB)
+
+TODO
 
 
 --hp
