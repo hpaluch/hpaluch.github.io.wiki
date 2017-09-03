@@ -17,6 +17,12 @@ However I later found several unexpected limitations:
 > NOTE: some of above problems can be workarounded (for example you can install some _Google Play_
 > apps to your mobile phone with Android OS and transfer it to Kindle - but it is unexpected mess.
 
+> WARNING! Do **NOT** buy used _Kindle Fire HD 8.9"_ Tablet today! Because of very limited
+> memory (around 780MB) and bloated updates (especially in this year 2017) it is currently
+> practically unusable (lots of Out of Memory process
+> killing in Linux kernel) - unless you root-it and uninstall bloated and unused system apps (then it is
+> usable again).
+
 ## Easy non-root shell in Kindle
 
 To start exploring your Kindle device - I recommend _QPython - Python on Android_
