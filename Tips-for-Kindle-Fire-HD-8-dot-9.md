@@ -27,6 +27,7 @@ available from: https://www.amazon.com/gp/product/B00AP36S4Y/ (I have installed 
 * You should get Python Console.
 
 How to turn Python Console to shell Console:
+
 1. If your console text start with something like:
    ```shell
    ..../qpython.sh && exit
@@ -37,7 +38,7 @@ How to turn Python Console to shell Console:
    ```
    > NOTE: exit( non_zero ) is required to skip evil `&& exit` command which 
    > would otherwise close our console
-2. If above thing does not work, you can try to invoke shell directly from python langugage using:
+1. If above thing does not work, you can try to invoke shell directly from python langugage using:
    ```python
    import os
    os.system('sh')
@@ -59,7 +60,20 @@ Once any of these command work, you can try for example:
   ```
   Ooops, you can see that this kindle has just 780MB of RAM installed
 
-     
+* Using package manager to list installed packages in format `PATHANE=PACKAGE_NAME:
+  ```
+  pm list packages -f
+      package:/system/app/AmazonJacksonApk-release.apk=amazon.jackson19
+      package:/system/framework/framework-res.apk=android
+      package:/system/app/air_runtime_dcts.apk=com.adobe.air
+      package:/data/app/com.amazon.ags.app-1.apk=com.amazon.ags.app
+      ...
+  ```     
+  Interesting notes:
+  * packages located in `/data/app` directory - are so called User packages - they can be
+    stopped, disabled or removed by user
+  * packages located in `/system/app` are system packages - they can't be disabled nor uninstalled.
+    If you attempt to kill them they start again (ehm)...
 
 
-
+--hp
