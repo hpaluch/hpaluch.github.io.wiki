@@ -169,6 +169,37 @@ at tcpdump window). You should see in output:
 What's the difference? There should be no longer repeated DNS queries for same FQDN
 - they should be cached by NSCD (you can verify it in `/var/log/nscd.log`.
 
+## Getting rid of IPv6
+
+You can see from TCP dump that there are alwasy two DNS requets, for example:
+```
+# IPv4 request
+11:24:00.949413 A    pixel.facebook.com                                  291.966 ms !!!
+
+# IPv6 request
+11:24:00.949442 AAAA pixel.facebook.com                                  294.063 ms !!!
+```
+
+However I use IPv4 only - so these requests are waste of time and resources.
+
+If you **don't use** IPv6 you can disable it following https://askubuntu.com/a/337736
+that is:
+* Add to your `/etc/default/grub` variable `GRUB_CMDLINE_LINUX_DEFAULT`
+  parameter `ipv6.disable=1`, in my case:
+```
+GRUB_CMDLINE_LINUX_DEFAULT="ipv6.disable=1"
+```
+* Regenerate grub.cfg using:
+```
+grub-mkconfig -o /boot/grub/grub.cfg
+```
+* Restart your linux using
+```
+/sbin/init 6
+```
+
+After restart you shoudld see from `tcpdump` that there are no more `AAA` DNS requests.
+
 
 ### Resources
 
