@@ -131,7 +131,10 @@ tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
 
 ## Enabling NSCD
 
-We can optimize even further - using NSCD (Name Service Cache Daemon).
+NSCD is Name Cache Service Daemon - it communicates with glibc via name socket.
+
+> WARNING! I had no lock with NSCD - it did not reduce DNS query number and latency....
+> Use on your own Risk!
 
 To install NSCD issue this command:
 ```bash
@@ -152,7 +155,17 @@ You can now watch cache miss in `/var/log/nscd.conf`
 Try again our browser test (close and open firefox pointing to https://www.facebook.com and look
 at tcpdump window). You should see in output:
 ```
-xxxxx
+11:15:30.395376 A    addons.mozilla.org                                   37.052 ms !!
+11:15:30.395404 AAAA addons.mozilla.org                                   37.077 ms !!
+11:15:30.432778 AAAA www.facebook.com                                      0.070 ms
+11:15:30.432754 A    www.facebook.com                                     54.125 ms !!
+11:15:34.568858 A    pixel.facebook.com                                   54.012 ms !!
+11:15:34.568887 AAAA pixel.facebook.com                                   55.047 ms !!
+11:15:45.487360 AAAA www.mozilla.org                                      90.880 ms !!
+11:15:45.487330 A    www.mozilla.org                                      90.964 ms !!
+11:15:45.578570 AAAA detectportal.firefox.com                             60.339 ms !!
+11:15:45.578550 A    detectportal.firefox.com                             64.281 ms !!
+
 ```
 OOops - why it is worse? (There should be just less entries because caching at NSCD level).
 
