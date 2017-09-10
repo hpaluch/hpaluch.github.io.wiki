@@ -49,7 +49,7 @@ tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
 ```
 * Can you see it? Our browser spent hundred of milliseconds just to Query DNS!
 
-## Remedy
+# Speeding up/avoiding DNS requests
 These commands has been tested on:
 ```bash
 sb_release -ds
@@ -201,6 +201,6 @@ grub-mkconfig -o /boot/grub/grub.cfg
 After restart you shoudld see from `tcpdump` that there are no more `AAA` DNS requests.
 
 
-### Resources
+# Resources
 
 * https://jontai.me/blog/2011/11/monitoring-dns-queries-with-tcpdump/
