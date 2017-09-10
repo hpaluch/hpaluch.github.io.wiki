@@ -134,6 +134,17 @@ To install NSCD issue this command:
 ```bash
 apt-get install nscd
 ```
+I recommend following changes in `/etc/nscd.conf` (shown changed lines only):
+```
+	logfile			/var/log/nscd.log
+	debug-level		1
+	negative-time-to-live	hosts		120
+```
+Do not forget to restart NSCD after there changes:
+```bash
+systemctl restart nscd
+```
+You can now watch cache miss in `/var/log/nscd.conf`
 
 Try again our browser test (close and open firefox pointing to https://www.facebook.com and look
 at tcpdump window). You should see in output:
