@@ -85,9 +85,15 @@ Ooops - **cache-size 0** does not look well...
 
 ## Enabling DNSmasq caching
 
-To enable dnsmasq caching issue this command:
+Create file `/etc/NetworkManager/dnsmasq.d/cache.conf` with contents:
+```
+cache-size=1000
+# very important! There is no sensible default,
+# because NM runs dnsmasq with  --conf-file=/dev/null
+max-cache-ttl=3600
+```
+Restart dnsmasq with new values:
 ```bash
-echo "cache-size=1000" > /etc/NetworkManager/dnsmasq.d/cache.conf
 systemctl restart network-manager
 ```
 Use again these commands to verify new settings:
@@ -105,24 +111,9 @@ Okay - **cache size 1000** looks good.
 * Now try again - close and open your browser on facebook, and you should see (in tcpdump... window):
 ```
 tcpdump -vvv -s 0 -l -n port 53 -i lo | php parse-tcpdump-udp-port-53.php -f
-
 tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
-10:30:29.135172 AAAA detectportal.firefox.com                             32.223 ms !!
-10:30:29.135136 A    detectportal.firefox.com                             48.186 ms !!
-10:30:31.235340 A    www.mozilla.org                                      46.865 ms !!
-10:30:31.235454 AAAA www.mozilla.org                                      46.796 ms !!
-10:30:40.594784 A    www.facebook.com                                     48.606 ms !!
-10:30:40.594931 AAAA www.facebook.com                                     52.344 ms !!
-10:30:40.647775 A    scontent-frt3-1.xx.fbcdn.net                         35.588 ms !!
-10:30:40.718358 A    ocsp.digicert.com                                     0.116 ms
-10:30:40.718390 AAAA ocsp.digicert.com                                     0.134 ms
-10:30:40.647890 AAAA scontent-frt3-1.xx.fbcdn.net                         79.474 ms !!
-10:30:43.984079 A    www.facebook.com                                      0.075 ms
-10:30:43.984179 AAAA www.facebook.com                                      0.030 ms
-10:30:43.985257 A    www.facebook.com                                      0.105 ms
-10:30:43.985287 AAAA www.facebook.com                                      0.123 ms
-10:30:51.266736 A    www.facebook.com                                      0.076 ms
-10:30:51.267051 AAAA www.facebook.com                                      0.035 ms
+
+
 ```
 **Wow!** 0.xxx ms looks much better!
 
