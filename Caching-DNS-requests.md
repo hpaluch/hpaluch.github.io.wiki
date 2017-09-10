@@ -1,4 +1,4 @@
-### Caching DNS Requests in Ubuntu
+# Caching DNS Requests in Ubuntu
 
 DNS is often overlooked part of applications latency.
 
