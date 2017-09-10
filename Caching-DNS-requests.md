@@ -171,7 +171,7 @@ What's the difference? There should be no longer repeated DNS queries for same F
 
 ## Getting rid of IPv6
 
-You can see from TCP dump that there are alwasy two DNS requets, for example:
+You can see from TCP dump that there are always two DNS requests, for example:
 ```
 # IPv4 request
 11:24:00.949413 A    pixel.facebook.com                                  291.966 ms !!!
@@ -198,7 +198,7 @@ grub-mkconfig -o /boot/grub/grub.cfg
 /sbin/init 6
 ```
 
-After restart you shoudld see from `tcpdump` that there are no more `AAA` DNS requests.
+After restart you should see from `tcpdump` that there are no more `AAA` DNS requests.
 
 
 # Resources
