@@ -68,11 +68,29 @@ tail /var/log/syslog | fgrep 'cache size'
 
 Ooops - **cache-size 0** does not look well...
 
-To enable dnsmasq cache-size issue this command:
-```bash
-x
-```
+## Enabling DNSmasq caching
 
+To enable dnsmasq caching issue this command:
+```bash
+echo "cache-size=1000" > /etc/NetworkManager/dnsmasq.d/cache.conf
+systemctl restart network-manager
+```
+Use again these commands to verify new settings:
+```bash
+ps axw | 
+  grep dnsmasq |
+  grep NetworkManager |
+  awk '{print $1}' | xargs kill -USR1
+
+tail /var/log/syslog | fgrep 'cache size'
+    ... dnsmasq[7657]: cache size 1000, 0/11 cache insertions re-used unexpired cache entries.
+```
+Okay - **cache size 1000** looks good.
+
+* Now try again - close and open your browser on facebook, and you should see (in tcpdump... window):
+```
+xxx
+```
 
 
 ### Resources
