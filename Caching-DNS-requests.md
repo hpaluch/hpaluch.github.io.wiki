@@ -90,7 +90,7 @@ Create file `/etc/NetworkManager/dnsmasq.d/cache.conf` with contents:
 cache-size=1000
 # very important! There is no sensible default,
 # because NM runs dnsmasq with  --conf-file=/dev/null
-max-cache-ttl=3600
+min-cache-ttl=3600
 ```
 Restart dnsmasq with new values:
 ```bash
