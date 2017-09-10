@@ -170,7 +170,7 @@ What's the difference? There should be no longer repeated DNS queries for same F
 - they should be cached by NSCD (you can verify it in `/var/log/nscd.log`.
 
 > WARNING! When you change some of NSCD cached files (`/etc/hosts`, `/etc/services`,...)
-> you might need to restart `nscd` after change - so it reloads it cache.
+> you might need to restart `nscd` after change - so it reloads its cache.
 > (That need depend on `/etc/nscd.conf` configuration).
 
 ## Getting rid of IPv6
