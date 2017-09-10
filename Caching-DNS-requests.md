@@ -19,15 +19,6 @@ tcpdump -vvv -s 0 -l -n port 53 | php parse-tcpdump-udp-port-53.php -f
 xxxx
 ```
 
-* Open tcpdump for DNS requests in terminal
-```bash
-tcpdump -p -vn dst port 53
-```
-* Just open firefox browser and point it to https://www.facebook.com/
-* Look on tcpdump output, in my case there is something like:
-```
-
-```
 
 You may see lot of awful things:
 * repeated DNS requests for same name
