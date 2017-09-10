@@ -138,7 +138,27 @@ apt-get install nscd
 Try again our browser test (close and open firefox pointing to https://www.facebook.com and look
 at tcpdump window). You should see in output:
 ```
-xxxx
+10:43:37.655613 AAAA detectportal.firefox.com                             38.067 ms !!
+10:43:37.655583 A    detectportal.firefox.com                             48.588 ms !!
+10:43:39.098366 A    www.mozilla.org                                      93.891 ms !!
+10:43:39.098399 AAAA www.mozilla.org                                     105.842 ms !!!
+10:43:42.897348 A    www.facebook.com                                      0.124 ms
+10:43:42.897380 AAAA www.facebook.com                                      0.147 ms
+10:43:42.898068 A    scontent-frt3-1.xx.fbcdn.net                         21.668 ms !!
+10:43:42.898098 AAAA scontent-frt3-1.xx.fbcdn.net                         55.948 ms !!
+10:43:43.008394 A    ocsp.digicert.com                                    47.816 ms !!
+10:43:43.008423 AAAA ocsp.digicert.com                                   175.812 ms !!!
+10:43:56.704631 AAAA www.mozilla.org                                     265.087 ms !!!
+10:43:56.704601 A    www.mozilla.org                                     267.548 ms !!!
+10:43:56.972372 A    www.facebook.com                                    235.874 ms !!!
+10:43:56.972394 AAAA www.facebook.com                                    263.763 ms !!!
+10:44:12.236497 AAAA scontent-frt3-1.xx.fbcdn.net                          0.138 ms
+10:44:12.236467 A    scontent-frt3-1.xx.fbcdn.net                        110.007 ms !!!
+10:44:12.346713 AAAA www.facebook.com                                      0.056 ms
+10:44:12.346692 A    www.facebook.com                                     98.525 ms !!
+10:44:12.445410 AAAA detectportal.firefox.com                            122.796 ms !!!
+10:44:12.445389 A    detectportal.firefox.com                            162.761 ms !!!
+
 ```
 
 
