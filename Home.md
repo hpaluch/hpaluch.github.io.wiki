@@ -21,6 +21,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Install Windows7 on KVM Qemu]]
   * [[Using autofs to mount ISO images]]
   * [[Using free OCR in Ubuntu]]
+  * [[Caching DNS requests]]
 
 * Windows related
   * [[RDP from Linux]]
