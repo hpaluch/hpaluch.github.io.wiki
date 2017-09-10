@@ -169,6 +169,10 @@ at tcpdump window). You should see in output:
 What's the difference? There should be no longer repeated DNS queries for same FQDN
 - they should be cached by NSCD (you can verify it in `/var/log/nscd.log`.
 
+> WARNING! When you change some of NSCD cached files (`/etc/hosts`, `/etc/services`,...)
+> you might need to restart `nscd` after change - so it reloads it cache.
+> (That need depend on `/etc/nscd.conf` configuration).
+
 ## Getting rid of IPv6
 
 You can see from TCP dump that there are always two DNS requests, for example:
