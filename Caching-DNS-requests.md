@@ -132,9 +132,7 @@ tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
 ## Enabling NSCD
 
 NSCD is Name Cache Service Daemon - it communicates with glibc via name socket.
-
-> WARNING! I had no lock with NSCD - it did not reduce DNS query number and latency....
-> Use on your own Risk!
+It can avoid repeated DNS reqeusts at all.
 
 To install NSCD issue this command:
 ```bash
@@ -155,19 +153,21 @@ You can now watch cache miss in `/var/log/nscd.conf`
 Try again our browser test (close and open firefox pointing to https://www.facebook.com and look
 at tcpdump window). You should see in output:
 ```
-11:15:30.395376 A    addons.mozilla.org                                   37.052 ms !!
-11:15:30.395404 AAAA addons.mozilla.org                                   37.077 ms !!
-11:15:30.432778 AAAA www.facebook.com                                      0.070 ms
-11:15:30.432754 A    www.facebook.com                                     54.125 ms !!
-11:15:34.568858 A    pixel.facebook.com                                   54.012 ms !!
-11:15:34.568887 AAAA pixel.facebook.com                                   55.047 ms !!
-11:15:45.487360 AAAA www.mozilla.org                                      90.880 ms !!
-11:15:45.487330 A    www.mozilla.org                                      90.964 ms !!
-11:15:45.578570 AAAA detectportal.firefox.com                             60.339 ms !!
-11:15:45.578550 A    detectportal.firefox.com                             64.281 ms !!
-
+11:23:38.580812 A    detectportal.firefox.com                              0.114 ms
+11:23:38.580842 AAAA detectportal.firefox.com                              0.137 ms
+11:23:40.058115 A    www.mozilla.org                                       0.095 ms
+11:23:40.058144 AAAA www.mozilla.org                                       0.100 ms
+11:23:43.864541 A    www.facebook.com                                      0.108 ms
+11:23:43.864571 AAAA www.facebook.com                                      0.128 ms
+11:23:43.865236 A    scontent-frt3-1.xx.fbcdn.net                          0.088 ms
+11:23:43.865261 AAAA scontent-frt3-1.xx.fbcdn.net                          0.094 ms
+11:23:44.209730 A    ocsp.digicert.com                                     0.100 ms
+11:23:44.209759 AAAA ocsp.digicert.com                                     0.119 ms
+11:24:00.949413 A    pixel.facebook.com                                  291.966 ms !!!
+11:24:00.949442 AAAA pixel.facebook.com                                  294.063 ms !!!
 ```
-OOops - why it is worse? (There should be just less entries because caching at NSCD level).
+What's the difference? There should be no longer repeated DNS queries for same FQDN
+- they should be cached by NSCD (you can verify it in `/var/log/nscd.log`.
 
 
 ### Resources
