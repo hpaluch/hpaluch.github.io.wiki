@@ -20,8 +20,8 @@ tcpdump -vvv -s 0 -l -n port 53 -i lo | php parse-tcpdump-udp-port-53.php -f
 > nameserver 127.0.1.1
 > ```
 >
-> Warning! If it is NOW your case - than your are not using NetworkManager+DNSMasq and bellow
-> DNSmasq instructions are NOT for yuou
+> Warning! If it is NOT your case - than your are not using NetworkManager+DNSMasq and bellow
+> DNSmasq instructions are NOT for you!
 
 
 * Open your favorite browser on some page - for example here is my Firefox at https://wwww.facebook.com
@@ -47,7 +47,7 @@ tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
 10:37:27.478426 A    www.facebook.com                                     68.061 ms !!
 10:37:27.478457 AAAA www.facebook.com                                     68.072 ms !!
 ```
-* Can you see it? Our browser spent hundred of miliseconds just to Query DNS!
+* Can you see it? Our browser spent hundred of milliseconds just to Query DNS!
 
 ## Remedy
 These commands has been tested on:
