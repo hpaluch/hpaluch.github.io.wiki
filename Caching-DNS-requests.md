@@ -112,10 +112,22 @@ Okay - **cache size 1000** looks good.
 ```
 tcpdump -vvv -s 0 -l -n port 53 -i lo | php parse-tcpdump-udp-port-53.php -f
 tcpdump: listening on lo, link-type EN10MB (Ethernet), capture size 262144 bytes
-
-
+11:10:49.434832 AAAA detectportal.firefox.com                             39.616 ms !!
+11:10:49.434795 A    detectportal.firefox.com                             63.563 ms !!
+11:10:51.499680 A    www.mozilla.org                                      46.793 ms !!
+11:10:51.499712 AAAA www.mozilla.org                                      50.748 ms !!
+11:10:58.980705 A    www.facebook.com                                     20.359 ms !!
+11:10:58.981034 AAAA www.facebook.com                                     49.408 ms !!
+11:10:59.031023 A    scontent-frt3-1.xx.fbcdn.net                         49.945 ms !!
+11:10:59.031054 AAAA scontent-frt3-1.xx.fbcdn.net                         49.955 ms !!
+11:10:59.117458 A    ocsp.digicert.com                                    24.982 ms !!
+11:10:59.117488 AAAA ocsp.digicert.com                                    56.963 ms !!
+11:11:01.201958 A    www.facebook.com                                      0.115 ms
+11:11:01.201989 AAAA www.facebook.com                                      0.133 ms
+11:11:01.203442 A    www.facebook.com                                      0.109 ms
+11:11:01.203472 AAAA www.facebook.com                                      0.130 ms
 ```
-**Wow!** 0.xxx ms looks much better!
+**Wow!** 0.1 ms looks much better!
 
 ## Enabling NSCD
 
@@ -140,22 +152,7 @@ You can now watch cache miss in `/var/log/nscd.conf`
 Try again our browser test (close and open firefox pointing to https://www.facebook.com and look
 at tcpdump window). You should see in output:
 ```
-10:58:39.088242 AAAA detectportal.firefox.com                             97.164 ms !!
-10:58:39.088213 A    detectportal.firefox.com                            122.061 ms !!!
-10:58:41.166236 A    www.mozilla.org                                      47.202 ms !!
-10:58:41.166266 AAAA www.mozilla.org                                      51.108 ms !!
-10:58:47.015416 A    scontent-frt3-1.xx.fbcdn.net                         73.959 ms !!
-10:58:47.015446 AAAA scontent-frt3-1.xx.fbcdn.net                         77.937 ms !!
-10:58:47.147199 A    ocsp.digicert.com                                    25.351 ms !!
-10:58:47.147229 AAAA ocsp.digicert.com                                    54.152 ms !!
-10:58:57.749710 A    www.mozilla.org                                      51.640 ms !!
-10:58:57.749735 AAAA www.mozilla.org                                      59.563 ms !!
-10:58:57.809466 A    www.facebook.com                                     23.837 ms !!
-10:58:57.809485 AAAA www.facebook.com                                     47.815 ms !!
-10:59:12.857633 A    wwww.facebook.com                                    47.722 ms !!
-10:59:12.857697 AAAA wwww.facebook.com                                    67.640 ms !!
-10:59:12.925624 AAAA detectportal.firefox.com                             47.723 ms !!
-10:59:12.925602 A    detectportal.firefox.com                             79.726 ms !!
+xxxxx
 ```
 OOops - why it is worse? (There should be just less entries because caching at NSCD level).
 
