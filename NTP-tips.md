@@ -17,4 +17,4 @@ ntpstat
        time correct to within 15 ms
        polling server every 64 s
 ```
-That all - clear info and easy to get :-)
+That's all - clear info and easy to get :-)
