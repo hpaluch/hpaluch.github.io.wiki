@@ -1,10 +1,10 @@
-= Ubuntu NTP tips
+# Ubuntu NTP tips
 
 Tested on Ubuntu 16.04.3 LTS
 
 Normally it is hard to know, in what state NTPD is (there are tens of commands but most of them is cryptic and counterintuitive). However there are nice tips on page https://www.cyberciti.biz/faq/linux-unix-bsd-is-ntp-client-working/. One of them is:
 
-== ntpstat
+## ntpstat
 Ntpstat is winner - just install it via:
 ```bash
 apt-get install ntpstat
