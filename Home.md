@@ -22,6 +22,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Using autofs to mount ISO images]]
   * [[Using free OCR in Ubuntu]]
   * [[Caching DNS requests]]
+  * [[NTP tips]]
 
 * Windows related
   * [[RDP from Linux]]
