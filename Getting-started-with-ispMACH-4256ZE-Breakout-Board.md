@@ -75,6 +75,34 @@ Basic setup:
 Please install XP SP3 as usual. Also it is recommended to install `VirtualBox Guest Additions` (available
 in Guest VM menu).
 
+## Guest USB pass-through
+
+There is needed special setup to be able to access Kit from guest VM (our XP SP3).
+
+You need to:
+* connect your Kit to USB 2.0
+* it should start immediately to run sample program:
+  - green power LED should light on
+  - red LEDs should flip-flop around 1s (in default demo there is intentional asymmetry in blinking interval)
+* your host OS (Windows 7) should have no drivers installed (this eases things much, because this
+  avoids problem with HW reservation for VirtualBox)
+
+Now run `Oracle VM VirtualBox Manager`
+* select you VM with Win XP SP3
+* click on `Settings...`
+* click on `USB`
+* check on `Enable USB Controller`
+* select radio button on `USB 2.0 (EHCI) Controller`
+* click on right on USB Connector with `+` icon
+* select (probably the only option) - `Lattice FTUSB Interface Cable [0700]`
+* click on `OK` to confirm passthrough
+
+Start your guest - Win XP SP3:
+* there should be (even without attached device) installed USB Root and USB hub device automatically.
+
+
+
+
 ## Install Lattice software
 
 You need at least following software to successfully explore/program you Kit:
@@ -97,7 +125,66 @@ Here are links for recommended software - install them inside XP SP3 guest VM:
 * [ispVM System 17.9 for Windows](http://www.latticesemi.com/view_document?document_id=8129) - free registration required
 * [ispLEVER Classic 1.8 Base Module ](http://www.latticesemi.com/view_document?document_id=50719) - free registration required
 
+### ispVM installation
+
+ispVM is used to program our CPLD device from JEDEC (*.jed file) - it is a bit tricky to run it under VirtualBox
+successfully.
+
 ispVM installation notes:
+* please remmber only version 17.9 seems to work under VirtualBox
+* please follow instructions from `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF` (downloaded
+  in "Kit Overview" section), chapter "Run the Demonstration Design"
+* when asked to connect FTDI USB, do this:
+  - on bottom VM toolbar right-click on USB Connector Icon and click on `Lattice FTUSB Interface Cable [0700]`
+  - if there appears error bubble on Top - then just install drivers and we will remedy it later.
+
+Booting Guest with USB passtrhough - it seems that this work well:
+* shutdown guest VM
+* disconnect Kit from USB
+* ensure that `Oracle VM VirtualBox Manager` (but NOT VM!) is running
+* connect Kit to USB
+* run guest VM (XP SP3)
+* while VM is booting right-click on USB connector on bottom toolbar and ensure
+  that `Lattice FTUSB Interface Cable [0700]` menu entry is checked (try to select it again if not).
+
+Testing programming of CPLD:
+* in your VM run ispVM
+* setup USB connection using guide `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF`,
+  chapter `Programming with ispVM`
+  - when you are asked to specify JEDEC (*.jed) file please use `LC4256ZE_CTL\lc4256ze.jed`
+    extracted from sample source archive - `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`
+
+* if the last step from PDF guide "Project -> Download" succeeds - your are ready to continue further
+
+## ispLEVER Classic installation
+
+ispLEVER and its plugins are used to Design function of our CPLD using higher level abstractions (the JEDEC file is very low level - basically just content of configuration FLASH memory).
+
+Specific install notes:
+* please uncheck `ispVM` component to avoid overwrite of already installed "ispVM 17.9" (the only version working in VirtualBox)
+
+After install you need to:
+* restart OS - otherwise you can get error `window registry is set improperly` (see http://www.latticesemi.com/en/Support/AnswerDatabase/2/8/3/2832)
+* get `license.dat` file - ispLEVER does not run without this file:
+  - run `CMD.exe` in your guest VM (Win XP SP3)
+  - run `ipconfig /all` to see MAC address
+  - NOTE: when you have more than one network card (our case) use MAC address of 1st Card!
+  - go to http://www.latticesemi.com/Support/Licensing/ispLEVER%20Software%20Kits%20Licensing/ispLEVERClassic.aspx (free registraion required)
+  - ensure that all information is correct
+  - check-on `I verify ...` checkbox
+  - click on `Generate License` button
+  - you should receive `license.dat` to your mail (specified when registering on Lattice website)
+
+## Modifying demo code
+
+TODO
+
+
+
+
+
+
+
 
 todo
 
