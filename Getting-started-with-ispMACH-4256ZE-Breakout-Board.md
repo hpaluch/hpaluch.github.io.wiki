@@ -14,8 +14,8 @@ It offers you everything you need to start and explore CPLDs:
 > The guide bellow attempt to install required software in VirtualMachine (inside VirtualBox)
 > to allow much easier maintenance and enhance possible project
 > lifetime (unfortunately both hardware and software
-> is aging very quickly - it is very hard after say 10 years to be able to reprogram old CPLD
-> - something like "digital trap").
+> is aging very quickly - it is very hard after say 10 years to be able to reprogram old
+> CPLD - something like "digital trap").
 >
 > Thus all information here is provides without any warranty!
 
