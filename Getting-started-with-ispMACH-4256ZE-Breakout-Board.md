@@ -14,14 +14,14 @@ It offers you everything you need to start and explore _complex programmable log
 > The guide bellow attempt to install required software in VirtualMachine (inside VirtualBox)
 > to allow much easier maintenance and enhance possible project
 > lifetime (unfortunately both hardware and software
-> is aging very quickly - it is very hard after say 10 years to be able to reprogram old
+> is aging very quickly - it is very hard after to after 10 years to be able to reprogram old
 > CPLD - something like "digital trap").
 >
 > Thus all information here is provides without any warranty!
 
 ## Kit Overview
 
-Please download following to get basic information about this kit:
+Please download following to get basic information about this kit and demo source:
 * [ispMACH 4256ZE Breakout Board Evaluation Kit User's Guide](http://www.latticesemi.com/view_document?document_id=40500) - this PDF contain very useful introduction including 
   software installation guide and schematics etc.
 * [ispMACH 4256ZE Breakout Board Evaluation Kit Source](http://www.latticesemi.com/view_document?document_id=40506)
