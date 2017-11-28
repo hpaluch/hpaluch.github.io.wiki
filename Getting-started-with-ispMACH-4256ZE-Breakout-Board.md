@@ -42,8 +42,8 @@ Your host (physical "bare metal") computer should at least have:
 
 Please download and install following:
 * [VirtualBox 5.2.2 platform packages - Windows hosts](http://download.virtualbox.org/virtualbox/5.2.2/VirtualBox-5.2.2-119230-Win.exe) tested
-  version 5.2.2 (file `VirtualBox-5.2.2-119230-Win.exe`)
-* [VirtualBox 5.2.2 Oracle VM VirtualBox Extension Pack](http://download.virtualbox.org/virtualbox/5.2.2/Oracle_VM_VirtualBox_Extension_Pack-5.2.2-119230.vbox-extpack) (file `Oracle_VM_VirtualBox_Extension_Pack-5.2.2-119230.vbox-extpack`)
+  version 5.2.2 (file `VirtualBox-5.2.2-119230-Win.exe`) - install traditionally via double-click on exe file
+* [VirtualBox 5.2.2 Oracle VM VirtualBox Extension Pack](http://download.virtualbox.org/virtualbox/5.2.2/Oracle_VM_VirtualBox_Extension_Pack-5.2.2-119230.vbox-extpack) (file `Oracle_VM_VirtualBox_Extension_Pack-5.2.2-119230.vbox-extpack`) - install it after VirtualBox - just double clicking on this file.
 
 > NOTE: Extension pack is _required_ to support USB 2.0 pass-through (to make Kit visible inside guest VM).
 > Plain VirtualBox supports USB 1.1 only, which does not work with recent FTDI chip.
