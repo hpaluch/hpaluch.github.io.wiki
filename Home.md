@@ -16,6 +16,9 @@ Here shall be published my tips manuals and tutorials.
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
 
+* Lattice CPLD
+  * [[Getting started with ispMACH 4256ZE Breakout Board]]
+
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
   * [[Install Windows7 on KVM Qemu]]
