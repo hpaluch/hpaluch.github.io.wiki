@@ -174,6 +174,7 @@ After install you need to:
   - check-on `I verify ...` checkbox
   - click on `Generate License` button
   - you should receive `license.dat` to your mail (specified when registering on Lattice website)
+* run `ispLEVERL` and specify your `license.dat` file - it should be accepted without problems.
 
 ## Modifying demo code
 
