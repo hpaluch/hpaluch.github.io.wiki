@@ -178,15 +178,41 @@ After install you need to:
 
 ## Modifying demo code
 
-TODO
+We will try to do something very simple:
+- modifying original example (flip-flop of LEDs) to show binary value of 8-bit counter.
 
+In your guest VM:
+* extract somewhere demo source from `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`,
+  for example to `c:\PROJECTS\demo2\` so there should exists
+  file `c:\PROJECTS\demo2\LC4256ZE_CTL\LC4256ZE.syn`
+* double-click on `c:\PROJECTS\demo2\LC4256ZE_CTL\LC4256ZE.syn` to run ispLEVER project manager.
+* right-clik on `[count_osc (lc4256ze.v)]`
+* click on `Open` of context menu
+* change source to
 
+```
+// 8-bit binary counter displayed directly on LEDs
+module count_osc (led);
 
+  output [7:0]  led;
+  reg    [7:0]  c_delay;
 
+  defparam I1.TIMER_DIV = "1048576";
+  OSCTIMER I1 (.DYNOSCDIS(1'b0), .TIMERRES(1'b0), .OSCOUT(osc_clk), .TIMEROUT(tmr_clk));
 
+  assign led[7:0] = c_delay ;
 
+  always @(posedge tmr_clk) 
+    begin
+        c_delay <= c_delay + 1 ;
+    end
 
+endmodule
+```
+* click on `Save` (`Ctrl`-`S` or Floppy icon)
+* back in `ispLEVER project navigator`
+* click on `[count_osc (lc4256ze.v)]`
+* in `Processes ...` window right click on `Synplify Synthetise Verilog file`
+* click on `Start`
 
-todo
-
-
+TODO: include errors
