@@ -176,7 +176,35 @@ After install you need to:
   - you should receive `license.dat` to your mail (specified when registering on Lattice website)
 * run `ispLEVERL` and specify your `license.dat` file - it should be accepted without problems.
 
-## Modifying demo code
+## Rebuilding demo code
+
+Theoretically it should be very simple, but - there are hardcoded paths in project
+(and Synplify Pro seems to not work under XP).
+
+Therefore unpack `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP` (77495 bytes)
+exactly in:
+```
+c:\users\thscott\documents\projects\evaluation boards\breakoutboards\ispmach4000ze\lc4256ze_ctl\
+```
+After extraction there should exists project file:
+```
+c:\users\thscott\documents\projects\evaluation boards\breakoutboards\ispmach4000ze\lc4256ze_ctl\LC4256ZE_CTL\LC4256ZE.syn
+```
+
+There is error anyway
+```
+Error output EDIF file c:/users/thscott/documents/projects/evaluation boards/breakoutboards/ispmach4000ze/lc4256ze_ctl/lc4256ze_ctl/count_osc.edi
+Error executing Synplicity VHDL/Verilog HDL Synthesizer with code 2
+
+Done: failed with exit code: 0002.
+```
+
+TODO....
+
+Run ispLEVER project Navigator double clicking on above file and then:
+* select `LC4256ZE-5TN144C`
+* in `Process ...` window right-click `Fit Design`
+
 
 We will try to do something very simple:
 - modifying original example (flip-flop of LEDs) to show binary value of 8-bit counter.
