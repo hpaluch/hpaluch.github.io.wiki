@@ -48,3 +48,30 @@ Please download and install following:
 > NOTE: Extension pack is _required_ to support USB 2.0 pass-through (to make Kit visible inside guest VM).
 > Plain VirtualBox supports USB 1.1 only, which does not work with recent FTDI chip.
 
+## Guest Virtual Machine (VM) setup
+
+It is recommended to have XP SP3 as guest operatin system.
+
+> NOTE: You need Win XP SP3 installation ISO (tested in this setup), unfortunately there
+> is no public link :-O
+
+Basic setup:
+* Run Oracle VM VirtualBox Manager
+* click on `New ...` icon on toolbar
+* if you use XP as name, VirtualBox should automatically select proper guest `Type:` and `Version:`
+* following guest HW was used:
+  * 1xCPU
+  * 1GB RAM
+  * 30GB dynamic disk (plenty of space)
+  * you need to add/mount XP SP3 installation ISO
+  * 2x network card (for easy access to VM):
+    1. `NAT` (used to access Internet from XP VM)
+    2. 'Host-only' (used to access XP VM from Host - unlike VMplayer the NAT (nor "NAT network") is not
+        accessible from Host, unless "Port forwarding" (which is pain) is used).
+  * please ensure following in VM `Settings...`:
+    - System -> Chipset: `PIIX3`
+    - System -> Pointing Device: `PS/2 Mouse` (it is better than defualt `USB Tablet`)
+
+Please install XP SP3 as usual. Also it is recommended to install `VirtualBox Guest Additions` (available
+in Guest VM menu).
+
