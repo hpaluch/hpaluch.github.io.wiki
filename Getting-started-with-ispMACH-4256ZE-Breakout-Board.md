@@ -126,9 +126,9 @@ You need at least following software to successfully explore/program you Kit:
 >   - demo project `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP` requires 
 >     `Synplify Pro` plugin to be successfully opened. However it is not included in 
 >      `ispLEVER Classic` <= 1.5 and it is available only via Form Request (not direct download provided).
->   - thus you save lot of hassle using `ispLEVERL Classic` 1.6 or later (tested version 1.8)
+>   - thus you save lot of hassle using `ispLEVERL Classic` 1.6 or later (tested version 2.0)
 
-Here are links for recommended software - install them inside your guest VM (Windows 7, 64-bit):
+Here are links for required Lattice software - install them inside your guest VM (Windows 7, 64-bit):
 * [ispVM System 17.9 for Windows](http://www.latticesemi.com/view_document?document_id=8129) - free registration required
 * [ispLEVER Classic 2.0 Base Module ](http://www.latticesemi.com/view_document?document_id=51098) - free registration required
 * Do not forget to ask for `license.dat` file - required for ispLEVER software.
