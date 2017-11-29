@@ -169,7 +169,7 @@ ispVM installation notes (do this inside guest VM):
 
 Testing programming of CPLD:
 * please extract demo source `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`
-  into suitable direcotry (I used `c:\projects`).
+  into suitable directory (I used `c:\projects`).
 * run `ispVM` from Start menu
 * setup USB connection using guide `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF`,
   chapter `Programming with ispVM`
