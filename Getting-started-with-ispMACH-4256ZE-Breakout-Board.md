@@ -34,7 +34,9 @@ Please download both above files - there will be used later in this text so:
 > WARNING:
 >
 > The above source project `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP` seems
-> to differ a bit from what is described in PDF guide (see later) and already programmed on CPLD
+> to differ a bit from what is described in PDF guide  and already programmed on CPLD.
+> The PDF references `ispMACH4256ZE_BB_Eval_Kit_v01.0.zip`, but I was unable to Google
+> it - so it probably no longer exists :-)
 
 ## Host computer setup
 
