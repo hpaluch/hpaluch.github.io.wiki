@@ -301,7 +301,7 @@ There should be no error, just old known warning:
 ```
 <Warning>  P38466:  DYNOSCDIS and TIMERRES have the same logic.
 ```
-You can ignore tham.
+You can ignore them.
 
 Reprogram Kit as usual using _ispVM_.
 
