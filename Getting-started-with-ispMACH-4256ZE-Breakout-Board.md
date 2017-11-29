@@ -251,9 +251,61 @@ After build you can reprogram device using commont setup:
 * after build you can try `Project -> Download` in your `ispVM` to reprogram Kit (should work)
 
 
-## Bugs
+## Fixing LED output order
 
 Above 8-bit LED counter has swapped output bits (LED numbers does not correspond to counter bits
-properly). Hopefully I fix it in future, but I'm completely exhausted now :-)
+properly). We can fix it (thanks for really good tutorial
+from http://pen.phys.virginia.edu/daq/lattice/doc17819x60.pdf).
+
+To fix PIN to LED assignment do:
+* open `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF` and go to page 4 and
+  look at "Figure 6. J1 Header Landing and LED Array Callout", there PIN to LED assignment:
+
+```
+LED    PIN
+D8 ->  |58|59|60|61| <- D5
+D4 ->  |62|63|70|71| <- D1
+```
+Now we can:
+* double click on `c:\projects\LC4256ZE_CTL\LC4256ZE.syn` to run _ispLEVER Project Navigator_
+* in left Window _Sources in Project_ select the text `LC4256ZE-5TN144C` (right after
+  yellow chip icon)
+* in right Window _Processes for Current Source_ double-click on `Constraint Editor` (should be
+  the 2nd row)
+* after a while _Constraint Editor_ should appear
+* ensure that top-level `count_osc` is selected
+* now fix pin assignments accroding to table, at least
+
+> NOTE: To avoid PIN number collisions you must temporarily choice unused PINS!!! (ehm!)
+
+```
+Signal/Group Name  | Pin 
+_led_0_            | 71
+_led_1_            | 70
+_led_2_            | 63
+_led_3_            | 62
+_led_4_            | 61
+_led_5_            | 60
+_led_6_            | 59
+_led_7_            | 58
+```
+* Please double check Signal <-> Pin mapping
+* click on Floppy or press `Ctrl`-`S` to Save new Pinout
+* close _Constraint Editor_
+
+Ensure that text `LC4256ZE-5TN144C` after yellow chip is still selected
+* right-click on `Fit Design` in _Processes ..._ Window
+* click on `Start` context-menu
+
+There should be no error, just old known warning:
+```
+<Warning>  P38466:  DYNOSCDIS and TIMERRES have the same logic.
+```
+You can ignore tham.
+
+Reprogram Kit as usual using _ispVM_.
+
+
+
 
  
