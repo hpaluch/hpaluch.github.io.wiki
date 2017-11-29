@@ -229,7 +229,7 @@ module count_osc (led);
   defparam I1.TIMER_DIV = "1048576";
   OSCTIMER I1 (.DYNOSCDIS(1'b0), .TIMERRES(1'b0), .OSCOUT(osc_clk), .TIMEROUT(tmr_clk));
 
-  assign led[7:0] = c_delay ;
+  assign led[7:0] = ~ c_delay ;
 
   always @(posedge tmr_clk) 
     begin
