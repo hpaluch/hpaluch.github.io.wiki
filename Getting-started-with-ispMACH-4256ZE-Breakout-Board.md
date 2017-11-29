@@ -27,6 +27,10 @@ Please download following to get basic information about this kit and demo sourc
 * [ispMACH 4256ZE Breakout Board Evaluation Kit Source](http://www.latticesemi.com/view_document?document_id=40506)
   Introductory project for Kit (used later in this guide) - NOTE: free registration required.
 
+Please download both above files - there will be used later in this text so:
+* [ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF](http://www.latticesemi.com/view_document?document_id=40500) - 2,380,168 bytes
+* [ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP](http://www.latticesemi.com/view_document?document_id=40506) - 77,495 bytes
+
 > WARNING:
 >
 > The above source project `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP` seems
@@ -50,34 +54,35 @@ Please download and install following:
 
 ## Guest Virtual Machine (VM) setup
 
-It is recommended to have XP SP3 as guest operatin system.
+Unfortunately XP SP3 can't be used - I had no luck to start `Synplify Synthesis` under XP
+(it just exits without error message).
 
-> NOTE: You need Win XP SP3 installation ISO (tested in this setup), unfortunately there
-> is no public link :-O
+Therefore it is recommended to use Windows 7, 64-bit as Guest OS (so same as host OS n this example)
 
 Basic setup:
 * Run Oracle VM VirtualBox Manager
 * click on `New ...` icon on toolbar
-* if you use XP as name, VirtualBox should automatically select proper guest `Type:` and `Version:`
+* type name like `win7-amd64-lattice` - there should be already
+  sensible defaults (Type: `Microsoft Windows`, Version: `Windows 7 (64-bit)`
 * following guest HW was used:
   * 1xCPU
-  * 1GB RAM
+  * 2GB RAM
   * 30GB dynamic disk (plenty of space)
-  * you need to add/mount XP SP3 installation ISO
+  * you need to add/mount Windows 7,64-bit installation ISO (you need to get it yourself)
   * 2x network card (for easy access to VM):
     1. `NAT` (used to access Internet from XP VM)
-    2. 'Host-only' (used to access XP VM from Host - unlike VMplayer the NAT (nor "NAT network") is not
+    2. 'Host-only' (used to access guest VM from Host - unlike VMplayer the NAT (nor "NAT network") is not
         accessible from Host, unless "Port forwarding" (which is pain) is used).
-  * please ensure following in VM `Settings...`:
+  * also I prefer following in VM `Settings...`:
     - System -> Chipset: `PIIX3`
     - System -> Pointing Device: `PS/2 Mouse` (it is better than defualt `USB Tablet`)
 
-Please install XP SP3 as usual. Also it is recommended to install `VirtualBox Guest Additions` (available
+Please install Window 7, 64-bit guest as usual. Also it is recommended to install `VirtualBox Guest Additions` (available
 in Guest VM menu).
 
 ## Guest USB pass-through
 
-There is needed special setup to be able to access Kit from guest VM (our XP SP3).
+There is needed special setup to be able to access Kit from guest VM.
 
 You need to:
 * connect your Kit to USB 2.0
@@ -88,7 +93,7 @@ You need to:
   avoids problem with HW reservation for VirtualBox)
 
 Now run `Oracle VM VirtualBox Manager`
-* select you VM with Win XP SP3
+* select you VM with Win Window 7,64-bit
 * click on `Settings...`
 * click on `USB`
 * check on `Enable USB Controller`
@@ -97,10 +102,10 @@ Now run `Oracle VM VirtualBox Manager`
 * select (probably the only option) - `Lattice FTUSB Interface Cable [0700]`
 * click on `OK` to confirm passthrough
 
-Start your guest - Win XP SP3:
-* there should be (even without attached device) installed USB Root and USB hub device automatically.
-
-
+Start your guest:
+* when you right-click on bottom toolbar - icon of USB connector, you should see that our
+  Lattice board is disconnect (it is OK for now)
+* guest VM should install USB root/hub drivers automatically
 
 
 ## Install Lattice software
@@ -108,7 +113,7 @@ Start your guest - Win XP SP3:
 You need at least following software to successfully explore/program you Kit:
 * `ispVM System 17.9 for Windows`. This software accept JEDEC file (`*.jed`) on input and programs
   you CPLD device
-* `ispLEVER Classic 1.8 Base Module`. This program allows you to use Higher level abstraction for CPLD
+* `ispLEVER Classic 2.0 Base Module`. This program allows you to use Higher level abstraction for CPLD
    programming and generate JEDEC file needed for `ispVM`
 
 > IMPORTANT Notes:
@@ -121,100 +126,90 @@ You need at least following software to successfully explore/program you Kit:
 >      `ispLEVER Classic` <= 1.5 and it is available only via Form Request (not direct download provided).
 >   - thus you save lot of hassle using `ispLEVERL Classic` 1.6 or later (tested version 1.8)
 
-Here are links for recommended software - install them inside XP SP3 guest VM:
+Here are links for recommended software - install them inside your guest VM (Windows 7, 64-bit):
 * [ispVM System 17.9 for Windows](http://www.latticesemi.com/view_document?document_id=8129) - free registration required
-* [ispLEVER Classic 1.8 Base Module ](http://www.latticesemi.com/view_document?document_id=50719) - free registration required
+* [ispLEVER Classic 2.0 Base Module ](http://www.latticesemi.com/view_document?document_id=51098) - free registration required
+* Do not forget to ask for `license.dat` file - required for ispLEVER software.
+  Go to http://www.latticesemi.com/en/Support/Licensing/ispLEVER%20Software%20Kits%20Licensing/ispLEVERClassic.aspx
+  to get license.
+* NOTE: you need to enter your HW MAC Address - you can get using `ipconfig /all` in Guest VM (MAC of first card) or
+  in VirtualBox Settings -> Network -> NAT -> Advanced
 
 ### ispVM installation
 
 ispVM is used to program our CPLD device from JEDEC (*.jed file) - it is a bit tricky to run it under VirtualBox
 successfully.
 
-ispVM installation notes:
-* please remmber only version 17.9 seems to work under VirtualBox
+ispVM installation notes (do this inside guest VM):
+* please remember only version 17.9 seems to work under VirtualBox (verified under XP SP3,32-bit and Windows 7,64-bit guests)
+* run downloaded `ispVMSystemV17.9.exe`
 * please follow instructions from `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF` (downloaded
   in "Kit Overview" section), chapter "Run the Demonstration Design"
-* when asked to connect FTDI USB, do this:
-  - on bottom VM toolbar right-click on USB Connector Icon and click on `Lattice FTUSB Interface Cable [0700]`
-  - if there appears error bubble on Top - then just install drivers and we will remedy it later.
+* when driver install dialog appears:
+  - select `FTDI 64-bit USB driver`
+  - click on `Install` button
+  - when dialog requesting USB connect appears do:
+    - disconnect your Kit from USB
+    - after few seconds connect it again to USB
+    - it should be attached to guest VM automatically 
+      (you may verify it - right-click on USB Connector Icon of bottom toolbar, you
+      should see `Lattice FTUSB Interface Cable [0700]` prefixed with "Checked" sign)
+    - wait until all required driver are installed (there should be rotating green ball on your
+      Windows systray).
+    - there should appear dialog that drivers were successfully installed
+    - now you can click on `Close` button of driver dialog.
+* this finished installation of ispVM
 
-Booting Guest with USB passtrhough - it seems that this work well:
-* shutdown guest VM
-* disconnect Kit from USB
-* ensure that `Oracle VM VirtualBox Manager` (but NOT VM!) is running
-* connect Kit to USB
-* run guest VM (XP SP3)
-* while VM is booting right-click on USB connector on bottom toolbar and ensure
-  that `Lattice FTUSB Interface Cable [0700]` menu entry is checked (try to select it again if not).
+> Please remember:
+>
+> After each guest VM restart you need to disconnect and after few second connect your Kit
+> to automatically attach your USB device to guest VM.
 
 Testing programming of CPLD:
-* in your VM run ispVM
+* please extract demo source `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`
+  into suitable direcotry (I used `c:\projects`).
+* run `ispVM` from Start menu
 * setup USB connection using guide `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF`,
   chapter `Programming with ispVM`
-  - when you are asked to specify JEDEC (*.jed) file please use `LC4256ZE_CTL\lc4256ze.jed`
-    extracted from sample source archive - `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`
+  - when you are asked to specify JEDEC (*.jed) file please use `c:\projects\LC4256ZE_CTL\lc4256ze.jed`
+* if the last step from PDF guide `Project -> Download` succeeds - your are ready to continue further
 
-* if the last step from PDF guide "Project -> Download" succeeds - your are ready to continue further
 
 ## ispLEVER Classic installation
 
-ispLEVER and its plugins are used to Design function of our CPLD using higher level abstractions (the JEDEC file is very low level - basically just content of configuration FLASH memory).
+ispLEVER 2.0 and its plugins are used to Design function of our CPLD using higher level abstractions (the JEDEC file is very low level - basically just content of configuration FLASH memory).
 
-Specific install notes:
-* please uncheck `ispVM` component to avoid overwrite of already installed "ispVM 17.9" (the only version working in VirtualBox)
+Again - all instructions are done in guest VM:
+* extract downloaded `ispLEVER_Classic_Base_2_0.zip`
+* run extracted installer - file `ispLEVER_Classic_Base_2_0.exe `
+* **be sure to DESELECT "ispVM"** component (we already installed version 17.9 - the only that is
+  known to work under VirtualBox).
+* after a while installer should finish succesfully
 
 After install you need to:
 * restart OS - otherwise you can get error `window registry is set improperly` (see http://www.latticesemi.com/en/Support/AnswerDatabase/2/8/3/2832)
-* get `license.dat` file - ispLEVER does not run without this file:
-  - run `CMD.exe` in your guest VM (Win XP SP3)
-  - run `ipconfig /all` to see MAC address
-  - NOTE: when you have more than one network card (our case) use MAC address of 1st Card!
-  - go to http://www.latticesemi.com/Support/Licensing/ispLEVER%20Software%20Kits%20Licensing/ispLEVERClassic.aspx (free registraion required)
-  - ensure that all information is correct
-  - check-on `I verify ...` checkbox
-  - click on `Generate License` button
-  - you should receive `license.dat` to your mail (specified when registering on Lattice website)
-* run `ispLEVERL` and specify your `license.dat` file - it should be accepted without problems.
+* put `license.dat` (you should already receive it by e-mail from Lattice)
+  somewhere in your guest VM (I copied it to `C:\projects` directory)
+* run `ispLEVER` and specify your `license.dat` file - it should be accepted without problems.
 
 ## Rebuilding demo code
 
-Theoretically it should be very simple, but - there are hardcoded paths in project
-(and Synplify Pro seems to not work under XP).
-
-Therefore unpack `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP` (77495 bytes)
-exactly in:
-```
-c:\users\thscott\documents\projects\evaluation boards\breakoutboards\ispmach4000ze\lc4256ze_ctl\
-```
-After extraction there should exists project file:
-```
-c:\users\thscott\documents\projects\evaluation boards\breakoutboards\ispmach4000ze\lc4256ze_ctl\LC4256ZE_CTL\LC4256ZE.syn
-```
-
-There is error anyway
-```
-Error output EDIF file c:/users/thscott/documents/projects/evaluation boards/breakoutboards/ispmach4000ze/lc4256ze_ctl/lc4256ze_ctl/count_osc.edi
-Error executing Synplicity VHDL/Verilog HDL Synthesizer with code 2
-
-Done: failed with exit code: 0002.
-```
-
-TODO....
-
-Run ispLEVER project Navigator double clicking on above file and then:
-* select `LC4256ZE-5TN144C`
+* run `ispLEVER Project Naviagtor`
+* Open Project `c:\projects\LC4256ZE_CTL\LC4256ZE.syn`
+* select `LC4256ZE-5TN144C` in Navigator Window
 * in `Process ...` window right-click `Fit Design`
+* click on `Force` to regenerate all files
+* it should build without error (just warning)
+* after build you can try `Project -> Download` in your `ispVM` to reprogram Kit (should work)
 
 
-We will try to do something very simple:
-- modifying original example (flip-flop of LEDs) to show binary value of 8-bit counter.
+## Modifying source - showing 8-bit binary counter on LEDs
 
-In your guest VM:
-* extract somewhere demo source from `ispMACH4256ZEBreakoutBoardEvaluationKitSource.ZIP`,
-  for example to `c:\PROJECTS\demo2\` so there should exists
-  file `c:\PROJECTS\demo2\LC4256ZE_CTL\LC4256ZE.syn`
-* double-click on `c:\PROJECTS\demo2\LC4256ZE_CTL\LC4256ZE.syn` to run ispLEVER project manager.
-* right-clik on `[count_osc (lc4256ze.v)]`
+We will try to replace LED flip-flop with 8-bit binary counter output.
+
+* be sure you have running ispLEVER Project Navigator
+* Open Project `c:\projects\LC4256ZE_CTL\LC4256ZE.syn`
+* right-click on `[count_osc (lc4256ze.v)]`
 * click on `Open` of context menu
 * change source to
 
@@ -239,8 +234,20 @@ endmodule
 ```
 * click on `Save` (`Ctrl`-`S` or Floppy icon)
 * back in `ispLEVER project navigator`
-* click on `[count_osc (lc4256ze.v)]`
-* in `Processes ...` window right click on `Synplify Synthetise Verilog file`
-* click on `Start`
 
-TODO: include errors
+Update JEDEC file using again:
+* select `LC4256ZE-5TN144C` in Navigator Window
+* in `Process ...` window right-click `Fit Design`
+* click on `Force` to regenerate all files
+* it should build without error (just warning)
+
+After build you can reprogram device using commont setup:
+* after build you can try `Project -> Download` in your `ispVM` to reprogram Kit (should work)
+
+
+## Bugs
+
+Above 8-bit LED counter has swapped output bits (LED numbers does not correspond to counter bits
+properly). Hopefully I fix it in future, but I'm completely exhausted now :-)
+
+ 
