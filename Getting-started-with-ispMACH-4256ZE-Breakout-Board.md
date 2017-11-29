@@ -305,7 +305,8 @@ You can ignore tham.
 
 Reprogram Kit as usual using _ispVM_.
 
-
+If you edited pins correctly than the LED blinking frequency should be 
+fastest on D1 and slowest on D8
 
 
  
