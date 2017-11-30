@@ -308,6 +308,39 @@ Reprogram Kit as usual using _ispVM_.
 If you edited pins correctly than the LED blinking frequency should be 
 fastest on D1 and slowest on D8
 
-## Bugs
-There is still one bug - the counter `c_delay` is not properly initialized on startup/reset.
- 
+## Start counter with 0
+Currently the counter seems to start at random value on Power UP (or semi random).
+I never though that fixing just thing would take me half a day (but welcome to CPLD world :-)
+
+Thanks to tip from https://github.com/cliffordwolf/yosys/issues/103#issuecomment-159942573
+modify your source this way [count_osc (lc4256ze.v)]` (see new `ready` register):
+```
+// 8-bit binary counter displayed directly on LEDs
+module count_osc (led);
+  output [7:0]  led;
+  reg    [7:0]  c_delay;
+
+  reg ready = 0;
+
+  defparam I1.TIMER_DIV = "1048576";
+  OSCTIMER I1 (.DYNOSCDIS(1'b0), .TIMERRES(1'b0), .OSCOUT(osc_clk), .TIMEROUT(tmr_clk));
+
+  assign led[7:0] = ~ c_delay ;
+
+  always @(posedge tmr_clk) 
+    begin
+      if (ready)
+        c_delay <= c_delay + 1 ;
+      else
+      begin
+        c_delay <= 8'd0;
+        ready = 1;
+      end
+    end
+
+endmodule
+```
+* Save, rebuild, reprogram
+* disconnect and connect your Kit - it should start from blank diodes (zero) to count up :-) 
+Uff!
+
