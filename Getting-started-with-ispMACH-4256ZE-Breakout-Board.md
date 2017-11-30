@@ -313,7 +313,7 @@ Currently the counter seems to start at random value on Power UP (or semi random
 I never though that fixing such small thing would take me half a day (but welcome to **Complex** PLD world :-)
 
 Thanks to tip from https://github.com/cliffordwolf/yosys/issues/103#issuecomment-159942573
-modify your source this way [count_osc (lc4256ze.v)]` (see new `ready` register):
+modify your source this way `[count_osc (lc4256ze.v)]` (see new `ready` register):
 ```
 // 8-bit binary counter displayed directly on LEDs
 module count_osc (led);
