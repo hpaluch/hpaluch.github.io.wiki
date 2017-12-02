@@ -58,6 +58,12 @@ endmodule
 > NOTE: `nrst` is shortcut for "Negative RESET" meaning that RESET is active when
 > logical '0' and inactive in logical '1'.
 
+> NOTE2: If you are curious you should ask - how D1 works - when our RESET is negative (shouldn't
+> also D1 invert this signal before output?).
+>
+> It is very simple - attached LED D1 - D8 also use negative logic (they light
+> when there is logic 0 on ispMach CPLD output. And so negation of negation cancel each other.
+
 * run _ispLEVER CLASSIC 2.0_
 * click on _File_ -> _New Project..._
 * Fill in:
