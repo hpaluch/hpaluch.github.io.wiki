@@ -164,18 +164,28 @@ We need to:
 ```
     initial begin
             nrst = 0;
-         5# nrst = 1;
-        10# nrst = 0;
+        #300 nrst = 1;
+        #300 nrst = 0;
     end
 ```
-* in 5 time-units we changed nrst from 0 to 1, and after another
-  5 time units we change it back.
+* in 300 time-units we changed nrst from 0 to 1, and after another
+  300 time units we change it back. By default there is timeunit `timescale 1 ns / 1 ns`
+  (= timeunit is 1ns with precision 1ns) so it does mean:
+  - in 0ns nrst = 0
+  - in 300ns nrst = 1
+  - in 600ns nrst = 0
+* Active-HDL simulate `1uS` in total - so we tried to change our values evenly (only roughly :-)
 * save that modified file (`Ctrl`-`S`)
 
-Ooops - I got error "(FLEXlm error = -5) No such feature exists. "
+Having source file "res_test_tf.v" still selected you can now try to double-click 
+on one of available Process links:
+* Aldec Verilog Functional Simulation 
+* Aldec Verilog Timing Simulation
 
-It seems that FLEXLM does not like two ethernet cards???
-
+There is very important differnce between these two:
+* The **Functional** simulation does not simulate real gate delays (you can see that led output 
+  are changed immediately after nrst change)
+* The **Timing** simulation simulate even gate delays (there is visible that led output follows nrst change).
 
 ## TODO
 
