@@ -145,6 +145,38 @@ If everything is OK than:
 
 When button is pressed than both LEDs should Flip (D1 on, D2 off).
 
+## Simulate (Test) our Verilog HDL module
+
+To simulate input (called stimulus) and output we need to create so called "test fixture".
+We need to:
+* select source file `[res_test (res_test.v)]` in "Sources in Project:" Window
+* double click on "Verilog Tet Fixture Template" in "Processes ..." Window
+* now rename (for example in TotalCmd) generated
+  file `res_test.tft` to `res_test_tf.v`
+* now click on Source -> Import ...
+* and import file `res_test_tf.v`
+* change Type of Source: to `Verilog Test Fixture`
+* click on OK
+* in "Associate with" you can keep highlighted our Device Name (LC4256ZE-....)
+* now right-click "res_test_tf.v" in "Sources in Project" Window
+* click on "Open"
+* add to last `initial begin` block:
+```
+    initial begin
+            nrst = 0;
+         5# nrst = 1;
+        10# nrst = 0;
+    end
+```
+* in 5 time-units we changed nrst from 0 to 1, and after another
+  5 time units we change it back.
+* save that modified file (`Ctrl`-`S`)
+
+Ooops - I got error "(FLEXlm error = -5) No such feature exists. "
+
+It seems that FLEXLM does not like two ethernet cards???
+
+
 ## TODO
 
 RESET usage demonstration (using some counter with remaining LEDs)...  
