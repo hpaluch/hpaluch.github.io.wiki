@@ -23,7 +23,8 @@ Please note that this RESET signal is negative - meaning:
 * logical 1 => RESET is inactive (button released)
 
 Finished Break Board is no pictures bellow:
-|[[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]|[[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]|
+[[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]
+[[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]
 
 
 # Creating RESET button/circuit
