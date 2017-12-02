@@ -26,6 +26,7 @@ Please note that this RESET signal is negative - meaning:
 
 Finished Break Board with RESET button is on pictures bellow:
 [[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]
+
 NOTE for wire colors:
 * blue -> connected to GND (Ground)
 * red -> connected to VCC0_EXT_0 (+1.8V supply - on default board)
