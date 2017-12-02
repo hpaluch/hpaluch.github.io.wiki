@@ -18,6 +18,7 @@ Here shall be published my tips manuals and tutorials.
 
 * Lattice CPLD
   * [[Getting started with ispMACH 4256ZE Breakout Board]]
+  * [[Adding RESET button to ispMACH 4256ZE Breakout Board]]
 
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
