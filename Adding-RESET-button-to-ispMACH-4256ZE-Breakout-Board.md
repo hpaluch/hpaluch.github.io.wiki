@@ -56,6 +56,9 @@ module res_test (led,nrst);
 
 endmodule
 ```
+> NOTE: `nrst` is shortcut for "Negative RESET" meaning that RESET is active when
+> logical '0' and inactive in logical '1'.
+
 * run _ispLEVER CLASSIC 2.0_
 * click on _File_ -> _New Project..._
 * Fill in:
