@@ -188,6 +188,7 @@ There is very important differnce between these two:
 * The **Timing** simulation simulate even gate delays (there is visible that led output follows nrst change).
 
 See bellow screenshot from Timing simulation (with delays):
+
 [[files/a-hdl-timing-simu.png|alt=Aldec Active-HDL Timing Simulation]]
 
 ## TODO
