@@ -15,16 +15,15 @@ Schematic is as follows (I used 100 based index to avoid confusion with official
 
 [[files/latt_reset_schema_cut.png|alt=Lattice Break Board RESET schematic]]
 
-There is nothing suprising. The capacitor C100 is used to create short RESET signal on Power-Up
-(and it may also help de-bouncing contants - maybe).
+There is nothing surprising. The capacitor C100 is used to create short RESET signal on Power-Up
+(and it may also help de-bouncing contacts - maybe).
 
 Please note that this RESET signal is negative - meaning:
 * logical 0 => RESET is active (button pushed, or short pulse on power-up)
 * logical 1 => RESET is inactive (button released)
 
 Finished Break Board is no pictures bellow:
-[[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]
-[[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]
+|[[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]|[[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]|
 
 
 # Creating RESET button/circuit
