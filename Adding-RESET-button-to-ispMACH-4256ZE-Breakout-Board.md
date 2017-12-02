@@ -25,6 +25,22 @@ that would show:
 
 To create new project do the following:
 * run _ispLEVER CLASSIC 2.0_
+* click on _File_ -> _New Project..._
+* Fill in:
+  - Project Name: `res_test`
+  - Location: `c:\projects\res_test`
+  - Design Entry Type: `Verilog HDL`
+  - Synthesis Tool: `Synplify`
+  - Simulator Tools: `Active-HDL`
+* click on `Next`
+* select following:
+  - Family: `ispMACH 4000`
+  - Device: `LC4256ZE`
+  - Speed Grade: `-5.8`
+  - Package Type: `144TQFP`
+  - Operating Conditions: `Commercial` (the only option in my case)
+  - Part Name (just check): `LC4256ZE-5TN144C` (should be same as name of Lattice chip on PCB)
+* click on `Next`
 
 ...
 
