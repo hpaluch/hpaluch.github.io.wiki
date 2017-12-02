@@ -6,12 +6,16 @@ RESET button. It is expected to use one of Input pins for RESET if needed.
 To use this tutorial you should have working hardware and software
 as described in [[Getting started with ispMACH 4256ZE Breakout Board]]
 
-# Adding RESET hardware
+# Creating RESET button/circuit
+
+## Adding RESET hardware
 
 The RESET circuit is taken from Lattice Pico Development board. 
 Schematic is as follows (I used 100 based index to avoid confusion with official Break Board schematic).:
 
 [[files/latt_reset_schema_cut.png|alt=Lattice Break Board RESET schematic]]
+
+> NOTE: all signal names match PCB bottom silkscreen names.
 
 There is nothing surprising. The capacitor C100 is used to create short RESET signal on Power-Up
 (and it may also help de-bouncing contacts - maybe).
@@ -20,18 +24,14 @@ Please note that this RESET signal is negative - meaning:
 * logical 0 => RESET is active (button pushed, or short pulse on power-up)
 * logical 1 => RESET is inactive (button released)
 
-Finished Break Board is no pictures bellow:
+Finished Break Board with RESET button is on pictures bellow:
 [[files/latt_reset_top.jpg|alt=Break Board with RESET - Top]]
+NOTE for wire colors:
+* blue -> connected to GND (Ground)
+* red -> connected to VCC0_EXT_0 (+1.8V supply - on default board)
+* orange -> connected to IN 72 pin (used for our RESET input)
+
 [[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]
-
-
-# Creating RESET button/circuit
-
-TODO: photo/scheamtic
-
-TODO: negative RESET signal is connecte dot IN 72
-
-
 
 ## Creating test project
 
