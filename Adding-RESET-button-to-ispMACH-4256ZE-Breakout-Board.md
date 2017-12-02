@@ -3,8 +3,6 @@
 It may sound strange (especially for IT crowd :-) - but this board/circuit has no RESET pin nor
 RESET button. It is expected to use one of Input pins for RESET if needed.
 
-> WARNING: This article is work in progress..
-
 To use this tutorial you should have working hardware and software
 as described in [[Getting started with ispMACH 4256ZE Breakout Board]]
 
