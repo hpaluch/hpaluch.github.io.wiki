@@ -55,9 +55,10 @@ module res_test (led,nrst);
 
 endmodule
 ```
+
 > NOTE: `nrst` is shortcut for "Negative RESET" meaning that RESET is active when
 > logical '0' and inactive in logical '1'.
-
+>
 > NOTE2: If you are curious you should ask - how D1 works - when our RESET is negative (shouldn't
 > also D1 invert this signal before output?).
 >
