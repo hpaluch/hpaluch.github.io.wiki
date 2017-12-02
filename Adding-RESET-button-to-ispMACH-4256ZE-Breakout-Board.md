@@ -189,7 +189,7 @@ There is very important differnce between these two:
 
 See bellow screenshot from Timing simulation (with delays):
 
-[[files/a-hdl-timing-simu.png|alt=Aldec Active-HDL Timing Simulation]]
+[[files/a-hdl-timing-simu.png]]
 
 ## TODO
 
