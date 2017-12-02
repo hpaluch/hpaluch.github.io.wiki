@@ -85,6 +85,43 @@ Defining Input & Output PINS:
     - Pin: 70 (see `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF`
       "Figure 6. J1 Header Landing and LED Array Callout" to verify.
     - Pull: OFF (maybe not needed?)
+* press `Ctrl`-`S` to save Constraints
+* return back to ispLEVER
+* ensure that "Yellow chip" icon text is selected
+* double-click on `Fit Design` in Processes Window
+It should build project without errors.
+
+Creating new project in ispVM
+* run ispVM 17.9
+* click on "Close" if you have opened existing project.
+* click on File/New
+* click on Options -> "Cable and I/O Port Setup"
+* ensure that are set:
+  - Cable Type: `USB2`
+  - Port Setting: `FTUSB-0`
+- click on OK
+- press `F2` to do ispTools -> Scan Chain
+- our `LC4256ZE` should appear
+- right-click on it and elect "Edit Device"
+- click on "Browse..." and select existing `c:\projects\res_test\res_test.jed`
+- click on "OK"
+- click on `Ctrl`-`S` to save configuration
+- fill pathanme like `c:\projects\res_test\bboard.xcf`
+
+To programm connected Kit:
+- press `Ctrl`-`G` to programm device = Project -> Download
+
+If everything is OK than:
+- LED D2 should be lighting
+- LED D1 should be off
+
+When button is pressed than LED D1 should be off and D2 should be on.
+After button release D2 should be on and D1 off.
+
+
+
+
+
 
   
 
