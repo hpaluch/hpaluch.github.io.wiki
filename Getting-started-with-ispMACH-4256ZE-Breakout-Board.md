@@ -198,6 +198,18 @@ After install you need to:
   somewhere in your guest VM (I copied it to `C:\projects` directory)
 * run `ispLEVER` and specify your `license.dat` file - it should be accepted without problems.
 
+> WARNING!
+> The environment variable (and even some components - for example Aldec Active-HDL) - require
+> that `license.dat` must be copied exactly to location pointed by environment variable:
+> 
+> ```
+> echo %LM_LICENSE_FILE%
+> C:\ispLEVER_Classic2_0\license\license.dat;
+> ```
+>
+> In my case I needed to copy `license.dat` into `c:\ispLEVER_Classic2_0\license\license.dat`
+
+
 ## Rebuilding demo code
 
 * run `ispLEVER Project Naviagtor`
