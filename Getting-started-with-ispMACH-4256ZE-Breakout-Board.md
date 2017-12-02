@@ -199,7 +199,7 @@ After install you need to:
 * run `ispLEVER` and specify your `license.dat` file - it should be accepted without problems.
 
 > WARNING!
-> The environment variable (and even some components - for example Aldec Active-HDL) - require
+> Some components - for example Aldec Active-HDL - require
 > that `license.dat` must be copied exactly to location pointed by environment variable:
 > 
 > ```
@@ -207,7 +207,7 @@ After install you need to:
 > C:\ispLEVER_Classic2_0\license\license.dat;
 > ```
 >
-> In my case I needed to copy `license.dat` into `c:\ispLEVER_Classic2_0\license\license.dat`
+> In my case I needed to copy `license.dat` into `c:\ispLEVER_Classic2_0\license\license.dat` too.
 
 
 ## Rebuilding demo code
