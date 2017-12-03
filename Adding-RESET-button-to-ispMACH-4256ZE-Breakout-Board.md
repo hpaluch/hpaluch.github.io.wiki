@@ -191,7 +191,99 @@ See bellow screenshot from Timing simulation (with delays):
 
 [[files/a-hdl-timing-simu.png]]
 
-## TODO
+## Running light with RESET
 
-RESET usage demonstration (using some counter with remaining LEDs)...  
+Now we will utilize our RESET circuit in running LED D5-D8. It uses cyclic shift register
+which will not work without proper initialization.
+
+To program running light do:
+* change `res_test.v` to:
+
+```
+//  RESET button with running light on LED D5-D8 (aled)
+module res_test (led,aled,nrst);
+  output [1:0] led;  // two FLIP LEDs D1, D2
+  output [3:0] aled; // Animated LED  D5-D8
+  input nrst;        // RESET button/power-up
+
+  reg [3:0] d; // non-inverted data for aled
+
+  // tmr_clk is ~ 5Hz
+  defparam I1.TIMER_DIV = "1048576";
+  OSCTIMER I1 (.DYNOSCDIS(1'b0), .TIMERRES(1'b0), .OSCOUT(osc_clk), .TIMEROUT(tmr_clk));
+
+  // our FLIP LEDs untouched
+  assign led[0] = nrst;
+  assign led[1] = !led[0];
+
+  // animated led use inverted signal - D
+  assign aled = ~ d;
+
+  // use positive RESET in equations
+  assign rst = ~ nrst;
+
+  always @(posedge tmr_clk or posedge rst)
+     begin
+	if (rst)
+            d = 4'b0001;
+         else
+            d = {d[2:0],d[3]};
+     end
+
+endmodule
+```
+* do not forget to save it -> `Ctrl`-`S`
+* in process Window double-click on `Constraint Editor`
+* expand/double-click on `res_test` -> `Output Pins` -> 
+  `aled(3:0) @` -> `aled_0_`
+* assign `61` to `aled_0_`
+* similarly assign:
+  - Pin `60` to `aled_1_`
+  - Pin `59` to `aled_2_`
+  - Pin `58` to `aled_3_`
+* press `Ctrl`-`S` to save changes
+* in process window right-click on `Fit Design` 
+  and click on `Start`
+* after successful compilation reprogram you Kit in `ispVM`
+
+After reprogram you should see that:
+* LED D5 through D8 have animated light from right to left
+* LED D1, D2 have retained their original functions (D1 off, D2 on)
+
+When RESET is pressed and hold:
+* animation is stopped on initial value - only LED5 i on
+* LED D1 is on, D2 is off
+
+After RESET release (or after Power Up), only LED D2 is on 
+and LED D5-D8 are animated.
+
+> NOTE:
+>
+> There is small race:
+>
+> There is no rising RESET edge on Power-Up - so the initialization
+> works only when RESET is active and there is rising pulse
+> of clock `tmr_clk`.
+>
+> So you should ensure that RESET on power-up is longer than 1 clock cycle
+> for reliable operation - hmmm...
+>
+> Maybe you got idea to use rather off RESET edge (edge when RESET is released)
+> but ... this is incompatible with most reset library usage.
+>
+> Remember that typical Verilog HDL module with reset support looks like this:
+> ```
+>   always @(posedge clk or posedge rst)
+>     begin
+>	if (rst)
+>            // initialize
+>         else
+>            // update data
+>     end
+> ```
+> What's important - the whole `if/else` code is evaluated not just
+> on rising edge of `rst` but also on rising edge of `clk`
+> So the module would freeze on active `rst` on each `clk` invocation...
+
+Hmm - now you know why "C" of "CPLD" really means "Complex" :-)
 
