@@ -274,12 +274,12 @@ and LED D5-D8 are animated.
 > Remember that typical Verilog HDL module with reset support looks like this:
 > ```
 >   always @(posedge clk or posedge rst)
->     begin
->	if (rst)
->            // initialize
->         else
->            // update data
->     end
+>   begin
+>     if (rst)
+>       // initialize
+>     else
+>      // update data
+>   end
 > ```
 > What's important - the whole `if/else` code is evaluated not just
 > on rising edge of `rst` but also on rising edge of `clk`
