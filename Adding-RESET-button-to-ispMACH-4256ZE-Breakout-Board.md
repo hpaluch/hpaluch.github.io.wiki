@@ -287,3 +287,6 @@ and LED D5-D8 are animated.
 
 Hmm - now you know why "C" of "CPLD" really means "Complex" :-)
 
+## TODO
+
+Fix simulation...
