@@ -262,7 +262,7 @@ and LED D5-D8 are animated.
 > Verilog HDL is quite often counterintuitive: If you think that "posedge rst" means that
 > "rst" is processed on rising edge than you are wrong.
 
-> According to [J. Bhasker: Verilog HDL Synthesis](http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf)
+> According to [BhaskerVerilog][]
 > page 78, it behaves as following:
 >
 > 1. all `if (...)` on `posedge` or `negedge` input parameters are processed asynchronously
@@ -278,3 +278,7 @@ Hmm - now you know why "C" of "CPLD" really means "Complex" :-)
 ## TODO
 
 Fix simulation...
+
+# Resources
+
+[BhaskerVerilog]: http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf "http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf"  
