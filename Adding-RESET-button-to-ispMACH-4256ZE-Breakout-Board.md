@@ -225,9 +225,9 @@ module res_test (led,aled,nrst);
   always @(posedge tmr_clk or posedge rst)
      begin
 	if (rst)
-            d = 4'b0001;
+            d = 4'b0001; // Asynchronous processing of "rst"
          else
-            d = {d[2:0],d[3]};
+            d = {d[2:0],d[3]}; // synchronous processing on posedge of "tmr_clk"
      end
 
 endmodule
@@ -259,31 +259,19 @@ and LED D5-D8 are animated.
 
 > NOTE:
 >
-> There is small race:
+> Verilog HDL is quite often counterintuitive: If you think that "posedge rst" means that
+> "rst" is processed on rising edge than you are wrong.
+
+> According to [J. Bhasker: Verilog HDL Synthesis](http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf)
+> page 78, it behaves as following:
 >
-> There is no rising RESET edge on Power-Up - so the initialization
-> works only when RESET is active and there is rising pulse
-> of clock `tmr_clk`.
+> 1. all `if (...)` on `posedge` or `negedge` input parameters are processed asynchronously
+> 1. implicit parameter (processed with `else` is processed synchronously.
 >
-> So you should ensure that RESET on power-up is longer than 1 clock cycle
-> for reliable operation - hmmm...
->
-> Maybe you got idea to use rather off RESET edge (edge when RESET is released)
-> but ... this is incompatible with most reset library usage.
->
-> Remember that typical Verilog HDL module with reset support looks like this:
-> ```
->   always @(posedge clk or posedge rst)
->   begin
->     if (rst)
->       // initialize
->     else
->      // update data
->   end
-> ```
-> What's important - the whole `if/else` code is evaluated not just
-> on rising edge of `rst` but also on rising edge of `clk`
-> So the module would freeze on active `rst` on each `clk` invocation...
+> So in our example:
+> "rst" - processed asynchronously
+> "tmr_clk" - processed synchronously on rising edge of "tmr_clk"
+
 
 Hmm - now you know why "C" of "CPLD" really means "Complex" :-)
 
