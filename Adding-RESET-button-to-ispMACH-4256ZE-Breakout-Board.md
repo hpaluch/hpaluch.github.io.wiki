@@ -199,7 +199,7 @@ which will not work without proper initialization.
 To program running light do:
 * change `res_test.v` to:
 
-```
+```verilog
 //  RESET button with running light on LED D5-D8 (aled)
 module res_test (led,aled,nrst);
   output [1:0] led;  // two FLIP LEDs D1, D2
@@ -227,7 +227,7 @@ module res_test (led,aled,nrst);
 	if (rst)
             d = 4'b0001; // Asynchronous processing of "rst"
          else
-            d = {d[2:0],d[3]}; // synchronous processing on posedge of "tmr_clk"
+            d = {d[2:0],d[3]}; // Synchronous processing on posedge of "tmr_clk"
      end
 
 endmodule
