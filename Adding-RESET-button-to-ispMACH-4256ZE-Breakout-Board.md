@@ -44,7 +44,7 @@ that would show:
 To create new project do the following:
 
 * create initial Verilog HDL file `c:\projects\res_test.v` with this content:
-```
+```verilog
 // trivial RESET button test
 module res_test (led,nrst);
   output [1:0] led;
@@ -161,7 +161,7 @@ We need to:
 * now right-click "res_test_tf.v" in "Sources in Project" Window
 * click on "Open"
 * add to last `initial begin` block:
-```
+```verilog
     initial begin
             nrst = 0;
         #300 nrst = 1;
