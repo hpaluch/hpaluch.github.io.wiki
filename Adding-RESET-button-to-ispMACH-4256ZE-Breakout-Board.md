@@ -281,4 +281,4 @@ Fix simulation...
 
 # Resources
 
-[BhaskerVerilog]: http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf "http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf"  
+[BhaskerVerilog]: http://d1.amobbs.com/bbs_upload782111/files_9/ourdev_212115.pdf "J. Bhasker: Verilog HDL Synthesis"  
