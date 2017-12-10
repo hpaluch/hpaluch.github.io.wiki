@@ -5,7 +5,7 @@ Here is how I did it - just small paper template taped to board:
 
 [[files/solder-w-mask.jpg|alt=Soldering 0.1in pins]]
 
-> NOTE: do not worry about burning the edges of hole in paper - just cut another one
+> NOTE: do not worry about burning the edges of hole in paper - just cut another one.
 > It's cheap and renewable.
 
 And here is the result:
