@@ -2,7 +2,7 @@ Here is an guide how to get started using [Lattice ECP3 Versa Dev Kit][]
 
 Hardware requirements:
 * having [Lattice ECP3 Versa Dev Kit][] card and USB to Mini cable
-  (note that USB Mini connector is less common - today most devices hav USB Micro)
+  (note that USB Mini connector is less common - today most devices have USB Micro)
 * having PC (or PC with VirtualBox) with at least:
   * USB 2.0 port
   * 2GB RAM or more
