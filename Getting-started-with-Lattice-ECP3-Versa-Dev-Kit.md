@@ -106,7 +106,15 @@ However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
   - Device Family: `LatticeECP3` (same as above row)
   - Device: `LFE3-35EA` (same as above row)
 * Right-click on this new row and select `Device Properties...`
-  * xxxxx 
+  * change _Access Mode:_ to `SPI Flash Background Programming`
+  * _Operation:_ should be kept `SPI Erase, Program, Verify`
+  * change SPI Flash Options to:
+    - Family: `SPI Serial Flash` (should be already selected)
+    - Vendor: `STMicro`
+    - Device: `SPI-M25P64` (notice missing `P` in original guide)
+    - Package: ` 16-lead SOIC` (should be already selected)
+
+
 
 
 
