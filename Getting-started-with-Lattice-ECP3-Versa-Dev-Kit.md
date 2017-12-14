@@ -168,6 +168,9 @@ directory `C:\lscc\diamond\3.10_x64\docs\tutorial\Diamond_tutorial\`):
   - when `direction` is inactive (J6 is ON) than counter is counting down
     on both 14 segment LED display and also there is "moving light" on 
     LEDs (for some mysterious reason these pins are assigned in strange order)
+  - this module uses 14 segment LED display like ordinary 7 segment,
+    so `D` hex letter looks same as `0` number
+    and `B` hex letter looks same as `8` number, oops.
 * `topcount.v` top-level _Verilog HDL_ module - all input/outputs are there and
   also calls clock division (you can see that default FPGA clock is too fast for our eyes :-)
 
