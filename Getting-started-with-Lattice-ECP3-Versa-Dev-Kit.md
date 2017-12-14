@@ -95,16 +95,24 @@ If you referenced LED tutorial you just need to:
 * Ensure that DIPs J1 to J5 are ON.
 * You may J6 also turn ON, and J7 turn off (countint Up mode)
 * click on `Design` -> `Program` to download LED demo to FPGA (again transient)
+  It takes 5s on my hardware.
 
 To program SPI Flash memory we try to follow When you look at `LatticeECP3VersaEvaluationBoardUsersGuide.pdf`
 there are basic instructions on Page 5, chapter `Programming Serial SPI Flash Memory`.
 However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
 
-* in `Diamond Programmer` click on `Add Device`
-  (chip with green `+` sign)
+> IMPORTANT!
+> Do not use more than one Device line in `Progamer` - it behaves **VERY** strangely...
+
+* Save/Close your current XCF project used for transient programming of FPGA - for example
+  to `C:\projects\LEDtest\LEDtest\ fpga_ram.xcf`
+* in `Diamond Programmer` click on `New File...`
+* keep default Cable: and Port:
+* click on `OK`
+* confirm close or previous XCF project
 * fill in:
-  - Device Family: `LatticeECP3` (same as above row)
-  - Device: `LFE3-35EA` (same as above row)
+  - Device Family: `LatticeECP3` (should be already selected)
+  - Device: `LFE3-35EA` (must be selected manually)
 * Right-click on this new row and select `Device Properties...`
   * change _Access Mode:_ to `SPI Flash Background Programming`
   * _Operation:_ should be kept `SPI Erase, Program, Verify`
@@ -113,16 +121,29 @@ However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
     - Vendor: `STMicro`
     - Device: `SPI-M25P64` (notice missing `P` in original guide)
     - Package: ` 16-lead SOIC` (should be already selected)
+* change `Programming File:` to same file as above - in my case
+ `C:/projects/LEDtest/LEDtest/LEDtest_LEDtest.bit`
+* notice, that `SPI Programming` part of dialog box changes automatically
+  (fields like `Data file size` and `End Address`)
+* click on `OK`
+* press `Ctrl`+`S` to save your XCF configuration
+* name it for example `fpga_flash.xcf`
 
+To program SPI Flash do now:
+* select second row in `Diamond Programmer` ( it has _Operation:_ `SPI Flash Erase, Program, Verify`)
+* and in menu again `Design` -> `Program`
+* it takes 30s on my hardware
 
+How to verify that your program is in SPI Flash:
+a. press `PROGRAMN` button - after few seconds (3s or so) it should reset counter to default `0`
+   and start counting if DIP switch J7 is OFF
+a. you can try to
+   - disconnect USB
+   - disconnect 12V Supply
+   - after few seconds connect 12V Supply
+   - after few seconds (3s or so) there should appear again LED Counter demo...
 
-
-
-
-
-
-
-
+Uuuffff!
 
 [Lattice ECP3 Versa Dev Kit]:http://www.latticesemi.com/ecp3versa "Lattice ECP3 FPGA Versa Dev Kit"
 [VirtualBox Download Page]:https://www.virtualbox.org/wiki/Downloads "VirtualBox Download Page"
