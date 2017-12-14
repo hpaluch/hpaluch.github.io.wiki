@@ -94,7 +94,7 @@ If you referenced LED tutorial you just need to:
 * Boot your Guest OS with installed software
 * Connect 12V Power Supply to Dev-Kit
 * Connect Dev-Kit card to USB
-* Run `All Programs` -> "Lattice Diamond 3.10 (64-bit)` ->
+* Run `All Programs` -> `Lattice Diamond 3.10 (64-bit)` ->
   `Accessories` -> `Diamond Programmer`
 * Open XCF created by `Diamond Programmer` in LED tutorial
 * Just to ensure that there is correct BIT file - in my case
