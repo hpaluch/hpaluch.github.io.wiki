@@ -29,7 +29,13 @@ to your guest OS. Keep all components selected.
 Request [Diamond LatticeECP3 Versa Kit Free License](http://www.latticesemi.com/Support/Licensing/DiamondAndiCEcube2SoftwareLicensing/Versa.aspx).
 You should receive `license.dat` (valid for 1-Year) to your registration e-mail.
 
-Copy your `license.dat` to `todo`.
+Copy your `license.dat` to `C:\lscc\diamond\3.10_x64\license\license.dat`.
+
+NOTE: verify your own environment setting in `CMD.EXE` in case of problems:
+```cmd
+echo %lm_license_file%
+C:\lscc\diamond\3.10_x64\license\license.dat;
+```
 
 ## USB Passthrough setup
 
