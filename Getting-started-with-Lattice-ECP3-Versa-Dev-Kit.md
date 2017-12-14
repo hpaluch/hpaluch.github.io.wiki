@@ -109,14 +109,14 @@ there are basic instructions on Page 5, chapter `Programming Serial SPI Flash Me
 However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
 
 > IMPORTANT!
-> Do not use more than one Device line in `Progamer` - it behaves **VERY** strangely...
+> Do not use more than one Device line in `Programmer` - it behaves **VERY** strangely...
 
 * Save/Close your current XCF project used for transient programming of FPGA - for example
-  to `C:\projects\LEDtest\LEDtest\ fpga_ram.xcf`
+  to `C:\projects\LEDtest\LEDtest\fpga_ram.xcf`
 * in `Diamond Programmer` click on `New File...`
-* keep default Cable: and Port:
+* keep default _Cable:_ and _Port:_ (should be OK)
 * click on `OK`
-* confirm close or previous XCF project
+* confirm close of previous XCF project
 * fill in:
   - Device Family: `LatticeECP3` (should be already selected)
   - Device: `LFE3-35EA` (must be selected manually)
@@ -137,7 +137,7 @@ However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
 * name it for example `fpga_flash.xcf`
 
 To program SPI Flash do now:
-* select second row in `Diamond Programmer` ( it has _Operation:_ `SPI Flash Erase, Program, Verify`)
+* select the only row in `Diamond Programmer` ( it has _Operation:_ `SPI Flash Erase, Program, Verify`)
 * and in menu again `Design` -> `Program`
 * it takes 30s on my hardware
 
