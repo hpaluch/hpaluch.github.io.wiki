@@ -58,7 +58,7 @@ In VirtualBox:
 
 * Disconnect your Dev-Kit Card from USB
 * Start your Guest OS
-* From Start Menu run `All Programs` -> "Lattice Diamond 3.10 (64-bit)` ->
+* From Start Menu run `All Programs` -> `Lattice Diamond 3.10 (64-bit)` ->
   `Accessories` -> `Install&Uninstall Cable Drivers`
 * Use same Setup as in [[Getting started with ispMACH 4256ZE Breakout Board]], that is:
   - select radio-button `FTDI Windows USB Driver`
