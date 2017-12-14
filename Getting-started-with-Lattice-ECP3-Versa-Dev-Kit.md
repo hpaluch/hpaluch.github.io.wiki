@@ -64,7 +64,7 @@ In VirtualBox:
   - select radio-button `FTDI Windows USB Driver`
   - click on `Install`
   - when requested - connect your Dev-Kit card to USB
-  - wait for a few second (until "Driver installation failed" appears on systray)
+  - wait for a few second (until "Driver installation failed" appears on Windows systray)
   - than click on `Yes` (that you have connected USB cable)
   - after a while there should appear dialog that `Installation was successful`
   - click on `Close` button of installation dialog.
