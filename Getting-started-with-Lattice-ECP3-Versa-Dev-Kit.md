@@ -5,7 +5,8 @@ Hardware requirements:
   (note that USB Mini connector is less common - today most devices have USB Micro)
 * having PC (or PC with VirtualBox) with at least:
   * USB 2.0 port
-  * 2GB RAM or more
+  * 2GB RAM or more (used 1.8GB for VM in VirtualBox, to avoid warning - because ZOTAC
+    has 3.8GB of memory and VM should use no more than 1/2 of host physical memory)
   * 30GB of free disk space or more
 
 In my case I used:
