@@ -41,7 +41,7 @@ C:\lscc\diamond\3.10_x64\license\license.dat;
 
 If you are using VirtualBox VM (recommended for flexibility and easy backups) then you need to prepare
 USB 2.0 Passthrough:
-* Do **NOT** insert Dev-Kit Card into PC (PCI Express slot! - leave that card alone
+* Do **NOT** insert Dev-Kit Card into PC (PCI Express slot!) - leave that card alone
 * Connect 12V Power Supply to Dev-Kit Card (it is included in Dev-Kit)
 * Connect Card to USB 2.0 port via USB Mini cable (it is included in Dev-Kit)
 
