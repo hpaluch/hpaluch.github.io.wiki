@@ -135,9 +135,10 @@ To program SPI Flash do now:
 * it takes 30s on my hardware
 
 How to verify that your program is in SPI Flash:
-a. press `PROGRAMN` button - after few seconds (3s or so) it should reset counter to default `0`
+
+1. press `PROGRAMN` button - after few seconds (3s or so) it should reset counter to default `0`
    and start counting if DIP switch J7 is OFF
-a. you can try to
+1. you can try to
    - disconnect USB
    - disconnect 12V Supply
    - after few seconds connect 12V Supply
