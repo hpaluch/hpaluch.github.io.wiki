@@ -153,5 +153,25 @@ How to verify that your program is in SPI Flash:
 
 Uuuffff!
 
+## More info on LED demo
+
+The information in `LatticeDiamondTutorial310.pdf` is a bit terse, however you can easily
+explore this demo. Most important files are (copied from
+directory `C:\lscc\diamond\3.10_x64\docs\tutorial\Diamond_tutorial\`):
+* `pin_assignments.lpf` there you can see that:
+   - J7 DIP Switch is `reset` signal (active when in OFF because of negative logic).
+   Therefore counter counts up/or down when J7 is ON only.)
+   - J6 DIP is called direction.
+* `LEDtest.v` contains LED logic:
+  - when `direction` is active (J6 in OFF) than counter is counting Up
+    and is shown on 14 segment LED display only
+  - when `direction` is inactive (J6 is ON) than counter is counting down
+    on both 14 segment LED display and also there is "moving light" on 
+    LEDs (for some mysterious reason these pins are a assigned in strange order)
+* `topcount.v` top-level _Verilog HDL_ module - all input/outputs are there and
+  also calls clock division (you can see that default FPGA clock is too fast for our eyes :-)
+
+
+
 [Lattice ECP3 Versa Dev Kit]:http://www.latticesemi.com/ecp3versa "Lattice ECP3 FPGA Versa Dev Kit"
 [VirtualBox Download Page]:https://www.virtualbox.org/wiki/Downloads "VirtualBox Download Page"
