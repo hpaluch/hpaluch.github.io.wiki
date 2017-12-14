@@ -21,6 +21,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Adding RESET button to ispMACH 4256ZE Breakout Board]]
   * [Connecting LCD to ispMACH 4256ZE Breakout Board](https://github.com/hpaluch/ispMach-LCD)
   * [[Solder 0.1in pins with ease|Solder tenth inch pins with ease]]
+  * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
