@@ -100,7 +100,7 @@ If you referenced LED tutorial you just need to:
 * Just to ensure that there is correct BIT file - in my case
   `C:/projects/LEDtest/LEDtest/LEDtest_LEDtest.bit`
 * Ensure that DIPs J1 to J5 are ON.
-* You may J7 also turn ON, and J6 turn OFF (countint Up mode)
+* You may J7 also turn ON, and J6 turn OFF (counter in Up mode)
 * click on `Design` -> `Program` to download LED demo to FPGA (again transient)
   It takes 5s on my hardware.
 
