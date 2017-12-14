@@ -153,6 +153,11 @@ How to verify that your program is in SPI Flash:
 
 Uuuffff!
 
+Here are additional documents about Lattice ECP SPI programming:
+
+* [TN1169 - LatticeECP3 sysCONFIG Usage Guide](http://www.latticesemi.com/~/media/LatticeSemi/Documents/ApplicationNotes/L/AM/LatticeECP3sysCONFIGUsageGuide.pdf?document_id=32314)
+* [TN1078 - SPI Serial Flash Programming Using ispJTAG on LatticeECP/EC FPGAs](http://www.latticesemi.com/~/media/LatticeSemi/Documents/ApplicationNotes/PT/SPISerialFlashProgrammingUsingispJTAGonLatticeECPECFPGAs.PDF?document_id=9162)
+
 ## More info on LED demo
 
 The information in `LatticeDiamondTutorial310.pdf` is a bit terse, however you can easily
