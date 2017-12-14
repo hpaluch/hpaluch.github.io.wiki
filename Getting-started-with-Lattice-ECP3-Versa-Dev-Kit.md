@@ -21,7 +21,7 @@ In my case I used:
 * SW for guest OS:
   Windows 7, 64-bit 
 
-= Software setup
+## Software setup
 
 Download and install [Diamond 3.10 64-bit for Windows](http://www.latticesemi.com/view_document?document_id=52192)
 to your guest OS. Keep all components selected.
@@ -31,7 +31,7 @@ You should receive `license.dat` (valid for 1-Year) to your registration e-mail.
 
 Copy your `license.dat` to `todo`.
 
-= USB Passthrough setup
+## USB Passthrough setup
 
 If you are using VirtualBox VM (recommended for flexibility and easy backups) then you need to prepare
 USB 2.0 Passthrough:
@@ -47,25 +47,66 @@ In VirtualBox:
 * click on `USB Socket` icon with `+`
 * select device `FTDI Dual RS232-HS [0700]` (this is our Dev-Kit card)
 
-= Installing FTDI Drivers
+## Installing FTDI Drivers
 
 * Disconnect your Dev-Kit Card from USB
 * Start your Guest OS
 * From Start Menu run `All Programs` -> "Lattice Diamond 3.10 (64-bit)` ->
   `Accessories` -> `Install&Uninstall Cable Drivers`
 * Use same Setup as in [[Getting started with ispMACH 4256ZE Breakout Board]], that is:
-  - xxxxx
+  - select radio-button `FTDI Windows USB Driver`
+  - click on `Install`
+  - when requested - connect your Dev-Kit card to USB
+  - wait for a few second (until "Driver installation failed" appears on systray)
+  - than click on `Yes` (that you have connected USB cable)
+  - after a while there should appear dialog that `Installation was successful`
+  - click on `Close` button of installation dialog.
 
+Your system is now ready for Development/Programming
 
+## Programming LED demo
 
+* Download nice tutorial from [Lattice Diamond Tutorial](http://www.latticesemi.com/view_document?document_id=52208)
+* you should get `LatticeDiamondTutorial310.pdf` from above link
+* this file contains full LED tutorial **exactly** for our Versa Dev-Kit board
+* follow instructions in this tutorial.
 
+Also I strongly recommend to download `LatticeECP3VersaEvaluationBoardUsersGuide.pdf`
+from [LatticeECP3 Versa Evaluation Board User's Guide](http://www.latticesemi.com/view_document?document_id=40889).
+There is lot of important information (for example how is demo hardware connected to FPGA etc.).
 
+## Notes
 
+### Make program persistent in FPGA
+By default, programmed FPGA is **transient** (program is **lost** on power-off!!!). This is because
+FGPA itself (unlike CPLD - including ispMach) does **not** contain persistent Flash Memory.
 
+Fortunately there is solution - there is connected external Flash via SPI interface.
 
+If you referenced LED tutorial you just need to:
+* Boot your Guest OS with installed software
+* Connect 12V Power Supply to Dev-Kit
+* Connect Dev-Kit card to USB
+* Run `All Programs` -> "Lattice Diamond 3.10 (64-bit)` ->
+  `Accessories` -> `Diamond Programmer`
+* Open XCF created by `Diamond Programmer` in LED tutorial
+* Just to ensure that there is correct BIT file - in my case
+  `C:/projects/LEDtest/LEDtest/LEDtest_LEDtest.bit`
+* Ensure that DIPs J1 to J5 are ON.
+* You may J6 also turn ON, and J7 turn off (countint Up mode)
+* click on `Design` -> `Program` to download LED demo to FPGA (again transient)
 
+To program SPI Flash memory we try to follow When you look at `LatticeECP3VersaEvaluationBoardUsersGuide.pdf`
+there are basic instructions on Page 5, chapter `Programming Serial SPI Flash Memory`.
+However we need to adapt that guide from `ispVM` to `Diamond Programmer`:
 
-
+* in `Diamond Programmer` click on `Add Device`
+  (chip with green `+` sign)
+* fill in:
+  - Device Family: `LatticeECP3` (same as above row)
+  - Device: `LFE3-35EA` (same as above row)
+* Right-click on this new row and select `Device Properties...`
+  * xxxxx 
 
 
 
