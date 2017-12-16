@@ -61,7 +61,6 @@ Now we need to adjust our configuration:
   * change *Device Model:* to *VirtIO*
   * click on *Apply*
 * Remove *Sound: ich6*
-* Remove *Tablet*
 * click on *Add hardware*
   * select *Storage*
   * select *Device Type:* to *CDROM Device*
