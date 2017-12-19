@@ -11,7 +11,7 @@ Cons:
 - No _Save As HTML_ function (just _Print_). There is a rumor that on some pages
   you can right-click on page and select _Save As_ in context menu. But I have no such luck.
 
-## Adding bookmarks to Favorite Bar
+## Adding bookmarks to Favorites Bar
 
 Just drag address Line to _Favorites Bar_, right? Wrong! Even, when you have empty _Favorites Bar_
 there are _clever_ instructions that you should Drag your Bookmark from _Hub_ to _Favorites Bar_ - 
