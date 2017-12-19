@@ -9,7 +9,7 @@ Cons:
 - can not disable Video Autoplay (at least officially) - probably most stupid feature
   of HTML5 (there are many comments on Internet on this - most of them can't be spoken in public)
 - No _Save As HTML_ function (just _Print_). There is a rumor that on some pages
-  you can right-click on page send select _Save As_ in context menu. But I have no such luck.
+  you can right-click on page and select _Save As_ in context menu. But I have no such luck.
 
 ## Adding bookmarks to Favorite Bar
 
