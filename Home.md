@@ -36,6 +36,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Create dll example in VisualStudio 2015]]
   * [[WSO2 EI Introduction]]
   * [[Connecting HP LaserJet 1100 to USB]]
+  * [[Experience with Edge Browser]]
 
 # Resources
 
