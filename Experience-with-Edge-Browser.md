@@ -42,4 +42,5 @@ Yeah, good puzzle.
 * keep just _Cookies and Saved website data_
 * toggle  _Always clear this when I close browser_ to on.
 
-
+> WARNING! I did not verify that this setting really
+> clears cookies on browser close (hopefully it just does what is says).
