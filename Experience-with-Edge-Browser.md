@@ -4,6 +4,7 @@ Quick Pros and Cons:
 
 Pros:
 - it just works
+- can View EPUB files (yes!)
 
 Cons:
 - can not disable Video Autoplay (at least officially) - probably most stupid feature
