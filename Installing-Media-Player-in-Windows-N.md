@@ -26,7 +26,7 @@ Then go to official [Media Feature Pack list for Windows N editions](https://sup
 Click on proper link of `Media Feature Pack`, in above case it
 is [Media Feature Pack for N edition of Windows 10 Version 1703 (April 2017)](https://support.microsoft.com/en-us/help/4016817).
 
-Then installation is as usual - download files (remember to use correct architecture 32-bit or 64-bit). Double click on downloaded files. You should be asked for Windows restart at then end of installation. After restart you can try to connect
+Then installation is as usual - download proper file (remember to use correct architecture 32-bit or 64-bit). Double click on downloaded file. You should be asked for Windows restart at the end of installation. After restart you can try to connect
 your `MTP Device` to PC - it should be properly found and accessible.
 
 ## Notes
