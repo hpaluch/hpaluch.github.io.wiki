@@ -5,7 +5,7 @@ You may ask: **Why should I ever install Media Player when there is great VLC?**
 And the answer is simple: To successfully access `MTP Device` (including Android Phones and Tablets) connected to
 USB you need Media Player.
 
-== Install Media Player in Windows 10
+## Install Media Player in Windows 10 N
 
 There is only one but very serious thing:
 
