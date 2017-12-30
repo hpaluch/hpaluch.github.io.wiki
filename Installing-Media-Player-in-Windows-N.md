@@ -21,6 +21,9 @@ Microsoft Windows [Version 10.0.15063]
 
 In above example your Windows Build Number is `15063` (it seems that this number has always 5 digits but I'm not sure).
 
+> NOTE: You can also use PowerShell to get more detailed info - please
+> see https://stackoverflow.com/a/7330368 for example.
+
 Then go to official [Media Feature Pack list for Windows N editions](https://support.microsoft.com/en-us/help/3145500/media-feature-pack-list-for-windows-n-editions) and lookup in table your Windows version and build number.
 
 Click on proper link of `Media Feature Pack`, in above case it
