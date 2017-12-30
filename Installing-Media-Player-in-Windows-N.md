@@ -21,3 +21,24 @@ Microsoft Windows [Version 10.0.15063]
 
 In above example your Windows Build Number is `15063` (it seems that this number has always 5 digits but I'm not sure).
 
+Then go to official [Media Feature Pack list for Windows N editions](https://support.microsoft.com/en-us/help/3145500/media-feature-pack-list-for-windows-n-editions) and lookup in table your Windows version and build number.
+
+Click on proper link of `Media Feature Pack`, in above case it
+is [Media Feature Pack for N edition of Windows 10 Version 1703 (April 2017)](https://support.microsoft.com/en-us/help/4016817).
+
+Then installation is as usual - download files (remember to use correct architecture 32-bit or 64-bit). Double click on downloaded files. You should be asked for Windows restart at then end of installation. After restart you can try to connect
+your `MTP Device` to PC - it should be properly found and accessible.
+
+## Notes
+
+If you attempt to install **wrong** version of `Media Feature Pack` there are two possible outcomes:
+
+1. when you run installer for older windows version than you get properly error message (that this package
+   is not usable for this windows version)
+1. when you run installer for more recent windows version than you are - then **you get no error message**,
+   however no `Media Feature Pack` will be installed (and thus not working)!
+
+
+
+
+
