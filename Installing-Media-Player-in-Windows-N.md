@@ -31,6 +31,13 @@ your `MTP Device` to PC - it should be properly found and accessible.
 
 ## Notes
 
+### When reinstall is needed
+
+It seems that when Windows Update changes `build number` of Windows than you need to repeat above procedure
+(download and install proper `Media Feature Pack`)
+
+### Detecting wrong Feature Pack version
+
 If you attempt to install **wrong** version of `Media Feature Pack` there are two possible outcomes:
 
 1. when you run installer for older windows version than you get properly error message (that this package
