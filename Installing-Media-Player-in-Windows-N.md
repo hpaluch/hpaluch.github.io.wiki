@@ -20,7 +20,7 @@ ver
 Microsoft Windows [Version 10.0.15063]
 ```
 
-In above example your Windows Build Number is `15063` (it seems that this number has always 5 digits but I'm not sure).
+In above example this Windows Build Number is `15063` (it seems that this number has always 5 digits but I'm not sure).
 
 > NOTE: You can also use PowerShell to get more detailed info - please
 > see https://stackoverflow.com/a/7330368 for example.
