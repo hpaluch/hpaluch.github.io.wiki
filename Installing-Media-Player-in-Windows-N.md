@@ -11,7 +11,8 @@ There is only one but very serious thing:
 
 > Installed Media Feature Pack **must** match **build** version of your Windows (see the text bellow).
 
-To get build version of your Windows enter in CMD (or in Command line of TotalCmd followed by `Shift`-`ENTER`):
+To get build version of your Windows enter in CMD (or in Command line of TotalCmd followed by `Shift`-`ENTER`)
+simple command `ver`, for example:
 
 ```bat
 ver
