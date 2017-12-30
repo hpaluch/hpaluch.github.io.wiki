@@ -38,6 +38,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Connecting HP LaserJet 1100 to USB]]
   * [[Experience with Edge Browser]]
   * [[WordPad - hidden treasure]]
+  * [[Installing Media Player in Windows N]]
 
 # Resources
 
