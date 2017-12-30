@@ -37,6 +37,7 @@ Here shall be published my tips manuals and tutorials.
   * [[WSO2 EI Introduction]]
   * [[Connecting HP LaserJet 1100 to USB]]
   * [[Experience with Edge Browser]]
+  * [[WordPad - hidden treasure]]
 
 # Resources
 
