@@ -15,7 +15,7 @@ Under Windows 10 there are few surprises, so here are few ways how to run WordPa
 
   > WARNING! Above Folder is NOT on Windows PATH, so just typing `wordpad` in CMD does not work!
 
-* Using Window Search:
+* Using Windows Search:
   - Press `Win`+`S`
   - type `word`
   - there should be highlighted `Best Match` -> `WordPad`
