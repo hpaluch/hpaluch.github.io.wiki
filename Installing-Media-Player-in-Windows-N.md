@@ -46,7 +46,7 @@ If you attempt to install **wrong** version of `Media Feature Pack` there are tw
 
 1. when you run installer for older windows version than you get properly error message (that this package
    is not usable for this windows version)
-1. when you run installer for more recent windows version than you are - then **you get no error message**,
+1. when you run installer for more recent windows version than you have - then **you get no error message**,
    however no `Media Feature Pack` will be installed (and thus not working)!
 
 
