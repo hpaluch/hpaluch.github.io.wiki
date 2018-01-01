@@ -26,11 +26,11 @@ Favorite functions:
   - go to menu _Tools_ -> _Change timestamp..._
   - in _Use_ select the 3rd Radio-button
   - change DropDown of that 3rd Radio-button to _EXIT: Date taken_
- - in _Change_ select:
-   - _File Date Created_
-   - _File Date Modified_
- - click on _Apply_ to confirm change on selected files
- - after few seconds filesystem date/time of your photos should match date/time from EXIF.
+  - in _Change_ select:
+    - _File Date Created_
+    - _File Date Modified_
+  - click on _Apply_ to confirm change on selected files
+  - after few seconds filesystem date/time of your photos should match date/time from EXIF.
 
 
 
