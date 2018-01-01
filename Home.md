@@ -40,6 +40,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Experience with Edge Browser]]
   * [[WordPad - hidden treasure]]
   * [[Installing Media Player in Windows N]]
+  * [[Favorite programs for Windows]]
 
 # Resources
 
