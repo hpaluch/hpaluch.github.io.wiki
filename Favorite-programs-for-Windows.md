@@ -43,8 +43,14 @@ Favorite functions:
 * Pixelise: use _Tools_ -> _Mosaic_
 * _Object_ -> _Speech Balloon_
 
+## KeePass
 
+Safe storage of Passwords. You need to remember just one password to access KeePass database file.
 
+Homepage: https://keepass.info/
 
-
+Favorite functions:
+* `Ctrl`-`U` (opens selected URL in browser), followed by `Ctrl`-`V` - autotype Login/Password.
+  NOTE: For Google account you need Auto-Type override using: `{USERNAME}{ENTER}{DELAY 5000}{PASSWORD}{ENTER}`
+* `Ctrl`-`C` copies just Password. NOTE: The password in clip-board expires after around 12 seconds.
 
