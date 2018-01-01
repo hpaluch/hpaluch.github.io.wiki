@@ -45,7 +45,9 @@ Favorite functions:
 
 ## KeePass
 
-Safe storage of Passwords. You need to remember just one password to access KeePass database file.
+Safe storage of Passwords. You need to remember just one password to access KeePass database file,
+so you can use strong and unique password for each site (this could be hardly achieved by memorizing all passwords
+in head :-)
 
 Homepage: https://keepass.info/
 
