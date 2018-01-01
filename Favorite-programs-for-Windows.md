@@ -32,6 +32,18 @@ Favorite functions:
   - click on _Apply_ to confirm change on selected files
   - after few seconds filesystem date/time of your photos should match date/time from EXIF.
 
+## PhotoScape
+
+Easy editing and retouching of images.
+
+Homepage: http://photoscape.org
+
+Favorite functions:
+* Crop (just use tab _Crop_)
+* Pixelise: use _Tools_ -> _Mosaic_
+* _Object_ -> _Speech Balloon_
+
+
 
 
 
