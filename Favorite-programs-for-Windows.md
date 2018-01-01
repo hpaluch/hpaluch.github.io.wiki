@@ -14,6 +14,25 @@ Favorite functions:
 * Command + `Shift`-`Enter` (opens command in CMD and leave it open - ideal to see CLI output).
 * `Ctrl`-`Page Down` - look inside of archive (useful when archive is also executable - to prevent execution)
 
+## XnView
+
+Fast and easy view of photos
+
+Homepage: https://www.xnview.com/en/
+
+Favorite functions:
+* Set file date from EXIF date:
+  - press `Ctrl`-`A` to select all photos to change filesystem date
+  - go to menu _Tools_ -> _Change timestamp..._
+  - in _Use_ select the 3rd Radio-button
+  - change DropDown of that 3rd Radio-button to _EXIT: Date taken_
+ - in _Change_ select:
+   - _File Date Created_
+   - _File Date Modified_
+ - click on _Apply_ to confirm change on selected files
+ - after few seconds filesystem date/time of your photos should match date/time from EXIF.
+
+
 
 
 
