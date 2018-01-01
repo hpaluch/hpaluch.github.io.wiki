@@ -26,7 +26,7 @@ Favorite functions:
   - go to menu _Tools_ -> _Change timestamp..._
   - in _Use_ select the 3rd Radio-button
   - change DropDown of that 3rd Radio-button to _EXIF: Date taken_
-  - in _Change_ select:
+  - in _Change_ check on:
     - _File Date Created_
     - _File Date Modified_
   - click on _Apply_ to confirm change on selected files
