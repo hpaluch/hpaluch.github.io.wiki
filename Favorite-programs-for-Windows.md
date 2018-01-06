@@ -56,3 +56,12 @@ Favorite functions:
   NOTE: For Google account you need Auto-Type override using: `{USERNAME}{ENTER}{DELAY 5000}{PASSWORD}{ENTER}`
 * `Ctrl`-`C` copies just Password. NOTE: The password in clip-board expires after around 12 seconds.
 
+## 4K YouTube Downloaders
+
+Download Video or Audio from YouTube. Really neat - small programs without bloatware.
+
+Homepage: https://www.4kdownload.com/
+
+* Download 4K YouTube for To MP3 for Audio (from above link)
+* Download 4K Video Downloader (from above link)
+
