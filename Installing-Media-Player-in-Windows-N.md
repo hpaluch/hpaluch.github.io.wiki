@@ -33,6 +33,9 @@ is [Media Feature Pack for N edition of Windows 10 Version 1703 (April 2017)](ht
 Then installation is as usual - download proper file (remember to use correct architecture 32-bit or 64-bit). Double click on downloaded file. You should be asked for Windows restart at the end of installation. After restart you can try to connect
 your `MTP Device` to PC - it should be properly found and accessible.
 
+> WARNING! Sometimes even after Media Pack installation you need to open Device Manager
+> and right-click on `MTP Device` (with question mark) and click on `Update Driver`. 
+
 ## Notes
 
 ### When reinstall is needed
