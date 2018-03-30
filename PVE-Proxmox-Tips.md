@@ -57,6 +57,18 @@ Now you can expand in tree
 > NOTE: above Debian 9 image does not allow root to log via SSH - so you need to either
 > create non-root user to login, or `PermitRootLogin yes` in `/etc/ssh/sshd_config` of your LXC
 
+Getting container info from Proxmox SSH connection:
+* list LXC containers:
+  ```bash
+lxc-ls
+   100
+  ```
+* list information about container `100`:
+  ```bash
+lxc-info --name 100
+  ```
+> NOTE: grep `IP:` column to get IP address of container.
+
 
 ## Quick Download of ISO vm
 
