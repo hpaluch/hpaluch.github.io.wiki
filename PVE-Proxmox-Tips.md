@@ -120,3 +120,8 @@ Use this command to list installed LXC and ISO templates:
 pvesm list local
 ```
 
+## Install QEMU Agent
+
+QEMU Agent is used to run commands (for example shutdown...) in guest from Host.
+
+Please see https://pve.proxmox.com/wiki/Qemu-guest-agent for guide.
