@@ -125,3 +125,8 @@ pvesm list local
 QEMU Agent is used to run commands (for example shutdown...) in guest from Host.
 
 Please see https://pve.proxmox.com/wiki/Qemu-guest-agent for guide.
+
+You can then run Agent commands from Proxmox SSH, for example:
+```bash
+qm agent 101 network-get-interfaces
+```
