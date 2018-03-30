@@ -83,7 +83,7 @@ Or you can download ISO image directly to your proxmox storage:
 * cd to ISO directory and download installation ISO image, for example:
 
 ```bash
-/var/lib/vz/template/iso
+cd /var/lib/vz/template/iso
 wget http://ftp.linux.cz/pub/linux/debian-cd/9.4.0/amd64/iso-cd/debian-9.4.0-amd64-netinst.iso
 ```
 > NOTE: If your download fail you can continue it (without need to download whole file again)
