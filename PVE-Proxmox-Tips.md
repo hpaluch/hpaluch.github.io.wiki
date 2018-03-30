@@ -27,7 +27,36 @@ pveam download local debian-9.0-standard_9.3-1_amd64.tar.gz
 > pvesm status
 > ```
 
-You can then create new LXC "VM"
+You can then create new LXC container using this template.
+Example using Web UI:
+* logon to your Proxmox Web UI at `https://IP_ADDRESS:8006`
+* click on "Create CT" (blue button at right-top corner of webpage)
+* on "General" tab fill:
+  - "Password" 
+  - "Confirm Password" 
+* on "Template" tab fill:
+  - "Storage" - keep "local" if possible
+  - "Template" - there should be only option - previously downloaded `debian-9.0-standard_9.3-1_amd64.tar.gz`
+* keep defaults on "Root Disk" (lvm-thin), "CPU" and "Memory" tabs
+* on "Network" tab remember to either fill IPv4 (or IPv6) address or choice DHCP (if you have DHCP server on your network)
+* "DNS" - I have available "use host settings" only so it is easy
+* click on "Confirm" tab and then click on "Finish" button
+* wait for creation to complete:
+  - on "Status" tab you should see "stopped: OK"
+
+Now you can expand in tree
+* "Data Center" -> "pve" -> "100 (CT100)"
+* click on "Start" button
+* you can click on "Console" (or "Console JS") to login to your container
+* in case or our Debian you can query container ip address using command:
+
+  ```bash
+  ip addr
+  ```
+
+> NOTE: above Debian 9 image does not allow root to log via SSH - so you need to either
+> create non-root user to login, or `PermitRootLogin yes` in `/etc/ssh/sshd_config` of your LXC
+
 
 ## Quick Download of ISO vm
 
