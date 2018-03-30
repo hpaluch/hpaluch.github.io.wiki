@@ -104,6 +104,14 @@ Now you can create your first VM using this ISO, for example:
 * click on "Start"
 * click on "Console" and follow standard Debian installation
 
+PVE SSH commands to get basic info about VMs:
+```bash
+qm list
+
+# 101 is VMID from "qm list"
+qm config 101
+```
+
 ## Listing available templates
 
 Use this command to list installed LXC and ISO templates:
