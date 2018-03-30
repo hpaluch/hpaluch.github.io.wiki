@@ -59,13 +59,15 @@ Now you can expand in tree
 
 Getting container info from Proxmox SSH connection:
 * list LXC containers:
+
   ```bash
-lxc-ls
-   100
+  lxc-ls
+     100
   ```
 * list information about container `100`:
+
   ```bash
-lxc-info --name 100
+  lxc-info --name 100
   ```
 > NOTE: grep `IP:` column to get IP address of container.
 
