@@ -94,7 +94,15 @@ wget http://ftp.linux.cz/pub/linux/debian-cd/9.4.0/amd64/iso-cd/debian-9.4.0-amd
 > wget -c http://ftp.linux.cz/pub/linux/debian-cd/9.4.0/amd64/iso-cd/debian-9.4.0-amd64-netinst.iso
 > ```
 
-Now you can create your first VM using this ISO.
+Now you can create your first VM using this ISO, for example:
+* logon to your Proxmox Web UI at `https://IP_ADDRESS:8006`
+* click on "Create VM" blue button at the right-top of web page
+* click on "OS" tab
+  - select your "Iso image:" - `debian-9.4.0-amd64-netinst.iso`
+* click on "Hard Disk", "CPU", "Memory", "Network", "Confirm" tabs and on "Finish" button.
+* expand "Data Center" -> "pve" -> "101 (VM 101)"
+* click on "Start"
+* click on "Console" and follow standard Debian installation
 
 ## Listing available templates
 
