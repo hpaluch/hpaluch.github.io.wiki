@@ -3,9 +3,9 @@ available from: https://www.proxmox.com/en/downloads
 
 ## Putty SSH ciphers error
 
-If you get error SSH connection error like
+If you get SSH connection error like
 `Couldn't agree a client-to-server cipher ...`
-then you need  to upgrade your Putty client (had success with `putty-64bit-0.70-installer.msi` from https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
+then you need to upgrade your Putty client (had success with `putty-64bit-0.70-installer.msi` from https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
 
 
 ## List and download PVE LXC appliances
