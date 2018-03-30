@@ -82,4 +82,11 @@ wget http://ftp.linux.cz/pub/linux/debian-cd/9.4.0/amd64/iso-cd/debian-9.4.0-amd
 
 Now you can create your first VM using this ISO.
 
+## Listing available templates
+
+Use this command to list installed LXC and ISO templates:
+```bash
+# note: "local" is storage name
+pvesm list local
+```
 
