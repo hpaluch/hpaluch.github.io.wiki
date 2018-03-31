@@ -1,6 +1,12 @@
 PVE Proxmox is Linux + KVM (or LXC) virtualization. It is freely
 available from: https://www.proxmox.com/en/downloads
 
+Tested version: 
+```bash
+pveversion
+   pve-manager/5.1-41/0b958203 (running kernel: 4.13.13-2-pve)
+```
+
 ## Putty SSH ciphers error
 
 If you get SSH connection error like
@@ -130,3 +136,16 @@ You can then run Agent commands from Proxmox SSH, for example:
 ```bash
 qm agent 101 network-get-interfaces
 ```
+
+## Enable backups for local storage
+
+It is two step operation:
+* enable backup for `local` storage:
+  ```bash
+  pvesm set local --content rootdir,images,backup
+  ```
+* set maximum number of backups to 99 (should be more than enough):
+  ```bash
+  pvesm set local --maxfiles 99
+  ```
+
