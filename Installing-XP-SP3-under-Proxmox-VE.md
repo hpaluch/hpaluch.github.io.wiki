@@ -1,7 +1,6 @@
 Here is a guide how to install old good Windows XP SP3 under Proxmox VE.
 
-Proxmox VE is virtualization environment for Linux based on KVM/QEMU - please see
-https://www.proxmox.com/en/downloads for more information on Proxmox.
+Please read my [[PVE Proxmox Tips]] page to get started with Proxmox VE
 
 ## Requirements
 
