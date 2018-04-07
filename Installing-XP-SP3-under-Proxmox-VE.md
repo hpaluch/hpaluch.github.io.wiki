@@ -62,7 +62,9 @@ Booting XP:
   (warning! It does not work most of time)
 * if you missed "F6", then wait and press "S" - to install additional disk driver
 * select WinXP version (there should be two options WinXP or Win2003)
-* proceed with install
+* proceed with install in Console
+
+While installing XP you need to few time accept installation of 3rd party disk drivers (VirtIO Block)
 
 When XP are completely installed there are needed following changes:
 * Installing VirtIO Network driver
