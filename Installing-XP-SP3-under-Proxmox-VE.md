@@ -1,0 +1,73 @@
+Here is a guide how to install old good Windows XP SP3 under Proxmox VE.
+
+Proxmox VE is virtualization environment for Linux based on KVM/QEMU - please see
+https://www.proxmox.com/en/downloads for more information on Proxmox.
+
+## Requirements
+
+* working Proxmox VE, tested version (via pveversion command): `pve-manager/5.1-41/0b958203 (running kernel: 4.13.13-2-pve)`
+* having XP SP3 installation ISO in ` /var/lib/vz/template/iso` directory of proxmox
+ (you can still get XP SP3 for example from MSDN subscription).
+
+## Preparation
+
+We need to get VirtIO Block and other drivers. To get them use following commands
+on your Proxmox VE server:
+```bash
+cd /var/lib/vz/template/iso
+wget https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso
+# in my case I got:
+# virtio-win-0.1.141.iso
+
+# extract floppy disk with VirtIO Block XP driver
+/sbin/losetup /dev/loop0 virtio-win-0.1.141.iso
+mkdir /mnt/cdrom
+mount -r /dev/loop0 /mnt/cdrom
+cp /mnt/cdrom/virtio-win-0.1.141_x86.vfd .
+umount /mnt/cdrom
+/sbin/losetup -d /dev/loop0
+```
+
+Now create **and customize** script to make XP SP3 VM - `create_xp_sp3_vm.sh` with contents:
+```bash
+#!/bin/bash
+
+set -ex
+export INSTALL_ISO=your_xp_sp3.iso
+export VMNAME=VM-XPSP3
+export VMID=110
+export DISK_GB=5
+
+qm create $VMID \
+   --agent 1 \
+   --args '-fda /var/lib/vz/template/iso/virtio-win-0.1.141_x86.vfd' \
+   --balloon 0 \
+   --bootdisk virtio0 \
+   --cores 1 \
+   --cpu kvm32 \
+   --ide2 local:iso/$INSTALL_ISO.iso,media=cdrom \
+   --memory 512 \
+   --name $VMNAME \
+   --net0 model=virtio,bridge=vmbr0 \
+   --ostype wxp \
+   --sockets 1 \
+   --virtio0 local-lvm:$DISK_GB
+
+```
+
+
+Booting XP:
+* Press "Start" button in Proxmox VE
+* on Console (VNC based) try to press "F6" to install 3rd party disk driver
+  (warning! It does not work most of time)
+* if you missed "F6", then wait and press "S" - to install additional disk driver
+* select WinXP version (there should be two options WinXP or Win2003)
+* proceed with install
+
+When XP are completely installed there are needed following changes:
+* Installing VirtIO Network driver
+* Installing QEMU Agent (necessary for consistent VM Backups)
+
+After XP install do the following:
+
+TODO:
