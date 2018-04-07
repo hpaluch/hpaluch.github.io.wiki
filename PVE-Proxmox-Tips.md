@@ -142,7 +142,7 @@ qm agent 101 network-get-interfaces
 It is two step operation:
 * enable backup for `local` storage:
   ```bash
-  pvesm set local --content rootdir,images,backup
+  pvesm set local --content rootdir,images,backup,iso
   ```
 * set maximum number of backups to 99 (should be more than enough):
   ```bash
