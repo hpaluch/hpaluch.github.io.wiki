@@ -44,7 +44,7 @@ qm create $VMID \
    --bootdisk virtio0 \
    --cores 1 \
    --cpu kvm32 \
-   --ide2 local:iso/$INSTALL_ISO.iso,media=cdrom \
+   --ide2 local:iso/$INSTALL_ISO,media=cdrom \
    --memory 512 \
    --name $VMNAME \
    --net0 model=virtio,bridge=vmbr0 \
@@ -71,4 +71,23 @@ When XP are completely installed there are needed following changes:
 
 After XP install do the following:
 
-TODO:
+Replace installation ISO with Virtio drivers ISO:
+* in you proxmox VE issue following command:
+  ```bash
+  export VMID=110 # replace with your VMID
+  qm set $VMID --ide2 local:iso/virtio-win-0.1.141.iso,media=cdrom
+  ```
+* in your XP SP3 guest run Device Manager:
+  * press _Start_ -> _Run ..._
+  * type `devmgmt.msc` and press `ENTER`
+* to install Network driver:
+  * right-click on _Other Devices_ -> _? Ethernet Controller_
+  * click on _Update Driver..._
+  * select _No, not at this time_ (Ethernet does not work at this time anyway)
+  * click `Next`
+  * keep "Install the software automatically" (it is good for lazy people as me - XP will scan all removable media)
+  * click `Next`
+  * you can select any of offered drivers (one from floppy and one from CD-ROM) - they should be same.
+  * confirm _Continue Anyway_ 
+* repeat that process for _? PCI Simple Communications Controller_
+
