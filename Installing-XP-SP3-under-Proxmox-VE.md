@@ -89,5 +89,18 @@ Replace installation ISO with Virtio drivers ISO:
   * click `Next`
   * you can select any of offered drivers (one from floppy and one from CD-ROM) - they should be same.
   * confirm _Continue Anyway_ 
-* repeat that process for _? PCI Simple Communications Controller_
+* repeat that process for _? PCI Simple Communications Controller_ - it should install _VirtIO Serial Driver_
+
+No we will install QEMU Agent:
+* just double-click on `D:\guest-agent\qemu-ga-x86.msi`
+
+To verify that agent really works type following int your Proxmox VE shell:
+```bash
+export VMID=110 # replace with your VMID
+qm agent $VMID info
+# list of supported commands  
+```
+
+> NOTE: I'm not sure whether snapshoting works properly (there is no _Qemu VSS Provider_ under XP)
+
 
