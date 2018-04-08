@@ -67,7 +67,7 @@ While installing XP you need to few time accept installation of 3rd party disk d
 
 When XP are completely installed there are needed following changes:
 * Installing VirtIO Network driver
-* Installing QEMU Agent (necessary for consistent VM Backups)
+* Installing QEMU Agent 
 
 After XP install do the following:
 
@@ -100,7 +100,24 @@ export VMID=110 # replace with your VMID
 qm agent $VMID info
 # list of supported commands  
 ```
+> WARNING! Qemu agent seems to be very limited under XP (most functions has empty output)
 
-> NOTE: I'm not sure whether snapshoting works properly (there is no _Qemu VSS Provider_ under XP)
+Before backup please follow next chapter to remove all removable media.
 
+## Removing Floppy/CD-ROM
+
+Driver floppy is no longer needed. You can remove it using command:
+```bash
+qm set $VMID --delete args
+```
+
+Also remove drivers CD-ROM:
+```bash
+qm set $VMID --ide2 none,media=cdrom
+```
+
+# Resorces
+
+* How to supply driver floppy disk to Proxmox VM:
+  - https://forum.proxmox.com/threads/floppy-support-hack.3711/#post-25349
 
