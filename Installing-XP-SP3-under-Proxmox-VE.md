@@ -116,7 +116,7 @@ Also remove drivers CD-ROM:
 qm set $VMID --ide2 none,media=cdrom
 ```
 
-# Resorces
+# Resources
 
 * How to supply driver floppy disk to Proxmox VM:
   - https://forum.proxmox.com/threads/floppy-support-hack.3711/#post-25349
