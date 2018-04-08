@@ -35,6 +35,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Install Windows7 on KVM Qemu]]
   * [[PVE Proxmox Tips]]
   * [[Installing XP SP3 under Proxmox VE]]
+  * [[Installing Windows 7 under Proxmox VE]]
 
 * Windows related
   * [[RDP from Linux]]
