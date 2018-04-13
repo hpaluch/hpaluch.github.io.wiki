@@ -32,3 +32,10 @@ Even if you have no longer paraller port you can still use great LaserJet 1100 p
 * Ensure that your device URI is now `parallel:/dev/usb/lp0` (instead of `parallel:/dev/lp0` for
 real parallel port). This tip comes from https://ubuntuforums.org/showthread.php?t=894223&page=11&p=10530838#post10530838
 
+Diagnostics: please use `lsusb` to verify that you have same adapter:
+```bash
+lsusb
+   ...
+   Bus X Device Y: ID 067b:2305 Prolific Technology, Inc. PL2305 Parallel Port
+   ...
+```
