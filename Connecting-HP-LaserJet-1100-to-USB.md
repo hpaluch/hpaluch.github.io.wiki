@@ -10,7 +10,7 @@ available on today PCs. Fortunately I have luck with following Hardware and Soft
   on my [ZOTAC ZBOX CI327 Nano Windows](https://www.alza.cz/zotac-zbox-ci327-nano-windows-d5146474.htm)
 * Windows 10 Home N, Build 15063 (use command `ver` to find your Windows build number)
 
-# Setup
+# Setup in Windows 10
 
 Setup was trivial:
 * switch everything off and disconnect from Power socket
@@ -25,5 +25,14 @@ that _HP LaserJet 1100 (MS)_ driver was successfully installed.
 
 Tested printing PDFs in [PDF-XChange Viewer](https://www.tracker-software.com/product/pdf-xchange-viewer)
 version 2.5 FREE. Even printing speed matched speed of my older PC with parallel port.
+
+# Setup in Ubuntu
+
+Please follow 
+[Connecting LaserJet 1100 via OEM USB --> LPT (FD25) converter](Fix-printing-on-LaserJet-1100A#connecting-laserjet-1100-via-oem-usb----lpt-fd25-converter)
+
+--hp
+
+
 
 
