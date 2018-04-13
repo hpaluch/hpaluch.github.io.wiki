@@ -23,3 +23,12 @@ Steps to change the driver:
 
 It should work now.
 
+# Connecting same printer via [OEM USB --> LPT (FD25) converter](https://www.alza.cz/usb-lpt-fd25-d342676.htm)
+
+Even if you have no longer paraller port you can still use great LaserJet 1100 printer with
+[OEM USB --> LPT (FD25) converter](https://www.alza.cz/usb-lpt-fd25-d342676.htm)
+
+* Follow above setup instructions with just one difference:
+* Ensure that your device URI is now `parallel:/dev/usb/lp0` (instead of `parallel:/dev/lp0` for
+real parallel port). This tip comes from https://ubuntuforums.org/showthread.php?t=894223&page=11&p=10530838#post10530838
+
