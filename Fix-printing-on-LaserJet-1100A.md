@@ -23,7 +23,7 @@ Steps to change the driver:
 
 It should work now.
 
-# Connecting same printer via [OEM USB --> LPT (FD25) converter](https://www.alza.cz/usb-lpt-fd25-d342676.htm)
+# [Connecting same printer via OEM USB --> LPT (FD25) converter](#usb-to-lpt)
 
 Even if you have no longer paraller port you can still use great LaserJet 1100 printer with
 [OEM USB --> LPT (FD25) converter](https://www.alza.cz/usb-lpt-fd25-d342676.htm)
