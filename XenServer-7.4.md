@@ -96,7 +96,7 @@ section _2.4. XenServer Tools_
 > of the controller drivers.
 
 So you don't need to worry that you were not asked for driver disk - its IDE drivers are replaced later for Vista+ Windows
-
+Just install `guest-tools.iso` after OS installation.
 
 # Resources
 * https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
