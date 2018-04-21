@@ -39,7 +39,10 @@ Pros:
   (unlike Qemu software emulation - which is usable just for evaluation but not for production) and
   it works on all 64-bit CPUs withouth any HW virtualization support.
 * PV and drivers supported in most Linux'es out of the box (similarly as support for KVM/Qemu)
-* seamless guest OS setup using _Templates_ - it just works
+* seamless guest OS setup in _XenCenter_ using _Templates_ - it just works.
+  No need to fiddle with VNC vs. SPICE or _USB Tablet_ hack to have working mouse.
+  For Linux guest there is even comfortable button _Open SSH console_ that runs favorite
+  Putty SSH client - really nice.
 
 Cons:
 * many advanced features were removed from XenServer 7.3 Free edition - please
@@ -56,3 +59,16 @@ Cons:
   > than you need lot of CLI commands to repair that configuration. Please see
   > * https://gist.github.com/hpaluch-pil/8685073373ca25f6ae4ec137af34bc58
   > * https://gist.github.com/hpaluch-pil/e96abb0e1ef53d412cdc58a266167068
+
+# Tips
+
+Installing XP SP3 under _XenServer 7.4_:
+* use `Legacy Windows` template
+* after install do following to properly install Xen Guest tools:
+  * Eject installation ISO
+  * select `guest-tools.iso`
+  * after Autorun you would probably get strange error "Use Control panel Add/Remove to install Software"
+  * you can workaround this to install (in this order):
+  * `dotNetFx40_Full_x86_x64.exe` .NET 4 Framework (honestly last version that works on XP)
+  * `xenlegacy.exe`   Xen legacy tools (tools for older systems than Vista/2008: XP and Windows Server 2003)
+
