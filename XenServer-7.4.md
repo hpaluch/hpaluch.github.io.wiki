@@ -14,7 +14,8 @@ Please see https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-rele
 * 2GB minimum of RAM required - but you need free RAM for VMs. I use 6GB for testing.
 * 50GB disk space (Note that this will leave only around 8GB _Local storage_ for guests disks).
 
-
+> NOTE: if your taking this really seriously you should visit official HCL page
+> on http://hcl.vmd.citrix.com/
 
 
 
@@ -36,13 +37,15 @@ Pros:
   basic _Intel VT_ or _AMD-V_ is enough - unlike ESXi 6.5 which is very selective).
   I'm happily running HVM mode VMs on _AMD-X2_ CPU from 2007 :-)
 * optional Para-Virtualization support (PV) for Linux guest - it is fast enough for real use
-  (unlike Qemu software emulation - which is usable just for evaluation but not for production) and
+  (unlike Qemu++ software emulation - which is usable just for evaluation but not for production) and
   it works on all 64-bit CPUs without any HW virtualization support.
 * PV and drivers supported in most Linux'es out of the box (similarly as support for KVM/Qemu)
 * seamless guest OS setup in _XenCenter_ using _Templates_ - it just works.
   No need to fiddle with VNC vs. SPICE or _USB Tablet_ hack to have working mouse.
   For Linux guest there is even comfortable button _Open SSH console_ that runs favorite
   Putty SSH client - really nice.
+
+++) to be honest - even _XenServer_ uses QEMU - for BIOS and some legacy HW emulation.
 
 Cons:
 * many advanced features were removed from XenServer 7.3 Free edition - please
@@ -71,4 +74,8 @@ Installing XP SP3 under _XenServer 7.4_:
   * you can workaround this to install (in this order):
   * `dotNetFx40_Full_x86_x64.exe` .NET 4 Framework (honestly last version that works on XP)
   * `xenlegacy.exe`   Xen legacy tools (tools for older systems than Vista/2008: XP and Windows Server 2003)
+
+# Resources
+
+
 
