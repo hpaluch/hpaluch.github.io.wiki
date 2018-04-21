@@ -65,7 +65,7 @@ Cons:
 
 # Tips
 
-Installing XP SP3 under _XenServer 7.4_:
+## Installing XP SP3 under _XenServer 7.4_
 * use `Legacy Windows` template
 * after install do following to properly install Xen Guest tools:
   * Eject installation ISO
@@ -75,7 +75,12 @@ Installing XP SP3 under _XenServer 7.4_:
   * `dotNetFx40_Full_x86_x64.exe` .NET 4 Framework (honestly last version that works on XP)
   * `xenlegacy.exe`   Xen legacy tools (tools for older systems than Vista/2008: XP and Windows Server 2003)
 
+> Known limitations:
+> * _Legacy Windows_ template use IDE/ATAPI disk QEMU emulation which is slow.
+
+
 # Resources
-
-
-
+* https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
+* http://hcl.vmd.citrix.com/
+* https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html
+* https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
