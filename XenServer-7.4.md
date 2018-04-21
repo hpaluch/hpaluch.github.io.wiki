@@ -84,6 +84,19 @@ Cons:
 >   I'm currently not aware of PV storage drivers floppy necessary to have
 >   native disk driver (like _Virtio Block_ driver floppy for KVM/QEMU)
 
+Notes for more recent Windows. According to https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-vm-users-guide.pdf
+section _2.4. XenServer Tools_
+
+> The I/O drivers contain storage and network drivers, and low-level management interfaces. These drivers
+> replace
+> the emulated devices and provide high-speed transport between Windows and the XenServer product family
+> software. During the installation of a Windows operating system, XenServer uses traditional device emulation
+> to present a standard IDE controller and a standard network card to the VM. This allows Windows to complete
+> its installation using built-in drivers, but with reduced performance due to the overhead inherent in emulation
+> of the controller drivers.
+
+So you don't need to worry that you were not asked for driver disk - its IDE drivers are replaced later for Vista+ Windows
+
 
 # Resources
 * https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
