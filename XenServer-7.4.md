@@ -81,12 +81,7 @@ Cons:
   * `dotNetFx40_Full_x86_x64.exe` .NET 4 Framework (honestly last version that works on XP)
   * `xenlegacy.exe`   Xen legacy tools (tools for older systems than Vista/2008: XP and Windows Server 2003)
 
-> Known limitations:
-> * _Legacy Windows_ template uses IDE/ATAPI disk QEMU emulation which is slow.
->   I'm currently not aware of PV storage drivers floppy necessary to have
->   native disk driver (like _Virtio Block_ driver floppy for KVM/QEMU)
-
-Notes for more recent Windows. According to https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-vm-users-guide.pdf
+Notes for driver magic in  Windows. According to https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-vm-users-guide.pdf
 section _2.4. XenServer Tools_
 
 > The I/O drivers contain storage and network drivers, and low-level management interfaces. These drivers
@@ -97,8 +92,12 @@ section _2.4. XenServer Tools_
 > its installation using built-in drivers, but with reduced performance due to the overhead inherent in emulation
 > of the controller drivers.
 
-So you don't need to worry that you were not asked for driver disk - its IDE drivers are replaced later for Vista+ Windows
+So you don't need to worry that you were not asked for driver disk - its IDE drivers are used for installation
+only and are replaced later with optimized PV driver.
+
 Just install `guest-tools.iso` after OS installation.
+
+You are even notified on `Search` tab whether you are using optimized drivers.
 
 # Resources
 * https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
