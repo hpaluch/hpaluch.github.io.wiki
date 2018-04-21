@@ -37,7 +37,7 @@ Pros:
   basic _Intel VT_ or _AMD-V_ is enough - unlike ESXi 6.5 which is very selective).
   I'm happily running HVM mode VMs on _AMD-X2_ CPU from 2007 :-)
 * optional Para-Virtualization support (PV) for Linux guest - it is fast enough for real use
-  (unlike Qemu++ software emulation - which is usable just for evaluation but not for production) and
+  (unlike Qemu<sup>++</sup> software emulation - which is usable just for evaluation but not for production) and
   it works on all 64-bit CPUs without any HW virtualization support.
 * PV and drivers supported in most Linux'es out of the box (similarly as support for KVM/Qemu)
 * seamless guest OS setup in _XenCenter_ using _Templates_ - it just works.
@@ -45,7 +45,7 @@ Pros:
   For Linux guest there is even comfortable button _Open SSH console_ that runs favorite
   Putty SSH client - really nice.
 
-++) to be honest - even _XenServer_ uses QEMU - for BIOS and some legacy HW emulation.
+<sup>++</sup>) to be honest - even _XenServer_ uses QEMU - for BIOS and some legacy HW emulation.
 
 Cons:
 * many advanced features were removed from XenServer 7.3 Free edition - please
@@ -77,6 +77,8 @@ Cons:
 
 > Known limitations:
 > * _Legacy Windows_ template use IDE/ATAPI disk QEMU emulation which is slow.
+>   I'm currently not aware of PV storage drivers floppy necessary to have
+>   native disk driver (like _Virtio Block_ driver floppy for KVM/QEMU)
 
 
 # Resources
