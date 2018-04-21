@@ -36,6 +36,7 @@ Here shall be published my tips manuals and tutorials.
   * [[PVE Proxmox Tips]]
   * [[Installing XP SP3 under Proxmox VE]]
   * [[Installing Windows 7 under Proxmox VE]]
+  * [[Quick ESXi 6.5 review]]
 
 * Windows related
   * [[RDP from Linux]]
