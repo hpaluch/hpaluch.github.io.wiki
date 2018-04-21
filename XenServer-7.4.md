@@ -57,6 +57,8 @@ Cons:
   in pool from one server to another without any downtime.
 * requires NFS/CIFS (Samba/SMB server) to access ISO images from VMs (however you can use your
   management Windows to Share ISOs so it is not fatal problem.
+* some Templates have too strict limitations (for example _Legacy Windows_ requires
+  minimum 24GB of disk space which is often overkill for XP - they can run happily on 10GB disk)
 * _XenCenter_ allows only very little on later Edit/Customization of _XenServer_ components.
   > For Example: 
   >
