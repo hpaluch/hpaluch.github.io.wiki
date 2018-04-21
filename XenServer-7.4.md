@@ -5,6 +5,19 @@ XenServer 7.4 is complete virtualization package from Xen. It uses well known Xe
 * You need at least 1 dedicated PC server for XenServer that would run VMs.
 * You need client Windows Vista or later with latest service Pack and .NET 4.6 to run XenCenter management software.
 
+Please see https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-installation-guide.pdf for up-to-date requirements. Briefly:
+
+* CPU with basic _Intel VT_ or _AMD-V_ virtualization support (practically everything) required for Windows guest.
+  > NOTE: You can still run most Linux guests in PV mode - even on CPUs without any virtualization support.
+  > It is also handy if your trying _XenServer_ under another Hypervisor (tested also under Proxmov VE 5.1)
+  > on CPUs without nested virtualization support
+* 2GB minimum of RAM required - but you need free RAM for VMs. I use 6GB for testing.
+* 50GB disk space (Note that this will leave only around 8GB _Local storage_ for guests disks).
+
+
+
+
+
 ## Getting software
 You can get all required software in Free edition from https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html (free registration required).
 
@@ -19,6 +32,9 @@ You need to download at least:
 Here are some pros and cons of XenServer when compared to other Hypervisor:
 
 Pros:
+* _XenServer 7.4_ works well on any 64-bit CPU with basic virtualization support (just
+  basic _Intel VT_ or _AMD-V_ is enough - unlike ESXi 6.5 which is very selective).
+  I'm happily running HVM mode VMs on _AMD-X2_ CPU from 2007 :-)
 * optional Para-Virtualization support (PV) for Linux guest - it is fast enough for real use
   (unlike Qemu software emulation - which is usable just for evaluation but not for production) and
   it works on all 64-bit CPUs withouth any HW virtualization support.
