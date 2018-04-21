@@ -37,7 +37,7 @@ Pros:
   I'm happily running HVM mode VMs on _AMD-X2_ CPU from 2007 :-)
 * optional Para-Virtualization support (PV) for Linux guest - it is fast enough for real use
   (unlike Qemu software emulation - which is usable just for evaluation but not for production) and
-  it works on all 64-bit CPUs withouth any HW virtualization support.
+  it works on all 64-bit CPUs without any HW virtualization support.
 * PV and drivers supported in most Linux'es out of the box (similarly as support for KVM/Qemu)
 * seamless guest OS setup in _XenCenter_ using _Templates_ - it just works.
   No need to fiddle with VNC vs. SPICE or _USB Tablet_ hack to have working mouse.
