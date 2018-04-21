@@ -1,4 +1,6 @@
-XenServer 7.4 is complete virtualization package from Xen. It uses well known Xen hypervisor (which is often used in public cloud - including Amazon AWS or few years ago in Rackspace etc.).
+XenServer 7.4 is complete virtualization package from Citrix Systems.
+Citrix [acquired XenSource in 2007](https://www.cnet.com/news/citrix-to-buy-virtualization-company-xensource-for-500-million/).
+ It uses well known Xen hypervisor (which is often used in public cloud - including Amazon AWS or few years ago in Rackspace etc.) - see About page on https://www.xenproject.org/about-us.html for more details.
 
 ## Requirements
 
@@ -76,7 +78,7 @@ Cons:
   * `xenlegacy.exe`   Xen legacy tools (tools for older systems than Vista/2008: XP and Windows Server 2003)
 
 > Known limitations:
-> * _Legacy Windows_ template use IDE/ATAPI disk QEMU emulation which is slow.
+> * _Legacy Windows_ template uses IDE/ATAPI disk QEMU emulation which is slow.
 >   I'm currently not aware of PV storage drivers floppy necessary to have
 >   native disk driver (like _Virtio Block_ driver floppy for KVM/QEMU)
 
