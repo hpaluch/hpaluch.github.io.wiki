@@ -48,6 +48,9 @@ Pros:
   No need to fiddle with VNC vs. SPICE or _USB Tablet_ hack to have working mouse.
   For Linux guest there is even comfortable button _Open SSH console_ that runs favorite
   Putty SSH client - really nice.
+* **Automatic replacement of convenient but slow IDE drivers for Windows (even for boot disk! and even under XP!) after
+  installation (see bellow). A never saw this in other virtualization environment!** If you ever tried
+  to change boot disk device on XP you know what I'm talking about.
 
 <sup>++</sup>) to be honest - even _XenServer_ uses QEMU - for BIOS and some legacy HW emulation.
 
