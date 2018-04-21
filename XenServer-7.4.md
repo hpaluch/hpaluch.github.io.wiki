@@ -5,7 +5,9 @@ Citrix [acquired XenSource in 2007](https://www.cnet.com/news/citrix-to-buy-virt
 ## Requirements
 
 * You need at least 1 dedicated PC server for XenServer that would run VMs.
-* You need client Windows Vista or later with latest service Pack and .NET 4.6 to run XenCenter management software.
+* You need client `Windows 7 SP1` or later with latest service Pack and .NET 4.6 to run XenCenter management software.
+  Please see https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-installation-guide.pdf
+  section _2.3.1.2. XenCenter System Requirements_ for details
 
 Please see https://docs.citrix.com/content/dam/docs/en-us/xenserver/current-release/downloads/xenserver-installation-guide.pdf for up-to-date requirements. Briefly:
 
