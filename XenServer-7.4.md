@@ -76,7 +76,7 @@ Cons:
   section _8.10.2. Quiesced Snapshots_ only _Windows Server 2003_ or better are supported.
   Unlike that _Qemu Agent_ in Proxmox is much more flexible (it can freeze/thaw filesystem on Linux and also
   can run optional pre-freeze and after-thaw shell script - for example for database consistency).
-  Unsupported OS have only crash-consistent snapshot which is quite unreliable (event on journaled filesystem
+  Unsupported OS have only crash-consistent snapshot which is quite unreliable (even on journaled filesystem
   you may easily lost active files).
 
 
