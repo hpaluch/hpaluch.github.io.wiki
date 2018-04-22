@@ -112,7 +112,11 @@ accept it.
 # Resources
 * XenServer 7.4 Free - download page
   - https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
-* http://hcl.vmd.citrix.com/
-* https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html
-* https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
-* http://www.xenlens.com/export-a-live-running-vm-guest-from-xenserver-host/
+* XenServer _Hardware Compatibility List (HCL)_
+  - http://hcl.vmd.citrix.com/
+* List of features removed from XenServer Free Edition:
+  - https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html
+* Using multi-core gzip for faster backups:
+  - https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
+* Export live VM from snapshot (but beware of filesystem consistency issues under Linux guests!)
+  - http://www.xenlens.com/export-a-live-running-vm-guest-from-xenserver-host/
