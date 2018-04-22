@@ -114,11 +114,12 @@ accept it.
 I use these commands:
 * connect via SSH to Xen Host where is VM (I don't use pools)
 * issue these commands (replace `vm` arg with your VM - you can try `xe vm-list` to see all VMs):
+
   ```bash
-mkdir /opt/backups
-cd /opt/backups
-xe vm-export vm=CentOS6-32bit metadata=true filename=CentOS6-32bit.meta
-xe vm-export vm=CentOS6-32bit compress=true filename=CentOS6-32bit.xva
+  mkdir /opt/backups
+  cd /opt/backups
+  xe vm-export vm=CentOS6-32bit metadata=true filename=CentOS6-32bit.meta
+  xe vm-export vm=CentOS6-32bit compress=true filename=CentOS6-32bit.xva
   ```
 
 
