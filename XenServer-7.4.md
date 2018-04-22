@@ -71,6 +71,15 @@ Cons:
   > than you need lot of CLI commands to repair that configuration. Please see
   > * https://gist.github.com/hpaluch-pil/8685073373ca25f6ae4ec137af34bc58
   > * https://gist.github.com/hpaluch-pil/e96abb0e1ef53d412cdc58a266167068
+* No Quiesced (filesystem/application) consistent snapshot for Linux. According to
+  https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-administrators-guide.pdf 
+  section _8.10.2. Quiesced Snapshots_ only _Windows Server 2003_ or better are supported.
+  Unlike that _Qemu Agent_ in Proxmox is much more flexible (it can freeze/thaw filesystem on Linux and also
+  can run optional pre-freeze and after-thaw shell script - for example for database consistency).
+  Unsupported OS have only crash-consistent snapshot which is quite unreliable (event on journaled filesystem
+  you may easily lost active files).
+
+
 
 # Tips
 
