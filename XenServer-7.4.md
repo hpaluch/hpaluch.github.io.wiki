@@ -133,7 +133,19 @@ Importing VM on XenServer host:
   ```bash
   xe vm-param-set uuid=VM_UUID_FROM_VM_IMPORT name-label='CentOS6-32bit-2'
   ```
-* however even attached disks have same label which is confusing...
+* however even attached disks have same label which is confusing. So I used following:
+ ```bash
+ xe vm-disk-list name-label=CentOS6-32bit-2
+ ...
+ Disk 0 VDI:
+ uuid ( RO)             : REMEMBER_THIS_VDI_UUID
+       name-label ( RW): CentOS6-32bit 0
+    sr-name-label ( RO): Local storage
+     virtual-size ( RO): 8589934592
+ ...
+ xe vdi-param-set uuid=ABOVE_VDI_UUID name-label=CentOS6-32bit-2
+ ```
+
 
 # Resources
 * XenServer 7.4 Free - download page
