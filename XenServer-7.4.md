@@ -114,3 +114,4 @@ accept it.
 * http://hcl.vmd.citrix.com/
 * https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html
 * https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
+* http://www.xenlens.com/export-a-live-running-vm-guest-from-xenserver-host/
