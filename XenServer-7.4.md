@@ -104,7 +104,8 @@ You are even notified on `Search` tab whether you are using optimized drivers.
 
 ## RDP from XenCenter
 
-XenCenter will automatically detect when you enable Remote Desktop Access and will
+XenCenter will automatically detect when you enable Remote Desktop Access in your
+Windows guest and will
 connect to it. So don't be scared when you see RDP dialog in you Guest Console and
 accept it.
 
