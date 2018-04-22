@@ -109,6 +109,19 @@ Windows guest and will
 connect to it. So don't be scared when you see RDP dialog in you Guest Console and
 accept it.
 
+## Basic VM backup procedure
+
+I use these commands:
+* connect via SSH to Xen Host where is VM (I don't use pools)
+* issue these commands (replace `vm` arg with your VM - you can try `xe vm-list` to see all VMs):
+  ```bash
+mkdir /opt/backups
+cd /opt/backups
+xe vm-export vm=CentOS6-32bit metadata=true filename=CentOS6-32bit.meta
+xe vm-export vm=CentOS6-32bit compress=true filename=CentOS6-32bit.xva
+  ```
+
+
 # Resources
 * XenServer 7.4 Free - download page
   - https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
@@ -120,3 +133,5 @@ accept it.
   - https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
 * Export live VM from snapshot (but beware of filesystem consistency issues under Linux guests!)
   - http://www.xenlens.com/export-a-live-running-vm-guest-from-xenserver-host/
+* How to backup XenServer itself
+  - https://discussions.citrix.com/topic/346225-pool-dump-database-vs-host-backup/
