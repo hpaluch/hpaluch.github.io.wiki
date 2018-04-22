@@ -110,7 +110,8 @@ connect to it. So don't be scared when you see RDP dialog in you Guest Console a
 accept it.
 
 # Resources
-* https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
+* XenServer 7.4 Free - download page
+  - https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
 * http://hcl.vmd.citrix.com/
 * https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html
 * https://www.citrix.com/blogs/2017/09/15/turbo-charging-xenserver-backups/
