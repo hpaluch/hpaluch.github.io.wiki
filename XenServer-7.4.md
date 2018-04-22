@@ -102,6 +102,12 @@ Just install `guest-tools.iso` after OS installation.
 
 You are even notified on `Search` tab whether you are using optimized drivers.
 
+## RDP from XenCenter
+
+XenCenter will automatically detect when you enable Remote Desktop Access and will
+connect to it. So don't be scared when you see RDP dialog in you Guest Console and
+accept it.
+
 # Resources
 * https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
 * http://hcl.vmd.citrix.com/
