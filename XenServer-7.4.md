@@ -122,6 +122,18 @@ I use these commands:
   xe vm-export vm=CentOS6-32bit compress=true filename=CentOS6-32bit.xva
   ```
 
+Importing VM on XenServer host:
+* import VM
+  ```bash
+  cd /opt/backups
+  xe vm-import filename=CentOS6-32bit.xva
+  PRINTS_IMPORTED_VM_UUID
+  ```
+* I don't like that imported VM has same `name-label`, so at least I use:
+  ```bash
+  xe vm-param-set uuid=VM_UUID_FROM_VM_IMPORT name-label='CentOS6-32bit-2'
+  ```
+* however even attached disks have same label which is confusing...
 
 # Resources
 * XenServer 7.4 Free - download page
