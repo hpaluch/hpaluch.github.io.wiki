@@ -5,7 +5,7 @@ I like these features of ESXi (when compared to other hypervisors):
   It uses ballooning and VM swapping to overcome memory exhaustion problem.
 * _reliable_ pause function - ESXi is able to reliably pause and resume VMs (this works much better than suspend
   on most notebooks - whether is it just coin flip chance if the notebook will really resume or just lockup).
-  It is very handy when you need to reboot server and reduce VMs unavailability to shortest possible time on single server.
+  It is very handy when you need to reboot server and reduce VMs downtime to shortest possible time on single server.
 * virtual disks can be shared among VMs even when underlying storage is old SATA disk (which does
   not support sharing at all). This feature is handy when testing software that requires shared
   storage (for example Oracle RAC - I tested this even on ESXi 3.5 years ago - last version ESXi
