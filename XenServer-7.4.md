@@ -142,7 +142,7 @@ Install notes:
   Even when you see that Snaphost was taken on `Snapshot` tab - in reality there can be error and this
   supposed snapshot quietly vanish after a while in XenCenter!
 
-  When testing on local storage (200GB SATA disk) I always get dreaded error in Notification:
+  When testing on local storage (200GB SATA disk) I always get dreaded error in _Notifications_:
   ```
   The quiesced-snapshot operation failed for an unexpected reason
   ```
@@ -150,7 +150,7 @@ Install notes:
   ```
   0x80042314, The shadow copy provider timed out while holding writes to the volume being shadow copied.
   This is probably   due to excessive activity on the volume by an application or a system service.
-  Try again later when activity on the volume is reduced.</
+  Try again later when activity on the volume is reduced.
   ```
 
   So be prepared - on some storage you may be unable to fit 10-limit on VSS hold!
