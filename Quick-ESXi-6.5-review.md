@@ -8,7 +8,8 @@ I like these features of ESXi (when compared to other hypervisors):
   It is very handy when you need to reboot server and reduce VMs unavailability to shortest possible time on single server.
 * virtual disks can be shared among VMs even when underlying storage is old SATA disk (which does
   not support sharing at all). This feature is handy when testing software that requires shared
-  storage (for example Oracle RAC - I tested this on ESXi 3.5 - last version that worked on 32-bit CPUs)
+  storage (for example Oracle RAC - I tested this even on ESXi 3.5 years ago - last version ESXi
+  that worked on 32-bit CPUs)
 * easy creation and managmenet of virtual switches - again it can be used to test misc cluster software
   (which often requires dedicated Heart-Beat network)
 
