@@ -119,7 +119,7 @@ Just install `guest-tools.iso` after OS installation.
 
 You are even notified on `Search` tab whether you are using optimized drivers.
 
-## Installing Windows Server 2008 R2
+# Installing Windows Server 2008 R2 guest
 
 Tested trial version `7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso`.
 Install notes:
@@ -128,34 +128,36 @@ Install notes:
 
   NOTE: Do _not_ check _WCF Activation_ (it is SOA like solution for .NET which requires whole IIS to be installed).
   WCF is _not_ required by XenCenter `guest-tools.iso`
-* after guest tools install be sure to enable _VSS_ for _Quiesced snapshots_ support.
-  As mentioned in installation guide, run this script:
-  ```cmd
-  "%programfiles%\Citrix\XenTools\install-XenProvider.cmd"
-  ```
 
-  NOTE: Please read carefully section _8.10.9.3. Advanced Notes for Quiesced Snapshots_ of
-  https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-administrators-guide.pdf
-  VSS has important shortcomings so be prepared for some problems...
+## Testing VSS on Windows Server 2008 R2 guest
 
-  IMPORTANT: After taking Snapshot with Quiesced Filesystem - Always look into _Notifications_ in XenCenter.
-  Even when you see that Snaphost was taken on `Snapshot` tab - in reality there can be error and this
-  supposed snapshot quietly vanish after a while in XenCenter!
+After guest tools install be sure to enable _VSS_ for _Quiesced snapshots_ support.
+As mentioned in installation guide, run this script:
+```cmd
+"%programfiles%\Citrix\XenTools\install-XenProvider.cmd"
+```
 
-  When testing on local storage (200GB SATA disk) I always get dreaded error in _Notifications_:
-  ```
-  The quiesced-snapshot operation failed for an unexpected reason
-  ```
-  And in guest Event Log:
-  ```
-  0x80042314, The shadow copy provider timed out while holding writes to the volume being shadow copied.
-  This is probably   due to excessive activity on the volume by an application or a system service.
-  Try again later when activity on the volume is reduced.
-  ```
+NOTE: Please read carefully section _8.10.9.3. Advanced Notes for Quiesced Snapshots_ of
+https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-administrators-guide.pdf
+VSS has important shortcomings so be prepared for some problems...
 
-  So be prepared - on some storage you may be unable to fit 10-limit on VSS hold!
+IMPORTANT: After taking Snapshot with Quiesced Filesystem - Always look into _Notifications_ in XenCenter.
+Even when you see that Snaphost was taken on `Snapshot` tab - in reality there can be error and this
+supposed snapshot quietly vanish after a while in XenCenter!
 
-Enabling remote desktop:
+When testing on local storage (200GB SATA disk) I always get dreaded error in _Notifications_:
+```
+The quiesced-snapshot operation failed for an unexpected reason
+```
+And in guest Event Log:
+```
+0x80042314, The shadow copy provider timed out while holding writes to the volume being shadow copied.
+This is probably   due to excessive activity on the volume by an application or a system service.
+Try again later when activity on the volume is reduced.
+```
+So be prepared - on some storage you may be unable to fit 10-limit on VSS hold!
+ 
+## Enabling remote desktop:
 * remember to manually Enable RDP in Windows Firewall using:
 * _Server Manager_ -> _Configuration_ -> _Windows Firewall with ..._ > _Inbound Rules_
 * Enable rule _Remote Desktop (TCP-in)_
@@ -163,16 +165,14 @@ Enabling remote desktop:
 * remember to add yourself to _Remote Desktop Users_ using _Select Users..._
 
 
- 
-
-## RDP from XenCenter
+# RDP from XenCenter
 
 XenCenter will automatically detect when you enable Remote Desktop Access in your
 Windows guest and will
 connect to it. So don't be scared when you see RDP dialog in you Guest Console and
 accept it.
 
-## Basic VM backup procedure
+# Basic VM backup procedure
 
 I use these commands:
 * connect via SSH to Xen Host where is VM (I don't use pools)
