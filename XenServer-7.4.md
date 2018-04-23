@@ -78,7 +78,7 @@ Cons:
   can run optional pre-freeze and after-thaw shell script - for example for database consistency).
   Unsupported OS have only crash-consistent snapshot which is quite unreliable (even on journaled filesystem
   you may easily lost active files).
-* no online disk resize. There is even one more weird constraint - when _any_ VM on your _Local storage_
+* no online disk resize. There is even one more weird constraint - when _any_ VM on your _Local storage_ (lvm type)
   is active than you can't resize _any_ disk on this storage. So _all_ VMs on your _Local storage_
   must be powered off to do resize(!) in XenCenter.
   
