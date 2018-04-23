@@ -209,6 +209,19 @@ Importing VM on XenServer host:
  xe vdi-param-set uuid=ABOVE_VDI_UUID name-label=CentOS6-32bit-2
  ```
 
+# Getting template disk constraints
+
+I plan to relax some template limits (for example minimum 8GB for CentOS).
+Here is what I can get:
+```bash
+template_uuid=$(xe template-list name-label='CentOS 6 (32-bit)' --minimal)
+echo $template_uuid
+   0a21ac1d-b18f-469e-9fe7-8bb9d0291574
+xe template-param-get uuid=$template_uuid param-name=other-config param-key=disks
+   <provision><disk bootable="true" device="0" size="8589934592" sr="" type="system"/></provision>
+```
+Looks promising...
+
 
 # Resources
 * XenServer 7.4 Free - download page
