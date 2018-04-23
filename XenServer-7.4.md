@@ -119,6 +119,35 @@ Just install `guest-tools.iso` after OS installation.
 
 You are even notified on `Search` tab whether you are using optimized drivers.
 
+## Installing Windows Server 2008 R2
+
+Tested trial version `7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso`.
+Install notes:
+* before installing guest tools you need to install `.NET Framework 3.5.1 Feature` in 
+  _Server Manager_ -> _Features_
+
+  NOTE: Do _not_ check _WCF Activation_ (it is SOA like solution for .NET which requires whole IIS to be installed).
+  WCF is _not_ required by XenCenter `guest-tools.iso`
+* after guest tools install be sure to enable _VSS_ for _Quiesced snapshots_ support.
+  As mentioned in installation guide, run this script:
+  ```cmd
+  "%programfiles%\Citrix\XenTools\install-XenProvider.cmd"
+  ```
+
+  NOTE: Please read carefully section _8.10.9.3. Advanced Notes for Quiesced Snapshots_ of
+  https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-administrators-guide.pdf
+  VSS has important shortcomings so be prepared for some problems...
+
+Enabling remote desktop:
+* remember to manually Enable RDP in Windows Firewall using:
+* _Server Manager_ -> _Configuration_ -> _Windows Firewall with ..._ > _Inbound Rules_
+* Enable rule _Remote Desktop (TCP-in)_
+* on _Server Manager_ (Top node) click on _Configure Remote Desktop_
+* remember to add yourself to _Remote Desktop Users_ using _Select Users..._
+
+
+ 
+
 ## RDP from XenCenter
 
 XenCenter will automatically detect when you enable Remote Desktop Access in your
