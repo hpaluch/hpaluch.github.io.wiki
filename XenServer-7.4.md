@@ -138,6 +138,23 @@ Install notes:
   https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-administrators-guide.pdf
   VSS has important shortcomings so be prepared for some problems...
 
+  IMPORTANT: After taking Snapshot with Quiesced Filesystem - Always look into _Notifications_ in XenCenter.
+  Even when you see that Snaphost was taken on `Snapshot` tab - in reality there can be error and this
+  supposed snapshot quietly vanish after a while in XenCenter!
+
+  When testing on local storage (200GB SATA disk) I always get dreaded error in Notification:
+  ```
+  The quiesced-snapshot operation failed for an unexpected reason
+  ```
+  And in guest Event Log:
+  ```
+  0x80042314, The shadow copy provider timed out while holding writes to the volume being shadow copied.
+  This is probably   due to excessive activity on the volume by an application or a system service.
+  Try again later when activity on the volume is reduced.</
+  ```
+
+  So be prepared - on some storage you may be unable to fit 10-limit on VSS hold!
+
 Enabling remote desktop:
 * remember to manually Enable RDP in Windows Firewall using:
 * _Server Manager_ -> _Configuration_ -> _Windows Firewall with ..._ > _Inbound Rules_
