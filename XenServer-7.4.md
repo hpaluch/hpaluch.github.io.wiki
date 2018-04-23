@@ -78,8 +78,16 @@ Cons:
   can run optional pre-freeze and after-thaw shell script - for example for database consistency).
   Unsupported OS have only crash-consistent snapshot which is quite unreliable (even on journaled filesystem
   you may easily lost active files).
-
-
+* no online disk resize. There is even one more weird constraint - when _any_ VM on your _Local storage_
+  is active than you can't resize _any_ disk on this storage. So _all_ VMs on your _Local storage_
+  must be powered off to do resize(!) in XenCenter.
+  
+  When I tried from https://discussions.citrix.com/topic/293389-resize-a-xenserver-windows-vm-virtual-disk-without-shutdown/:
+  ```bash
+  xe vdi-resize uuid=MY_VDI_UUID online=true disk-size=9
+  This function is no longer available.
+  ```
+  What?
 
 # Tips
 
