@@ -157,7 +157,7 @@ And in guest Event Log:
 This is probably   due to excessive activity on the volume by an application or a system service.
 Try again later when activity on the volume is reduced.
 ```
-So be prepared - on some storage you may be unable to fit 10-limit on VSS hold!
+So be prepared - on some storage you may be unable to fit 10s limit on VSS hold!
  
 ## Enabling remote desktop:
 * remember to manually Enable RDP in Windows Firewall using:
