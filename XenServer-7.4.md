@@ -228,6 +228,9 @@ Looks promising...
 # Resources
 * XenServer 7.4 Free - download page
   - https://www.citrix.com/downloads/xenserver/product-software/xenserver-74-free-edition.html
+* SDK guide - best source of XenServer technical terms, structures and blocks - a must read if you
+  want to understand PBD, VBD, SR... - start with section _3.2. Object Model Overview_:
+  - https://docs.citrix.com/content/dam/docs/en-us/xenserver/xenserver-7-0/downloads/xenserver-7-0-sdk-guide.pdf
 * XenServer _Hardware Compatibility List (HCL)_
   - http://hcl.vmd.citrix.com/
 * List of features removed from XenServer Free Edition:
