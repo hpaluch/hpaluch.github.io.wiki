@@ -51,6 +51,8 @@ Pros:
 * **Automatic replacement of convenient but slow IDE drivers for Windows (even for boot disk! and even under XP!) after
   installation (see bellow). A never saw this in other virtualization environment!** If you ever tried
   to change boot disk device on XP you know what I'm talking about.
+* guest Suspend/Resume works across XenServer reboot (tested on Win2008R2 Trial guest - suspending on
+  fetching updates and resuming next day)
 
 <sup>++</sup>) to be honest - even _XenServer_ uses QEMU - for BIOS and some legacy HW emulation.
 
