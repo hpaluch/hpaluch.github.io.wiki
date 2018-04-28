@@ -29,7 +29,7 @@ CPU and about missing Hardware virtualization (meaning lack of IOMMU virtualizat
 My test PC is:
 * CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
 * MB: MS-7250
-* 6B RAM
+* 6GB RAM
 * 200GB SATA Maxtor disk
 
 And it seems to work quite well (the only encountered HW problem was NVidia chipset overheating - I just laid down
