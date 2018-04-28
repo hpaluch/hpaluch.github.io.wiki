@@ -1,7 +1,7 @@
 I had intention to install ESXi 6.5 on spare disk of my old PC. ESXi 5.1  worked quite well there.
 
 I like these features of ESXi (when compared to other hypervisors):
-* very comfortable C# VI Client (unfortunately until 6.0 ESXi only, but I don't care because it is last
+* very comfortable C# VI Client (unfortunately until 6.5 ESXi only, but I don't care because it is last
   edition that also supports my hardware).
 * _real_ memory overcommit - ESXi allows VMs to allocate more memory than the free memory on ESXi server.
   It uses ballooning and VM swapping to overcome memory exhaustion problem.
@@ -23,8 +23,12 @@ I like these features of ESXi (when compared to other hypervisors):
 
 However - my `AMD X2` CPU is no longer supported by ESXi 6.5 (it's fatal installation error).
 
+You can read more about this for example on https://www.reddit.com/r/vmware/comments/5ec5vl/esxi_65_the_cpu_in_this_host_is_not_supported_by/
+
+
 Fortunately I can still use ESXi 6.0 (including 6.0 Update 2). I just get warning about unsupported
-CPU and about missing Hardware virtualization (meaning lack of IOMMU virtualization support), but it still works well.
+CPU and about missing Hardware virtualization (meaning lack of IOMMU virtualization support - I can
+live quite well without it), but it still works well.
 
 My test PC is:
 * CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
@@ -35,5 +39,4 @@ My test PC is:
 And it seems to work quite well (the only encountered HW problem was NVidia chipset overheating - I just laid down
 Fan for Power supply and it is now rock stable).
 
-You can read more about this for example on https://www.reddit.com/r/vmware/comments/5ec5vl/esxi_65_the_cpu_in_this_host_is_not_supported_by/
 
