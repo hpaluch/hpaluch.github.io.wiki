@@ -52,10 +52,11 @@ This (modified) tip comes from: https://wiki.archlinux.org/index.php/kernel_mode
 
 ## Installing Win2008R2 on PV disk
 
-To Install Windows 2008 R2 on Para Virtualized PV SCSSI disk do the following:
+To Install Windows 2008 R2 on Para Virtualized PV SCSSI disk do the following in "Create New Virtual Machine" Wizard:
 * select `Custom Type` configuration
-* select `VMware Paravirtual` for disk type
+* I used "Virtual Machine Version: 8" (compatible from ESXi 5.0 upwards)
 * select "VMXNET 3" network card for best performance
+* select `VMware Paravirtual` for "SCSI controller"
 After VM creation do following:
 * attach your install ISO (`7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso` in my case)
   to 1st DVD drive
