@@ -41,7 +41,7 @@ Fan for Power supply and it is now rock stable).
 
 # Tips
 
-# Disabling gfx mode switch
+## Disabling gfx mode switch
 
 CentOS 6 guests attempt to switch text mode to ridiculous resolution where letters are in "dwarf mode".
 To disable this mode switch add following to kernel parameters in grub:
@@ -49,4 +49,22 @@ To disable this mode switch add following to kernel parameters in grub:
 nomodeset nomodeset.vmwgfx=0
 ```
 This (modified) tip comes from: https://wiki.archlinux.org/index.php/kernel_mode_setting#Disabling_modesetting
+
+## Installing Win2008R2 on PV disk
+
+To Install Windows 2008 R2 on Para Virtualized PV SCSSI disk do the following:
+* select `Custom Type` configuration
+* select `VMware Paravirtual` for disk type
+* select "VMXNET 3" network card for best performance
+After VM creation do following:
+* attach your install ISO (`7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso` in my case)
+  to 1st DVD drive
+* add 2nd CD/DVD driver - ensure it is assigned to IDE controller *after* install ISO
+* attach `/vmimages/tools-isoimages/windows.iso` to it (this path works at least for ESXi 6.0)
+* boot your VM
+* when asked for Driver disk, click `Browse` and select `E:\Program Files\VMware\VMware Tools\Drivers\amd64`
+* you should now see target disk and you can continue installation as usual
+* after Win installation do not forget to install VMware guest tools (you can use already mounted `E:` drive)
+  and to install network driver
+
 
