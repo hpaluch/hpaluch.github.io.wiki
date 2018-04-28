@@ -39,4 +39,14 @@ My test PC is:
 And it seems to work quite well (the only encountered HW problem was NVidia chipset overheating - I just laid down
 Fan for Power supply and it is now rock stable).
 
+# Tips
+
+# Disabling gfx mode switch
+
+CentOS 6 guests attempt to switch text mode to ridiculous resolution where letters are in "dwarf mode".
+To disable this mode switch add following to kernel parameters in grub:
+```
+nomodeset nomodeset.vmwgfx=0
+```
+This (modified) tip comes from: https://wiki.archlinux.org/index.php/kernel_mode_setting#Disabling_modesetting
 
