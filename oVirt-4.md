@@ -134,13 +134,13 @@ And then checked it out in oVirt portal:
 * click on _Storage_ -> _Domain_
 * click on your ISO domain (in my case _really-isos_
 * click on _Images_
-* voilla! I can see my CentOS iso there.
+* Voilà! I can see my CentOS iso there.
 
-Making CentOS ISO visible to VM:
-* use https://www.ovirt.org/documentation/install-guide/appe-Attaching_the_Local_ISO_Domain_to_a_Data_Center/
+Your ISO Domain should be already in state `Attached` (in my case). If not you 
+can try https://www.ovirt.org/documentation/install-guide/appe-Attaching_the_Local_ISO_Domain_to_a_Data_Center/
 
 Creating VM:
-* it is quite intiuitive with one exception:
+* it is quite intuitive with one exception:
   - ISO is selected/attached on "Boot Mode" tab (you may need to click on "Advanced" to see it).
 
 Warning! By default it uses SPICE for console - you need therefore `virt-viewer` for Windows
