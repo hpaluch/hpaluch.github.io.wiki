@@ -107,7 +107,18 @@ engine-iso-uploader upload -i rellay-isos CentOS-7-x86_64-Minimal-1708.iso
    ERROR: mount.nfs: Failed to resolve server /dev/mapper/ST340016_A_0016A2222222-0: Name or service not known
    mount.nfs: Operation already in progress
 ```
-
 *Uuufffff!!! It seems that they support only NFS for ISO storage*
+
+According to https://bugzilla.redhat.com/show_bug.cgi?id=1065726 SSH should work:
+```bash
+engine-iso-uploader upload --ssh-user=root -i rellay-isos CentOS-7-x86_64-Minimal-1708.iso
+   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
+   Uploading, please wait...
+   INFO: Start uploading CentOS-7-x86_64-Minimal-1708.iso
+   ERROR: Unable to copy CentOS-7-x86_64-Minimal-1708.iso to ISO storage domain on rellay-isos.
+   ERROR: Error message is "unable to test the available space on 0p2"
+```
+Hahaha...
+
 
 
