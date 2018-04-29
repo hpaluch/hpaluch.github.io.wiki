@@ -4,6 +4,12 @@ oVirt consists of:
 * one `Engine` node that contains all management software and web portal
 * `Nodes` - there runs virtual and are managed primarily using so called `VDSM`
 
+Local storage requirements:
+* be sure to have at least 2 empty disk partitions formatted to supported filesystem - I used `ext4`
+  - 1st partition use as `ISO` type for installation isos
+  - 2nd partition use as `Data` type for VM data (is it correct?)
+
+
 # POSIX Compliant FS problems
 
 I had only one oVirt Node (from CentOS 7.4 minimal with added repository - as pointed out on https://www.ovirt.org/documentation/install-guide/chap-Enterprise_Linux_Hosts/). But I was unable
