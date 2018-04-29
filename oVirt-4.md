@@ -108,6 +108,7 @@ Setup outline:
     - Operating system: _RedHat Enteprise Linux 7.x (x64)_
     - Optimized for: _Server_
     - Name: _centos7_ (required field)
+    - nic1: select the only options (in my case `ovirtmgmt/ovirtmgmt`)
     - _Instance Images_ click on _Create_:
       - Size(GB): enter 10 for example.
       - Alias: _centos-root_ (required field)
@@ -116,6 +117,7 @@ Setup outline:
     - click on _Boot options_
     - check on _Attach CD_
     - ensure that your install ISO is selected
+    - select `CD-ROM` as  _Second Device_ (default is empty)
   * confirm _OK_
 * once your VM is in state _Down_ you can click on _Run_
 * wait until your VM is in state _Active_
