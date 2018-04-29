@@ -139,6 +139,15 @@ And then checked it out in oVirt portal:
 Making CentOS ISO visible to VM:
 * use https://www.ovirt.org/documentation/install-guide/appe-Attaching_the_Local_ISO_Domain_to_a_Data_Center/
 
+Creating VM:
+* it is quite intiuitive with one exception:
+  - ISO is selected/attached on "Boot Mode" tab (you may need to click on "Advanced" to see it).
+
+Warning! By default it uses SPICE for console - you need therefore `virt-viewer` for Windows
+(it will be associated with `*.vv` extension - downloaded when you click on `Console`
+
+Warning! 64-bit virt-viewer crashes on my Win 10/64-bit, but 32-bit version `virt-viewer-x86-6.0.msi`
+seems to work.
 
 
 
