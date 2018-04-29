@@ -127,4 +127,18 @@ DEBUG: /usr/bin/ssh -p 22  root@/dev/mapper/ST340016_A_0016A2222222-0 "/usr/bin/
 ```
 Hmmm...
 
+But Wait! It just uploaded `CentOS-7-x86_64-Minimal-1708.iso` to (nearly) above 
+`/rhev/data-center/mnt/_dev_mapper_ST340016__A__0016A2222222-0\:0p2/79db3e12-f2d5-4a7a-a597-b07aec166ef5/images/11111111-1111-1111-1111-111111111111/` directory using WinSCP to *oVirt Node*.
+
+And then checked it out in oVirt portal:
+* click on _Storage_ -> _Domain_
+* click on your ISO domain (in my case _really-isos_
+* click on _Images_
+* voilla! I can see my CentOS iso there.
+
+Making CentOS ISO visible to VM:
+* use https://www.ovirt.org/documentation/install-guide/appe-Attaching_the_Local_ISO_Domain_to_a_Data_Center/
+
+
+
 
