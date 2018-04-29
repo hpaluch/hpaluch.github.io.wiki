@@ -13,8 +13,8 @@ oVirt consists of:
 
 Local storage requirements:
 * be sure to have at least 2 empty disk partitions formatted to supported filesystem - I used `ext4`
-  - 1st partition use as `ISO` type for installation isos
-  - 2nd partition use as `Data` type for VM data (is it correct?)
+  - partition use as `ISO` type for installation isos
+  - partition use as `Data` type for VM data (is it correct?)
 
 My sample setup is:
 * `ovirt-mng.example.com` - oVirt Engine. Run as VM in VirtualBox. Installed in top of CentOS 7.4,
@@ -57,8 +57,9 @@ Setup outline:
     ```
 * Adding my new Host `ovirt-node1.example.com` in _oVirt portal_
   * TIP: You can go to _Events_ menu in _oVirt portal_ to to see detailed progress of adding New Host
-* Create Local ISO storage on Host `ovirt-node1`
-* Create Local Data storage on Host `ovirt-node1`
+* Creating two basic storages (Warning! `Data` must be created first! It's the only option in beginning):
+* Create Local *Data* storage on Host `ovirt-node1`
+* Create Local *ISO* storage on Host `ovirt-node1`
 * Upload CentOS 7.4 install ISO to _Local ISO storage_
 * Create first VM with CentOS 7.4
 * Installed `virt-viewer.exe` if using _oVirt portal_ from Windows - to have working SPICE connection.
