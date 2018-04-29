@@ -1,14 +1,68 @@
 oVirt is virtualization backed by RedHat (some people say that it is Open Source vCenter, but be rather alert).
 
 oVirt consists of:
-* one `Engine` node that contains all management software and web portal
-* `Nodes` - there runs virtual and are managed primarily using so called `VDSM`
+* one `Engine` node that contains all management software and web portal and database
+* `Nodes` - there are run virtual machines (VMs). Nodes are managed primarily using 
+   daemons called [VDSM](https://www.ovirt.org/develop/developer-guide/vdsm/vdsm/).
+  There are two VDSM daemons for security reasons:
+  - `vdsmd.service` is main unprivileged VSDM
+  - `supervdsmd.service` is running as root and is called by VDSM for privileged tasks (mounting filesystems etc.)
+* Recommended: shared storage (NFS, iSCSI, FC...) for ISOs and VMs. Shared storage is the only
+  options supported in clusters. But for single host you can still use _Local storage_ with
+  some gotchas...
 
 Local storage requirements:
 * be sure to have at least 2 empty disk partitions formatted to supported filesystem - I used `ext4`
   - 1st partition use as `ISO` type for installation isos
   - 2nd partition use as `Data` type for VM data (is it correct?)
 
+My sample setup is:
+* `ovirt-mng.example.com` - oVirt Engine. Run as VM in VirtualBox. Installed in top of CentOS 7.4,
+  1x CPU, 1.8GB RAM (because of host PC constraints), 8GB swap, 60GB VirtualDisk (currently used ~6GB).
+  Installed using guide on https://www.ovirt.org/documentation/quickstart/quickstart-guide/#install-ovirt-engine
+* `ovirt-node1.example.com` - oVirt Node with local storage. Installed on bare metal AMD X2, 6GB RAM, 200GB SATA disk.
+  Again CentOS 7.4 (with EPEL's `forcedeth` network driver - see [[Missing-NVidia-Network-driver]]). Prepared using guide
+  on https://www.ovirt.org/documentation/install-guide/chap-Enterprise_Linux_Hosts/
+  I used following partition layout - GPT:
+  - `biosdev boot` 1MB (compatibility layer to allow old MBR based BIOS to boot from GPT disk)
+  - /boot, ext4, 1GB
+  - LVM, swap, 8GB
+  - LVM, /, 50GB for node installation
+  - LVM, /mnt/vms, 90GB for future VMS (on storage setup this partition must be un-mounted and removed from `/etc/fstab`)
+  - LVM, /mnt/isos, 40GB for future ISO library (on storage setup this partition must be un-mounted and removed from `/etc/fstab`)
+
+Setup outline:
+* _oVirt Engine_ install:
+  * installed CentOS 7.4 for _oVirt Engine_ in VirtualBox
+  * added host entries to `/etc/hosts`, double checked hostnames, using `hostnamectl set-hostname` for fix
+  * disabled setlinux in `/etc/sysconfig/selinux`
+  * prepare for setup:
+    ```bash
+    yum update -y
+    init 6 # rebooting new kernel
+    yum install http://resources.ovirt.org/pub/yum-repo/ovirt-release42.rpm
+    yum -y install ovirt-engine
+  * recommended: Snapshot of VM, or even export - for easy rebuild
+  * run `engine-setup` to create oVirt portal
+
+* _oVirt Node_ install
+  * installed CentOS 7.4 for _oVirt Engine_ in VirtualBox
+  * added host entries to `/etc/hosts`, double checked hostnames, using `hostnamectl set-hostname` for fix
+  * disabled setlinux in `/etc/sysconfig/selinux`
+  * preparing for host addition:
+    ```bash
+    yum update -y
+    init 6 # rebooting new kernel
+    yum install http://resources.ovirt.org/pub/yum-repo/ovirt-release42.rpm
+    ```
+* Adding my new Host `ovirt-node1.example.com` in _oVirt portal_
+  * TIP: You can go to _Events_ menu in _oVirt portal_ to to see detailed progress of adding New Host
+* Create Local ISO storage on Host `ovirt-node1`
+* Create Local Data storage on Host `ovirt-node1`
+* Upload CentOS 7.4 install ISO to _Local ISO storage_
+* Create first VM with CentOS 7.4
+* Installed `virt-viewer.exe` if using _oVirt portal_ from Windows - to have working SPICE connection.
+Done.
 
 # POSIX Compliant FS problems
 
