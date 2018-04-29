@@ -120,5 +120,11 @@ engine-iso-uploader upload --ssh-user=root -i rellay-isos CentOS-7-x86_64-Minima
 ```
 Hahaha...
 
+If you add `-v` option you can clearly see that even SSH mode is completely confused and broken (it blidnly expects
+that device name contains hostname before `:` like NFS):
+```
+DEBUG: /usr/bin/ssh -p 22  root@/dev/mapper/ST340016_A_0016A2222222-0 "/usr/bin/test -e 0p2/79db3e12-f2d5-4a7a-a597-b07aec166ef5/images/11111111-1111-1111-1111-111111111111/CentOS-7-x86_64-Minimal-1708.iso"
+```
+Hmmm...
 
 
