@@ -84,6 +84,30 @@ After this I was finally able to craete local storage in oVirt portal:
 
 Ufff - that is...
 
+# Creating VM in oVirt
 
+You need at least two storages:
+- ISO storage
+- Data storage
+
+You need to upload OS install ISO using these commands (from https://www.ovirt.org/documentation/quickstart/quickstart-guide/#uploading-iso-images) on *oVirt Engine*:
+```bash
+engine-iso-uploader  list
+   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
+   ISO Storage Domain Name   | ISO Domain Status
+   rellay-isos               | ok
+
+# download install ISO if you have none:
+cd
+wget http://ftp.linux.cz/pub/linux/centos/7.4.1708/isos/x86_64/CentOS-7-x86_64-Everything-1708.iso
+
+engine-iso-uploader upload -i rellay-isos CentOS-7-x86_64-Minimal-1708.iso
+   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
+   Uploading, please wait...
+   ERROR: mount.nfs: Failed to resolve server /dev/mapper/ST340016_A_0016A2222222-0: Name or service not known
+   mount.nfs: Operation already in progress
+```
+
+*Uuufffff!!! It seems that they support only NFS for ISO storage*
 
 
