@@ -1,0 +1,83 @@
+oVirt is virtualization backed by RedHat (some people say that it is Open Source vCenter, but be rather alert).
+
+oVirt consists of:
+* one `Engine` node that contains all management software and web portal
+* `Nodes` - there runs virtual and are managed primarily using so called `VDSM`
+
+# POSIX Compliant FS problems
+
+I had only one oVirt Node (from CentOS 7.4 minimal with added repository - as pointed out on https://www.ovirt.org/documentation/install-guide/chap-Enterprise_Linux_Hosts/). But I was unable
+to add local `POSIX Compliant FS` - random permission errors.
+
+WARNING! The code bellow is hack - tested on `vdsm-python-4.20.23-1.el7.centos.noarch`
+
+I just skipped mount device permission checks, because they seem to not work on links (and my USB storage
+is using `/dev/mapper`) so I used this small patch:
+```python
+--- /usr/lib/python2.7/site-packages/vdsm/storage/fileSD.py.orig        2018-04-29 10:05:41.434137826 +0200
++++ /usr/lib/python2.7/site-packages/vdsm/storage/fileSD.py     2018-04-29 10:07:01.320707727 +0200
+@@ -77,14 +77,14 @@
+ def validateDirAccess(dirPath):
+     try:
+         getProcPool().fileUtils.validateAccess(dirPath)
+-        supervdsm.getProxy().validateAccess(
+-            constants.VDSM_USER,
+-            (constants.VDSM_GROUP,), dirPath,
+-            (os.R_OK | os.W_OK | os.X_OK))
+-        supervdsm.getProxy().validateAccess(
+-            constants.QEMU_PROCESS_USER,
+-            (constants.DISKIMAGE_GROUP, constants.METADATA_GROUP), dirPath,
+-            (os.R_OK | os.X_OK))
++        #supervdsm.getProxy().validateAccess(
++        #    constants.VDSM_USER,
++        #    (constants.VDSM_GROUP,), dirPath,
++        #    (os.R_OK | os.W_OK | os.X_OK))
++        #supervdsm.getProxy().validateAccess(
++        #    constants.QEMU_PROCESS_USER,
++        #    (constants.DISKIMAGE_GROUP, constants.METADATA_GROUP), dirPath,
++        #    (os.R_OK | os.X_OK))
+     except OSError as e:
+         if e.errno == errno.EACCES:
+             raise se.StorageServerAccessPermissionError(dirPath)
+```
+
+After this change you must restart VSDM super (VSDM part running with elevated rights as root):
+```bash
+systemctl restart supervdsmd
+```
+
+I also "fixed" (make most relaxed) permissions to both disk device and mounted directory.
+In my case I have:
+```bash
+ls -l /dev/mapper/ST340016_A_0016A2222222-0\:0p1
+  lrwxrwxrwx 1 root root 7 Apr 29 10:09 /dev/mapper/ST340016_A_0016A2222222-0:0p1 -> ../dm-1
+# chown taken from http://lists.ovirt.org/pipermail/users/2017-March/080671.html
+chown vdsm:kvm /dev/dm-1
+ls -l /dev/dm-1
+  brw-rw---- 1 vdsm kvm 253, 1 Apr 29 10:09 /dev/dm-1
+```
+
+The partition was formatted with ext4 filesystem.
+
+WARNING! You need to mount this partition somewhere and change permissions to root directory.
+I used this (dangerous:-):
+```bash
+mount /dev/mapper/ST340016_A_0016A2222222-0\:0p2 /mnt/x
+chmod a+rwx /mnt/x
+umount /mnt/x
+```
+After this I was finally able to craete local storage in oVirt portal:
+* click on _Storage_ -> _Domains_
+* click on _New Domain_
+* select/fill:
+  - Domain Functions: select what you need (Data or ISO etc)
+  - Type: POSIX Compliant FS
+  - Path: `/dev/mapper/ST340016_A_0016A2222222-0:0p2`
+  - VFS Type: `ext4`
+  - Name: anything you want - but it is mandatory.
+
+Ufff - that is...
+
+
+
+
