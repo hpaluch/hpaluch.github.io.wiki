@@ -24,6 +24,9 @@ Here shall be published my tips manuals and tutorials.
 * Lattice FPGA
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
+* RHEL/CentOS
+  * [[Missing NVidia Network driver]]
+
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
   * [[Using autofs to mount ISO images]]
