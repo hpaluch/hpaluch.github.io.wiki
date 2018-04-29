@@ -41,6 +41,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Installing Windows 7 under Proxmox VE]]
   * [[Quick ESXi 6.5 review]]
   * [[XenServer 7.4]]
+  * [[oVirt 4]]
 * Windows related
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
