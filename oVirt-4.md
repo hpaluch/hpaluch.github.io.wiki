@@ -91,150 +91,37 @@ Setup outline:
   * Wait until your storage become _Active_
 
 * Upload CentOS 7.4 install ISO to _Local ISO storage_ - because of bugs bellow use directly
-  SCP to `/rhev/data-center/mnt/_dev_mapper_centos__ovirt--node1-mnt__isos/fcad81a3-e9fa-4730-903c-6b9be46ee31b/images/11111111-1111-1111-1111-111111111111/` on `ovirt-node1`.
+  SCP - upload your CentOS ISO (for example `CentOS-7-x86_64-Minimal-1708.iso`)
+  to `/rhev/data-center/mnt/_dev_mapper_centos__ovirt--node1-mnt__isos/fcad81a3-e9fa-4730-903c-6b9be46ee31b/images/11111111-1111-1111-1111-111111111111/` on `ovirt-node1`.
   (Warning! you path may differ a bit)
-* Create first VM with CentOS 7.4
-* Installed `virt-viewer.exe` if using _oVirt portal_ from Windows - to have working SPICE connection.
+
+* verify that install ISO is visible in portal:
+  * click on _Storage_ -> _Domain_
+  * click on your ISO domain (in my case _node1-isos_
+  * click on _Images_
+  * Voilà! I can see my CentOS iso there.
+
+* Create first VM with CentOS 7.4 - in portal:
+  * click on _Compute_ -> _Virtual Machines_
+  * click on _New_
+  * fill in at least:
+    - Operating system: _RedHat Enteprise Linux 7.x (x64)_
+    - Optimized for: _Server_
+    - Name: _centos7_ (required field)
+    - _Instance Images_ click on _Create_:
+      - Size(GB): enter 10 for example.
+      - Alias: _centos-root_ (required field)
+      - click on _OK_
+    - click on _Show Advanced Options_
+    - click on _Boot options_
+    - check on _Attach CD_
+    - ensure that your install ISO is selected
+  * confirm _OK_
+* once your VM is in state _Down_ you can click on _Run_
+* wait until your VM is in state _Active_
+* then click on _Console_
+* if your browser asks you to select program to run `*.vv` file than you need
+  to download `virt-viewer.exe` for Windows. Beware - in my case worked only 32-bit
+  version `virt-viewer-x86-6.0.msi` (64-bit crashed)
 Done.
-
-# POSIX Compliant FS problems
-
-I had only one oVirt Node (from CentOS 7.4 minimal with added repository - as pointed out on https://www.ovirt.org/documentation/install-guide/chap-Enterprise_Linux_Hosts/). But I was unable
-to add local `POSIX Compliant FS` - random permission errors.
-
-WARNING! The code bellow is hack - tested on `vdsm-python-4.20.23-1.el7.centos.noarch`
-
-I just skipped mount device permission checks, because they seem to not work on links (and my USB storage
-is using `/dev/mapper`) so I used this small patch:
-```python
---- /usr/lib/python2.7/site-packages/vdsm/storage/fileSD.py.orig        2018-04-29 10:05:41.434137826 +0200
-+++ /usr/lib/python2.7/site-packages/vdsm/storage/fileSD.py     2018-04-29 10:07:01.320707727 +0200
-@@ -77,14 +77,14 @@
- def validateDirAccess(dirPath):
-     try:
-         getProcPool().fileUtils.validateAccess(dirPath)
--        supervdsm.getProxy().validateAccess(
--            constants.VDSM_USER,
--            (constants.VDSM_GROUP,), dirPath,
--            (os.R_OK | os.W_OK | os.X_OK))
--        supervdsm.getProxy().validateAccess(
--            constants.QEMU_PROCESS_USER,
--            (constants.DISKIMAGE_GROUP, constants.METADATA_GROUP), dirPath,
--            (os.R_OK | os.X_OK))
-+        #supervdsm.getProxy().validateAccess(
-+        #    constants.VDSM_USER,
-+        #    (constants.VDSM_GROUP,), dirPath,
-+        #    (os.R_OK | os.W_OK | os.X_OK))
-+        #supervdsm.getProxy().validateAccess(
-+        #    constants.QEMU_PROCESS_USER,
-+        #    (constants.DISKIMAGE_GROUP, constants.METADATA_GROUP), dirPath,
-+        #    (os.R_OK | os.X_OK))
-     except OSError as e:
-         if e.errno == errno.EACCES:
-             raise se.StorageServerAccessPermissionError(dirPath)
-```
-
-After this change you must restart VSDM super (VSDM part running with elevated rights as root):
-```bash
-systemctl restart supervdsmd
-```
-
-I also "fixed" (make most relaxed) permissions to both disk device and mounted directory.
-In my case I have:
-```bash
-ls -l /dev/mapper/ST340016_A_0016A2222222-0\:0p1
-  lrwxrwxrwx 1 root root 7 Apr 29 10:09 /dev/mapper/ST340016_A_0016A2222222-0:0p1 -> ../dm-1
-# chown taken from http://lists.ovirt.org/pipermail/users/2017-March/080671.html
-chown vdsm:kvm /dev/dm-1
-ls -l /dev/dm-1
-  brw-rw---- 1 vdsm kvm 253, 1 Apr 29 10:09 /dev/dm-1
-```
-
-The partition was formatted with ext4 filesystem.
-
-WARNING! You need to mount this partition somewhere and change permissions to root directory.
-I used this (dangerous:-):
-```bash
-mount /dev/mapper/ST340016_A_0016A2222222-0\:0p2 /mnt/x
-chmod a+rwx /mnt/x
-umount /mnt/x
-```
-After this I was finally able to craete local storage in oVirt portal:
-* click on _Storage_ -> _Domains_
-* click on _New Domain_
-* select/fill:
-  - Domain Functions: select what you need (Data or ISO etc)
-  - Type: POSIX Compliant FS
-  - Path: `/dev/mapper/ST340016_A_0016A2222222-0:0p2`
-  - VFS Type: `ext4`
-  - Name: anything you want - but it is mandatory.
-
-Ufff - that is...
-
-# Creating VM in oVirt
-
-You need at least two storages:
-- ISO storage
-- Data storage
-
-You need to upload OS install ISO using these commands (from https://www.ovirt.org/documentation/quickstart/quickstart-guide/#uploading-iso-images) on *oVirt Engine*:
-```bash
-engine-iso-uploader  list
-   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
-   ISO Storage Domain Name   | ISO Domain Status
-   rellay-isos               | ok
-
-# download install ISO if you have none:
-cd
-wget http://ftp.linux.cz/pub/linux/centos/7.4.1708/isos/x86_64/CentOS-7-x86_64-Everything-1708.iso
-
-engine-iso-uploader upload -i rellay-isos CentOS-7-x86_64-Minimal-1708.iso
-   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
-   Uploading, please wait...
-   ERROR: mount.nfs: Failed to resolve server /dev/mapper/ST340016_A_0016A2222222-0: Name or service not known
-   mount.nfs: Operation already in progress
-```
-*Uuufffff!!! It seems that they support only NFS for ISO storage*
-
-According to https://bugzilla.redhat.com/show_bug.cgi?id=1065726 SSH should work:
-```bash
-engine-iso-uploader upload --ssh-user=root -i rellay-isos CentOS-7-x86_64-Minimal-1708.iso
-   Please provide the REST API password for the admin@internal oVirt Engine user (CTRL+D to abort):
-   Uploading, please wait...
-   INFO: Start uploading CentOS-7-x86_64-Minimal-1708.iso
-   ERROR: Unable to copy CentOS-7-x86_64-Minimal-1708.iso to ISO storage domain on rellay-isos.
-   ERROR: Error message is "unable to test the available space on 0p2"
-```
-Hahaha...
-
-If you add `-v` option you can clearly see that even SSH mode is completely confused and broken (it blidnly expects
-that device name contains hostname before `:` like NFS):
-```
-DEBUG: /usr/bin/ssh -p 22  root@/dev/mapper/ST340016_A_0016A2222222-0 "/usr/bin/test -e 0p2/79db3e12-f2d5-4a7a-a597-b07aec166ef5/images/11111111-1111-1111-1111-111111111111/CentOS-7-x86_64-Minimal-1708.iso"
-```
-Hmmm...
-
-But Wait! It just uploaded `CentOS-7-x86_64-Minimal-1708.iso` to (nearly) above 
-`/rhev/data-center/mnt/_dev_mapper_ST340016__A__0016A2222222-0\:0p2/79db3e12-f2d5-4a7a-a597-b07aec166ef5/images/11111111-1111-1111-1111-111111111111/` directory using WinSCP to *oVirt Node*.
-
-And then checked it out in oVirt portal:
-* click on _Storage_ -> _Domain_
-* click on your ISO domain (in my case _really-isos_
-* click on _Images_
-* Voilà! I can see my CentOS iso there.
-
-Your ISO Domain should be already in state `Attached` (in my case). If not you 
-can try https://www.ovirt.org/documentation/install-guide/appe-Attaching_the_Local_ISO_Domain_to_a_Data_Center/
-
-Creating VM:
-* it is quite intuitive with one exception:
-  - ISO is selected/attached on "Boot Mode" tab (you may need to click on "Advanced" to see it).
-
-Warning! By default it uses SPICE for console - you need therefore `virt-viewer` for Windows
-(it will be associated with `*.vv` extension - downloaded when you click on `Console`
-
-Warning! 64-bit virt-viewer crashes on my Win 10/64-bit, but 32-bit version `virt-viewer-x86-6.0.msi`
-seems to work.
-
-
 
