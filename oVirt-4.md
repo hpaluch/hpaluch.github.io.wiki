@@ -58,9 +58,41 @@ Setup outline:
 * Adding my new Host `ovirt-node1.example.com` in _oVirt portal_
   * TIP: You can go to _Events_ menu in _oVirt portal_ to to see detailed progress of adding New Host
 * Creating two basic storages (Warning! `Data` must be created first! It's the only option in beginning):
-* Create Local *Data* storage on Host `ovirt-node1`
-* Create Local *ISO* storage on Host `ovirt-node1`
-* Upload CentOS 7.4 install ISO to _Local ISO storage_
+* Create Local *Data* storage on Host `ovirt-node1`:
+  I did following preparation on `ovirt-node1`:
+  ```bash
+  df /mnt/vms # note mount point
+     /dev/mapper/centos_ovirt--node1-mnt_vms
+  chown vdsm:kvm /mnt/vms/
+  umount /mnt/vms
+  vi /etc/fstab # comment out line with `/mnt/vms`
+  ```
+  In _oVirt portal_ specify following on storage creation:
+  - Storage type: `POSIX compliant FS`
+  - Path: `/dev/mapper/centos_ovirt--node1-mnt_vms`
+  - VFS Type: `ext4`
+  - Name: `node1-vms`
+  * Try OK - oh now it works!
+  * Wait until your storage become _Active_
+* Create Local *ISO* storage on Host `ovirt-node1` - similar setup:
+  ```bash
+  df /mnt/isos # note mount point
+     /dev/mapper/centos_ovirt--node1-mnt_isos ...
+  chown vdsm:kvm /mnt/isos/
+  umount /mnt/isos
+  vi /etc/fstab # comment out line with `/mnt/isos`
+  In _oVirt portal_ specify following on storage creation:
+  - Domain Function: `ISO` - do not forget this!!!
+  - Storage type: `POSIX compliant FS`
+  - Path: `/dev/mapper/centos_ovirt--node1-mnt_isos`
+  - VFS Type: `ext4`
+  - Name: `node1-isos`
+  * Try OK - oh now it works!
+  * Wait until your storage become _Active_
+
+* Upload CentOS 7.4 install ISO to _Local ISO storage_ - because of bugs bellow use directly
+  SCP to `/rhev/data-center/mnt/_dev_mapper_centos__ovirt--node1-mnt__isos/fcad81a3-e9fa-4730-903c-6b9be46ee31b/images/11111111-1111-1111-1111-111111111111/` on `ovirt-node1`.
+  (Warning! you path may differ a bit)
 * Create first VM with CentOS 7.4
 * Installed `virt-viewer.exe` if using _oVirt portal_ from Windows - to have working SPICE connection.
 Done.
