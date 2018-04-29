@@ -46,7 +46,7 @@ Setup outline:
   * run `engine-setup` to create oVirt portal
 
 * _oVirt Node_ install
-  * installed CentOS 7.4 for _oVirt Engine_ in VirtualBox
+  * installed CentOS 7.4 for _oVirt Engine_ on bare-metal Hardware
   * added host entries to `/etc/hosts`, double checked hostnames, using `hostnamectl set-hostname` for fix
   * disabled setlinux in `/etc/sysconfig/selinux`
   * preparing for host addition:
