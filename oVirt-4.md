@@ -149,6 +149,14 @@ Which is wrong (I use `Local` storage type). So I fix it following way:
 * click on _OK_
 After a while my data center was _Up_again.
 
+## VM or host Nor responding
+Sometimes all VMs in host are in state _Not responding_.
+* workaround - restart VDSM using:
+  ```bash
+  systemctl restart vdsmd
+  ```
+
+
 # Tips
 
 ## Exporting VM to local disk
