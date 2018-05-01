@@ -164,6 +164,27 @@ In _oVirt_ portal do this:
   ```
 * You can then transfer your VM to client PC using regular SCP/WinSCP program.
 
+## Using CLI
+
+On your host (`ovirt-node1` in my case) I can use commands (see https://www.ovirt.org/develop/developer-guide/vdsm/vdsm-client/):
+```bash
+vdsm-client Host getVMList
+  [
+    "bcc2845e-f372-4260-8874-7b45bd55f8e9"
+  ]
+
+vdsm-client VM getInfo vmID=bcc2845e-f372-4260-8874-7b45bd55f8e9
+# lot of output in JSON format
+
+# getting list of commands
+ vdsm-client VM help
+usage: vdsm-client VM [-h] method [arg=value] ...
+vdsm-client VM: error: argument method [arg=value]: invalid choice: 'help' (choose from 'changeFloppy', 'thaw', 'changeCD', 'desktopSendHcCommand', 'setNumberOfCpus', 'getInfo', 'migrate', 'merge', 'diskSizeExtend', 'seal', 'migrationCreate', 'getStats', 'hibernate', 'hostdevHotplug', 'desktopLogin', 'setIoTune', 'desktopLogoff', 'cont', 'hotplugMemory', 'setCpuTunePeriod', 'diskReplicateFinish', 'migrateChangeParams', 'hostdevHotunplug', 'shutdown', 'hotplugDisk', 'getIoTunePolicy', 'getIoTune', 'getMigrationStatus', 'destroy', 'hotplugNic', 'hotunplugLease', 'pause', 'setDestroyOnReboot', 'hotplugLease', 'hotunplugMemory', 'setTicket', 'diskReplicateStart', 'desktopLock', 'updateDevice', 'setCpuTuneQuota', 'create', 'freeze', 'reset', 'updateVmPolicy', 'migrateCancel', 'getDiskAlignment', 'setBalloonTarget', 'hotunplugDisk', 'snapshot', 'hotunplugNic')
+
+vdsm-client VM getStats vmID=bcc2845e-f372-4260-8874-7b45bd55f8e9
+# lot of outpout - but does not see guest...
+```
+
 
 
 
