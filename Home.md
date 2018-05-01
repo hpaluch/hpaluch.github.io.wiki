@@ -26,7 +26,7 @@ Here shall be published my tips manuals and tutorials.
 
 * RHEL/CentOS
   * [[Missing NVidia Network driver]]
-
+  * [[Detect Virtualization Type in guest OS]]
 * Ubuntu
   * [[Fix printing on LaserJet 1100A]]
   * [[Using autofs to mount ISO images]]
