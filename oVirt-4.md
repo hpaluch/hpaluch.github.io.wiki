@@ -31,6 +31,13 @@ My sample setup is:
   - LVM, /mnt/vms, 90GB for future VMS (on storage setup this partition must be un-mounted and removed from `/etc/fstab`)
   - LVM, /mnt/isos, 40GB for future ISO library (on storage setup this partition must be un-mounted and removed from `/etc/fstab`)
 
+Timekeeping:
+* please ensure that all your hosts have **proper time**
+* you can set Local system clock in CentOS 7 using:
+  ```bash
+  timedatectl set-local-rtc true
+  ```
+
 Setup outline:
 * _oVirt Engine_ install:
   * installed CentOS 7.4 for _oVirt Engine_ in VirtualBox
