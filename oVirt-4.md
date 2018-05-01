@@ -134,6 +134,7 @@ Done.
 After reboot of both `ovirt-mng` and `ovirt-node` I found that my `Default` datacenter
 is down forever. After a while I had found dat datacenter `Default` has:
 - _Storage Type_: `Shared`
+
 Which is wrong (I use `Local` storage type). So I fix it following way:
 * highlight my `Default` data-center in _Compute_ -> _Data Centers_
 * click on _Edit_
