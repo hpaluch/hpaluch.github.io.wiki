@@ -224,6 +224,31 @@ xe template-param-get uuid=$template_uuid param-name=other-config param-key=disk
 ```
 Looks promising...
 
+# Allow lower memory limit for CentOS 7
+
+When I installed CentOS 7.4 from ISO (using CentOS 7 template in XenCenter) I suddenly found that CentOS
+was using 2GB instead for 1GB specified. Also I was unable to change it back to 1GB in XenCenter (it always
+returned back after edit).
+
+Fortunately in CLI I was able to lower limit to 1GB and then use it in XenCenter:
+```bash
+# use "xe vm-list" to get vm-uuid for your VM
+xe vm-param-set uuid=YOUR_VM_UUID memory-static-min=1073741824
+```
+After this command I was able to lower CentOS 7 RAM to 1GB in XenCenter
+
+# Disable ridiculous text-mode resolution in CentOS 7.4
+
+CentOS 7.4 by default switch to ridiculously high console resolution.
+Use `nomodeset bochs_drm.nomodeset=0` on `GRUB_CMDLINE_LINUX` variable in `/etc/sysconfig/grub` 
+. You can also remove dumb `rhgb quiet` to see Linux boot messages. After edit re-create grub.cfg using:
+```bash
+# this skips foreign OS detection for grub menu - typically useless in VM where is only one OS
+chmod a-rx /etc/grub.d/30_os-prober
+# this regenerates grub.cfg:
+grub2-mkconfig -o /boot/grub2/grub.cfg
+```
+
 
 # Resources
 * XenServer 7.4 Free - download page
