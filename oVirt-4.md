@@ -153,7 +153,7 @@ chown vdsm:kvm /vm-exports/ # probably not needed (it seems to be created by roo
 ```
 In _oVirt_ portal do this:
 * highlight your VM for export
-* click on vertical _..._ for additional menu
+* click on vertical `...` for additional menu
 * click on _Export as OVA_
 * fill in _Directory_: `/vm-exports`
 * click on `OK`
