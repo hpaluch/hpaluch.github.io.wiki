@@ -249,6 +249,31 @@ chmod a-rx /etc/grub.d/30_os-prober
 grub2-mkconfig -o /boot/grub2/grub.cfg
 ```
 
+# Bugs
+
+## Ethernet cards swapped after XenServer reinstall
+I can't understand this but it really happened to me. After experimenting with oVirt I did
+clean install of XenSever on same hardware (including same disk) and suddenly my Ethernet 
+cards were swapped - literally `eth0 <=> eth1`. So also `Network 0` and `Network 1` get swapped.
+
+When I import VM (exported from previous installation of XenServer) I must always remember
+to change `Network 0` to `Network 1`. Hmm....
+
+Please note that these Network cards are integrated on-board so I'm pretty sure that I did not
+swapped them :-)
+(Also I have only 1st MAC address registered in my DHCP address so I'm sure that
+cable remained in same socket).
+
+NOTE: It is even visible in kernel messages (weird!!!):
+```
+[   13.662711] forcedeth 0000:00:09.0 side-6477-eth1: renamed from eth1
+[   13.670245] forcedeth 0000:00:08.0 side-6602-eth0: renamed from eth0
+...
+[   39.046593] forcedeth 0000:00:08.0 eth1: renamed from side-6602-eth0
+[   39.088301] forcedeth 0000:00:09.0 eth0: renamed from side-6477-eth1
+```
+Maybe this can help: https://support.citrix.com/article/CTX135809
+
 
 # Resources
 * XenServer 7.4 Free - download page
