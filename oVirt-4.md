@@ -127,3 +127,19 @@ Setup outline:
   version `virt-viewer-x86-6.0.msi` (64-bit crashed)
 Done.
 
+# Bugs
+
+## Data Center "Default" is Down
+
+After reboot of both `ovirt-mng` and `ovirt-node` I found that my `Default` datacenter
+is down forever. After a while I had found dat datacenter `Default` has:
+- _Storage Type_: `Shared`
+Which is wrong (I use `Local` storage type). So I fix it following way:
+* highlight my `Default` data-center in _Compute_ -> _Data Centers_
+* click on _Edit_
+* change _Storage Type_ to `Local` again.
+* click on _OK_
+After a while my data center was _Up_again.
+
+
+
