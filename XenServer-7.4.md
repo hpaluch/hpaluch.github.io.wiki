@@ -272,7 +272,32 @@ NOTE: It is even visible in kernel messages (weird!!!):
 [   39.046593] forcedeth 0000:00:08.0 eth1: renamed from side-6602-eth0
 [   39.088301] forcedeth 0000:00:09.0 eth0: renamed from side-6477-eth1
 ```
-Maybe this can help: https://support.citrix.com/article/CTX135809
+
+Fortunately fix is here: https://support.citrix.com/article/CTX135809
+
+I did this on my XenServer node:
+```bash
+interface-rename --list
+   Name  MAC                PCI           ethN  Phys  SMBios  Driver     Version  Firmware
+   eth0  00:16:17:98:a2:c4  0000:00:09.0  eth1                forcedeth  0.64      
+   eth1  00:16:17:98:64:db  0000:00:08.0  eth0                forcedeth  0.64      
+interface-rename --update eth0=00:16:17:98:64:db eth1=00:16:17:98:a2:c4
+   INFO     [2018-05-01 18:21:03] Performing manual update of rules.  Not actually renaming interfaces
+   INFO     [2018-05-01 18:21:03] All done
+
+# then reboot to take change into effect
+init 6
+```
+After reboot I must reassign Management interface on XenServer console:
+* _Customize System_ -> _Network and Management Interface_
+* _Configure Management Interface_
+* select current `eth0` card and follow instruction on screen.
+
+You may then check `Network X` assignment in XenCenter
+- click on your Server node
+- select `Network` tab
+
+And remember - switch back from `Network 1` to `Network 0` on all VMs (guests). And that's all.
 
 
 # Resources
