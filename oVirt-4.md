@@ -142,5 +142,28 @@ Which is wrong (I use `Local` storage type). So I fix it following way:
 * click on _OK_
 After a while my data center was _Up_again.
 
+# Tips
+
+## Exporting VM to local disk
+
+On your oVirt _Node_ (`ovirt-node1` in my example) create directory for export:
+```bash
+mkdir /vm-exports
+chown vdsm:kvm /vm-exports/ # probably not needed (it seems to be created by root)
+```
+In _oVirt_ portal do this:
+* highlight your VM for export
+* click on vertical _..._ for additional menu
+* click on _Export as OVA_
+* fill in _Directory_: `/vm-exports`
+* click on `OK`
+* click on menu _Events_
+* Wait until this message appears:
+  ```
+  Vm VM_NAME was exported successfully as a Virtual Appliance to path /vm-exports/VM_NAME.ova ...
+  ```
+* You can then transfer your VM to client PC using regular SCP/WinSCP program.
+
+
 
 
