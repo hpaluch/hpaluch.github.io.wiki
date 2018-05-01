@@ -156,6 +156,15 @@ Sometimes all VMs in host are in state _Not responding_.
   systemctl restart vdsmd
   ```
 
+## QEMU guest agent not responding
+
+When you click on details of your VM you see that all field of _Guest Info_ tab
+are `Unknown` even when Guest Agent is running.
+
+Fix: N/A
+
+
+
 
 # Tips
 
