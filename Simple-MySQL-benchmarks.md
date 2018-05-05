@@ -62,3 +62,7 @@ Here are results:
 > ```
 >
 > I have no explanation for this.
+>
+> Even more strange are results for ESXi - total time for nobarrier is larger then with barrier (which should
+> not happen).
+
