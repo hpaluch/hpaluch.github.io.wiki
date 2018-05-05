@@ -18,10 +18,21 @@ Guest Setup:
   ```bash
   yum update -y
   ```
+* disable interfering services:
+  ```bash
+  systemctl stop crond.service
+  systemctl disable crond.service
+  systemctl stop tuned
+  systemctl disable tuned
+  systemctl stop postfix
+  systemctl disable postfix
+  ```
 * reboot:
   ```bash
   init 6
   ```
+  
+
 * installed appropriate guest tools:
   * oVirt (KVM/QEMU) - `yum install qemu-guest-agent`
   * XenServer `cd /mnt/cdrom/Linux;sh ./install.sh`
