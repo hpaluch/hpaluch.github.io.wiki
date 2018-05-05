@@ -42,6 +42,7 @@ mount -o remount,nobarrier /
 And `./test-ATIS` was run again.
 
 Here are results:
+
 |Hypervisor|Time to insert (9768) - barriers|Time to insert (9768) - nobarriers|Total time - barriers| Total time - nobarriers|
 |----------|--------------------------------|----------------------------------|----------------------|-----------------------------|
 |oVirt 4.2 (KVM/QEMU)|87|9|542|459|
