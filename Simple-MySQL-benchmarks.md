@@ -67,3 +67,18 @@ Here are results:
 > Even more strange are results for ESXi - total time for nobarrier is larger then with barrier (which should
 > not happen).
 
+# Notes
+`esxtop` output looks ok:
+```
+ 8:09:24am up 14 min, 451 worlds, 1 VMs, 1 vCPUs; CPU load average: 0.52, 0.52, 0.00
+PCPU USED(%):  95  64 AVG:  79
+PCPU UTIL(%): 100 100 AVG: 100
+
+      ID      GID NAME             NWLD   %USED    %RUN    %SYS   %WAIT %VMWAIT    %RDY   %IDLE  %OVRLP   %CSTP  %MLMTD  %SWPWT
+   19937    19937 CentOS7.4           6   84.99   99.14    0.00  501.62    0.00    4.51    0.00    0.80    0.00    0.00    0.00
+   25378    25378 esxtop.36058        1   63.55   99.04    0.00    0.00       -    0.26    0.00    0.31    0.00    0.00    0.00
+       2        2 system            107    0.54    0.75    0.00 10622.20       -   26.70    0.00    0.10    0.00    0.00    0.00
+...
+```
+
+
