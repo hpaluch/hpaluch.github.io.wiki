@@ -57,6 +57,8 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
+> WARNING! These tests are skewed (disrupting services were not disabled before tests)
+
 |Hypervisor|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|
 |----------|--------------------------------|----------------------------------|----------------------|-----------------------------|
 |oVirt 4.2 (KVM/QEMU)|87|9|542|459|
