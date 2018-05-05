@@ -59,13 +59,16 @@ Here are results:
 >
 > ```bash
 > dmesg | grep -i barrier
-     [    5.999542] blkfront: xvda: barrier: enabled; persistent grants: disabled; indirect descriptors: disabled;
+    ... blkfront: xvda: barrier: enabled; persistent grants: disabled; indirect descriptors: disabled;
 > ```
 >
 > I have no explanation for this.
 >
 > Even more strange are results for ESXi - total time for nobarrier is larger then with barrier (which should
-> not happen).
+> not happen). Also in ESXi guest there were few messages like:
+> ```
+> ... perf: interrupt took too long (2623 > 2500), lowering kernel.per _event_max_sample_rate to 76000
+> ```
 
 # Notes
 `esxtop` output looks ok:
