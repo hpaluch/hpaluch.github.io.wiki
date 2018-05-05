@@ -23,7 +23,9 @@ Guest Setup:
   init 6
   ```
 * installed appropriate guest tools:
-  * TODO
+  * oVirt (KVM/QEMU) - `yum install qemu-guest-agent`
+  * XenServer `cd /mnt/cdrom/Linux;sh ./install.sh`
+  * ESXi `yum install open-vm-tools`
 * installed MariaDB with benchmarks:
   ```bash
   yum install mariadb-bench mariadb-server
@@ -43,6 +45,20 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
-|Hypervisor|Time to insert (9768) - barriers|Time to insert (9768) - nobarriers|Total time - barriers| Total time - nobarriers|
+|Hypervisor|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|
 |----------|--------------------------------|----------------------------------|----------------------|-----------------------------|
 |oVirt 4.2 (KVM/QEMU)|87|9|542|459|
+|XenServer 7.4.0|12|11|482|478|
+|ESXi 6.0u2|35|24|914|954|
+
+> NOTE:
+>
+> Xen results are very similar with and without barrier - which is strange.
+> However hypervisor reports that it is providing barrier:
+>
+> ```bash
+> dmesg | grep -i barrier
+     [    5.999542] blkfront: xvda: barrier: enabled; persistent grants: disabled; indirect descriptors: disabled;
+> ```
+>
+> I have no explanation for this.
