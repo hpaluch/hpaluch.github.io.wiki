@@ -35,6 +35,13 @@ Run following test MySQL (MariaDB) test:
 cd /usr/share/sql-bench
 time ./test-ATIS
 ```
+Guest FS was default `xfs`. Barriers were later turned off using:
+```bash
+mount -o remount,nobarrier /
+```
+And `./test-ATIS` was run again.
 
 Here are results:
-...
+|Hypervisor|Time to insert (9768) - barriers|Time to insert (9768) - nobarriers|Total time - barriers| Total time - nobarriers|
+|----------|--------------------------------|----------------------------------|----------------------|-----------------------------|
+|oVirt 4.2 (KVM/QEMU)|87|9|542|459|
