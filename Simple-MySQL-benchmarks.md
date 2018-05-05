@@ -72,7 +72,7 @@ Here are results:
 >
 > ```bash
 > dmesg | grep -i barrier
-    ... blkfront: xvda: barrier: enabled; persistent grants: disabled; indirect descriptors: disabled;
+>  ... blkfront: xvda: barrier: enabled; persistent grants: disabled; indirect descriptors: disabled;
 > ```
 >
 > I have no explanation for this.
