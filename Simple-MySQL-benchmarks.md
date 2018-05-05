@@ -97,4 +97,7 @@ PCPU UTIL(%): 100 100 AVG: 100
 ...
 ```
 
+# Resources
+
+* https://kb.vmware.com/s/article/2011861
 
