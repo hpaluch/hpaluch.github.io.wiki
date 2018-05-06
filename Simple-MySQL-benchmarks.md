@@ -122,12 +122,12 @@ Test description:
 Notes:
 * please see [XenServer-7.4](XenServer-7.4#importing-same-vm-multiple-times) how I imported one VM backup 4 times...
 
-|Hypervisor|Number of running 1GB VMs|
-|----------|-------------------------|
-|ESXi 6u2|10*|
-|XenServer 7.4.0|Pending|
-|oVirt 4.2|Pending|
-|Proxmox VE 5.1|Pending|
+|Hypervisor|Number of running 1GB VMs|Notes|
+|----------|-------------------------|-----|
+|ESXi 6u2|10*||
+|XenServer 7.4.0|4|You get `Not enough server memory is available to perform this operation`|
+|oVirt 4.2|Pending||
+|Proxmox VE 5.1|Pending||
 
 <sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run farther VMs
 because there was lack of CPU power (all `test-ATIS` scripts are CPU bound). However according to summary
