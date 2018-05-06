@@ -100,14 +100,33 @@ PCPU UTIL(%): 100 100 AVG: 100
 # Memory overcommit tests
 
 This is area where VMware ESXi really shines - because there is no
-specific hard limit on memory for VMs.
+specific hard limit on available memory for VMs.
 
+Test description:
+* cloned (or _Export OVF Template_ and _Deploy OVF Template..._ in case of ESXi) above VMs with MariaDB benchmarks
+* all VMs has allocated 1GB of RAM
+* all VMs run command `while true; do ./test-ATIS;done` to keep memory active.
+
+|Hypervisor|Number of running 1GB VMs|
+|----------|-------------------------|
+|ESXi 6u2|10*|
+|XenServer 7.4.0|Pending|
+|oVirt 4.2|Pending|
+|Proxmox VE 5.1|Pending|
+
+<sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run farther VMs
+because there was lack of CPU power (all `test-ATIS` scripts are CPU bound). However according to summary
+bellow this was approaching usage of all physical RAM.
 
 [[files/esxi-10-vms.png|alt=ESXi running 10GB VMs in 6GB of host RAM]]
+
+This is reason why VMware is laughing on _Dynamic Memory_ feature of other hypervisors: https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html. Because what is _Dynamic Memory_ good for when you just can't run
+VM because there are few missing megabytes of free physical memory - and you have no control how much memory hypervisor allocates there... As you can see this never happens in ESXi.
 
 
 
 # Resources
 
 * https://kb.vmware.com/s/article/2011861
+* https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html
 
