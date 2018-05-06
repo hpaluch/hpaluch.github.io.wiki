@@ -129,9 +129,12 @@ Notes:
 |oVirt 4.2|Pending||
 |Proxmox VE 5.1|Pending||
 
-<sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run farther VMs
+<sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run further VMs
 because there was lack of CPU power (all `test-ATIS` scripts are CPU bound). However according to summary
 bellow this was approaching usage of all physical RAM.
+
+However the total number of running VMs strongly depends on workload - how much portion of guest memory is active. 
+In real production environment the memory commit is usually smaller.
 
 [[files/esxi-10-vms.png|alt=ESXi running 10GB VMs in 6GB of host RAM]]
 
