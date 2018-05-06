@@ -97,6 +97,16 @@ PCPU UTIL(%): 100 100 AVG: 100
 ...
 ```
 
+# Memory overcommit tests
+
+This is area where VMware ESXi really shines - because there is no
+specific hard limit on memory for VMs.
+
+
+[[files/esxi-10-vms.png|alt=ESXi running 10GB VMs in 6GB of host RAM]]
+
+
+
 # Resources
 
 * https://kb.vmware.com/s/article/2011861
