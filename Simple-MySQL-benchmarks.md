@@ -145,7 +145,7 @@ Here is XenServer search tab (probably best Overview in XenCenter GUI - BTW
 it seems that Proxmox VE Web UI is heavily "inspiperd" by XenCenter :-)
 
 
-[[files/esxi-10-vms.png|alt=XenCenter VMs overview]]
+[[files/xenserver-search-tab.png|alt=XenCenter VMs overview]]
 
 
 # Resources
