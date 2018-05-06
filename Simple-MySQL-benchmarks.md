@@ -21,6 +21,9 @@ Guest Setup:
 * disable selinux (its sole purpose is to break things):
   ```bash
   sed -i.bak -e 's/^SELINUX=.*/SELINUX=disabled/' /etc/sysconfig/selinux
+  # WARNING! This was required on my CentOS - some innovation, heh?
+  # see https://www.centos.org/forums/viewtopic.php?t=45982#p195392
+  sed -i.bak -e 's/^SELINUX=.*/SELINUX=disabled/' /etc/selinux/config
   ```
 * disable interfering services:
   ```bash
@@ -34,6 +37,11 @@ Guest Setup:
 * reboot:
   ```bash
   init 6
+  ```
+* verify that selinux is really disabled:
+  ```bash
+  sestatus
+    SELinux status:                 disabled
   ```
   
 
