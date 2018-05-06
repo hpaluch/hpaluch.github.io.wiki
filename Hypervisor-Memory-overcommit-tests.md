@@ -2,6 +2,21 @@
 This is area where VMware ESXi really shines - because there is no
 specific hard limit on available memory for VMs.
 
+Host/guest hardware is same as in [[Simple MySQL benchmarks]]]:
+
+Host Hardware:
+* CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
+* MB: MS-7250
+* 6GB RAM
+* 200GB SATA Maxtor disk
+
+Guest Hardware:
+* 1xCPU
+* 1GB RAM
+* 10GB virtual disk
+* 1x Bridged Network
+
+
 Test description:
 * cloned (or _Export OVF Template_ and _Deploy OVF Template..._ in case
   of ESXi) above VMs with MariaDB benchmarks - see [[Simple MySQL benchmarks]] for
