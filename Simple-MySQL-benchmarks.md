@@ -18,6 +18,10 @@ Guest Setup:
   ```bash
   yum update -y
   ```
+* disable selinux (its sole purpose is to break things):
+  ```bash
+  sed -i.bak -e 's/^SELINUX=.*/SELINUX=disabled/' /etc/sysconfig/selinux
+  ```
 * disable interfering services:
   ```bash
   systemctl stop crond.service
