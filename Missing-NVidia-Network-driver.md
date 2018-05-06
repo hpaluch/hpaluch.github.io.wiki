@@ -35,3 +35,14 @@ How I resolve it:
 
 Done
 
+# Footnotes
+
+I really don't understand why RedHat/CentOS removed 1GBit ethernet card driver `forcedeth` from base Server distributions.
+On other side there are many much better (and funny!) candidates for removal:
+* `floppy` - _floppy driver_
+* `parport` - _parallel port driver_
+* `pcspkr` - _PC Speaker driver_
+* `ivtv-firmware` - _Firmware for the Hauppauge PVR 250/350/150/500/USB2 model series_ who needs this
+  on server distribution?!
+* and many many more...
+
