@@ -51,6 +51,7 @@ Guest Setup:
 * installed MariaDB with benchmarks:
   ```bash
   yum install mariadb-bench mariadb-server
+  systemctl enable mariadb
   systemctl restart mariadb
   ```
 * tested MySQL/MariaDB version: `MySQL 5.5.56 MariaDB`
