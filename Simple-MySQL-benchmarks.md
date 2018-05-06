@@ -20,7 +20,7 @@ Guest Setup:
   ```
 * disable selinux (its sole purpose is to break things):
   ```bash
-  # WARNING! This was required on my CentOS - some innovation, heh?
+  # WARNING! "sed" breaks symbolik links with `-i.bak` option - we must edit link target...
   # see https://www.centos.org/forums/viewtopic.php?t=45982#p195392
   sed -i.bak -e 's/^SELINUX=.*/SELINUX=disabled/' /etc/selinux/config
   ```
