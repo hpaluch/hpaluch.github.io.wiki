@@ -119,6 +119,9 @@ Test description:
 * all VMs has allocated 1GB of RAM
 * all VMs run command `while true; do ./test-ATIS;done` to keep memory active.
 
+Notes:
+* please see [XenServer-7.4](#importing-same-vm-multiple-times) how I imported one VM backup 4 times...
+
 |Hypervisor|Number of running 1GB VMs|
 |----------|-------------------------|
 |ESXi 6u2|10*|
