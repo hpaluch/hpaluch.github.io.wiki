@@ -218,7 +218,7 @@ For testing memory constraints I used following script to import and rename VM a
 
 set -ex
 vm_prefix=CentOS7MariaBench
-for i in 3 4 5
+for i in 1 2 3 4 5
 do
 vm_uuid=$(xe vm-import filename=/opt/backups/CentOS7MariaBench.xva)
 vm_name="$vm_prefix-$i"
