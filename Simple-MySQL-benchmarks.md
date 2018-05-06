@@ -142,7 +142,7 @@ This is reason why VMware is laughing on _Dynamic Memory_ feature of other hyper
 VM because there are few missing megabytes of free physical memory - and you have no control how much memory hypervisor allocates there... As you can see this never happens in ESXi.
 
 Here is XenServer search tab (probably best Overview in XenCenter GUI - BTW
-it seems that Proxmox VE Web UI is heavily "inspiperd" by XenCenter :-)
+it seems that Proxmox VE Web UI is heavily "inspired" by XenCenter :-)
 
 
 [[files/xenserver-search-tab.png|alt=XenCenter VMs overview]]
