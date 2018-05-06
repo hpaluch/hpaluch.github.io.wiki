@@ -120,7 +120,7 @@ bellow this was approaching usage of all physical RAM.
 
 [[files/esxi-10-vms.png|alt=ESXi running 10GB VMs in 6GB of host RAM]]
 
-This is reason why VMware is laughing on _Dynamic Memory_ feature of other hypervisors: https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html. Because what is _Dynamic Memory_ good for when just can't run
+This is reason why VMware is laughing on _Dynamic Memory_ feature of other hypervisors: https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html. Because what is _Dynamic Memory_ good for when you just can't run
 VM because there are few missing megabytes of free physical memory - and you have no control how much memory hypervisor allocates there... As you can see this never happens in ESXi.
 
 
