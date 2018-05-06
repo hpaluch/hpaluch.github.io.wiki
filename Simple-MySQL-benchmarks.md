@@ -141,6 +141,11 @@ In real production environment the memory commit is usually smaller.
 This is reason why VMware is laughing on _Dynamic Memory_ feature of other hypervisors: https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html. Because what is _Dynamic Memory_ good for when you just can't run
 VM because there are few missing megabytes of free physical memory - and you have no control how much memory hypervisor allocates there... As you can see this never happens in ESXi.
 
+Here is XenServer search tab (probably best Overview in XenCenter GUI - BTW
+it seems that Proxmox VE Web UI is heavily "inspiperd" by XenCenter :-)
+
+
+[[files/esxi-10-vms.png|alt=XenCenter VMs overview]]
 
 
 # Resources
