@@ -211,6 +211,26 @@ Importing VM on XenServer host:
  xe vdi-param-set uuid=ABOVE_VDI_UUID name-label=CentOS6-32bit-2
  ```
 
+## Importing same VM multiple times
+For testing memory constraints I used following script to import and rename VM and its VDI:
+```bash
+#!/bin/bash
+
+set -ex
+vm_prefix=CentOS7MariaBench
+for i in 3 4 5
+do
+vm_uuid=$(xe vm-import filename=/opt/backups/CentOS7MariaBench.xva)
+vm_name="$vm_prefix-$i"
+xe vm-param-set uuid=$vm_uuid name-label="$vm_name"
+vdi_uuid=$(xe vm-disk-list uuid=$vm_uuid | grep -A 1 VDI: | \
+            awk -F: '/uuid/{print $2}' | tr -d ' ')
+xe vdi-param-set uuid=$vdi_uuid name-label="$vm_name"
+done
+```
+
+
+
 # Getting template disk constraints
 
 I plan to relax some template limits (for example minimum 8GB for CentOS).
