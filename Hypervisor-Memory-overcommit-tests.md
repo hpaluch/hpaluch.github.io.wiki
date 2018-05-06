@@ -1,1 +1,45 @@
-xxxxx
+
+This is area where VMware ESXi really shines - because there is no
+specific hard limit on available memory for VMs.
+
+Test description:
+* cloned (or _Export OVF Template_ and _Deploy OVF Template..._ in case
+  of ESXi) above VMs with MariaDB benchmarks - see [[Simple MySQL benchmarks]] for
+  details.
+* all VMs has allocated 1GB of RAM
+* all VMs run command `while true; do ./test-ATIS;done` to keep memory active.
+
+Notes:
+* please see [XenServer-7.4](XenServer-7.4#importing-same-vm-multiple-times) how I imported one VM backup 5 times...
+
+|Hypervisor|Number of running 1GB VMs|Notes|
+|----------|-------------------------|-----|
+|ESXi 6u2|10*||
+|XenServer 7.4.0|4|You get `Not enough server memory is available to perform this operation`|
+|oVirt 4.2|Pending||
+|Proxmox VE 5.1|Pending||
+
+<sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run further VMs
+because there was lack of CPU power (all `test-ATIS` scripts are CPU bound). However according to summary
+bellow this was approaching usage of all physical RAM.
+
+However the total number of running VMs strongly depends on workload - how much portion of guest memory is active. 
+In real production environment the memory commit is usually smaller.
+
+[[files/esxi-10-vms.png|alt=ESXi running 10GB VMs in 6GB of host RAM]]
+
+This is reason why VMware is laughing on _Dynamic Memory_ feature of other hypervisors: https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html. Because what is _Dynamic Memory_ good for when you just can't run
+VM because there are few missing megabytes of free physical memory - and you have no control how much memory hypervisor allocates there... As you can see this never happens in ESXi.
+
+Here is XenServer search tab (probably best Overview in XenCenter GUI - BTW
+it seems that Proxmox VE Web UI is heavily "inspired" by XenCenter :-)
+
+
+[[files/xenserver-search-tab.png|alt=XenCenter VMs overview]]
+
+
+# Resources
+
+* https://kb.vmware.com/s/article/2011861
+* https://blogs.vmware.com/virtualreality/2011/02/hypervisor-memory-management-done-right.html
+
