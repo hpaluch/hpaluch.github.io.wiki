@@ -69,11 +69,10 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
-> WARNING! These tests are skewed (disrupting services were not disabled before tests)
-
 |Hypervisor|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|Notes|
 |----------|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
-|oVirt 4.2 (KVM/QEMU)|87|9|542|459|Pending|
+|Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|84|7|528|446|(no)barrier has large impact on inserts|
+|oVirt 4.2 (KVM/QEMU)|87|9|542|459|Pending||
 |XenServer 7.4.0|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
 |ESXi 6.0u2|23|25|902|972|very variable results|
 
