@@ -213,3 +213,16 @@ echo "All done"
 exit 0
 ```
 
+Script `shutdown_all_running.sh` to shutdown all running VMs using QEMU Guest Agent's Shutdown command:
+```bash
+#!/bin/bash
+set -e
+for i in `qm list | grep ' running ' | awk '{print $1}'`
+do
+set -x
+qm agent $i shutdown
+set +x
+done
+echo "All running VMs were shut down"
+exit 0
+```
