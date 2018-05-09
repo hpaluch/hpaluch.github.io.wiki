@@ -32,7 +32,7 @@ Notes:
 |ESXi 6u2|10*||
 |XenServer 7.4.0|4|You get `Not enough server memory is available to perform this operation`|
 |oVirt 4.2|Pending||
-|Proxmox VE 5.1|Pending||
+|Proxmox VE 5.1|10+|clear winner - only 40% memory used, KSM saved 2.5GB(!)|
 
 <sup>*</sup>) ESXi has no hard limit on VMs memory vs. free physical memory. I did not run further VMs
 because there was lack of CPU power (all `test-ATIS` scripts are CPU bound). However according to summary
@@ -52,6 +52,21 @@ it seems that Proxmox VE Web UI is heavily "inspired" by XenCenter :-)
 
 [[files/xenserver-search-tab.png|alt=XenCenter VMs overview]]
 
+
+# And winner is....
+
+It was a bit suprise, but even KVM/QEMU can overcommit memory very well.
+Combined with [KSM](https://www.linux-kvm.org/page/KSM) it outperformed even ESXi (and single VM CPU run
+2times faster than on ESXi)...
+
+[[files/proxmox-search-tab.png|alt=Proxmox VE 5.1-3 VMs list]]
+
+[[files/proxmox-summary.png|alt=Proxmox VE 5.1-3 Summary]]
+
+The only (lightly) wit remark is about Web UI similarity to
+XenCenter client, but
+it is probably OK (I did not understand why this tab was called "Search",
+until I found it on XenCenter which additionaly offers to Save/Load search queries).
 
 # Resources
 
