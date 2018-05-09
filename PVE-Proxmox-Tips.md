@@ -149,3 +149,67 @@ It is two step operation:
   pvesm set local --maxfiles 99
   ```
 
+# Set of misc. scripts
+
+> WARNING! **Always** customize and/or double-check these scripts before running them !!!
+
+Script  `batch_create.sh` to create multiple VMs from single backup ("full clone" from backup):
+```bash
+#!/bin/bash
+set -e
+for i in `seq 2 15`
+do
+vmid=$((100 + $i))
+set -x
+qm create $vmid \
+    --archive /var/lib/vz/dump/vzdump-qemu-101-2018_05_09-17_07_13.vma.lzo \
+    --unique 1
+# --name can't be specify with --archive option...
+qm set $vmid --name "CentOS7.4MariaBench-$i"
+set +x
+done
+echo "ALL Done"
+exit 0
+```
+
+Script `batch_remove.sh` to  quickly remove VMs from 102 to 112(!):
+```bash
+#!/bin/bash
+set -e
+for i in `seq 2 12`
+do
+vmid=$((100 + $i))
+set -x
+qm destroy $vmid
+set +x
+done
+echo "ALL DONE"
+exit 0
+```
+
+Script `batch_start_and_wait.sh` to start and wait (till QEMU agent responds) sequence of VMs:
+```bash
+ 
+#!/bin/bash
+t1=`mktemp`
+set -e
+for i in `seq 106 110`
+do
+        echo -n "Starting $i: "
+        qm start $i
+        while true
+        do
+                if qm agent $i ping 2> $t1
+                then
+                        echo
+                        break
+                fi
+                fgrep -q timeout $t1
+                echo -n "."
+                sleep 1
+        done
+done
+echo "All done"
+exit 0
+```
+
