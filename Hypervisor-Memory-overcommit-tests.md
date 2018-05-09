@@ -53,7 +53,7 @@ it seems that Proxmox VE Web UI is heavily "inspired" by XenCenter :-)
 [[files/xenserver-search-tab.png|alt=XenCenter VMs overview]]
 
 
-# And winner is....
+# And winner is.... Proxmo VE! (KVM/QEMU)
 
 It was a bit suprise, but even KVM/QEMU can overcommit memory very well.
 Combined with [KSM](https://www.linux-kvm.org/page/KSM) it outperformed even ESXi (and single VM CPU run
