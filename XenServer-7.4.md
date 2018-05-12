@@ -2,6 +2,23 @@ XenServer 7.4 is complete virtualization package from Citrix Systems.
 Citrix [acquired XenSource in 2007](https://www.cnet.com/news/citrix-to-buy-virtualization-company-xensource-for-500-million/).
  It uses well known Xen hypervisor (which is often used in public cloud - including Amazon AWS or few years ago in Rackspace etc.) - see About page on https://www.xenproject.org/about-us.html for more details.
 
+Notable highlights:
+* very comfortable Windows installation (IDE drivers on install, automatic drivers replacement by Guest tools
+  after install)
+* comfortable Linux installation (all drivers and PV mode in all mainstream Linux distribution)
+* XenCenter client supports all Windows versions since Windows 7 SP1 - unlike that Hyper-V manager
+  is much more constrained. 
+  According to https://docs.microsoft.com/en-us/virtualization/hyper-v-on-windows/about/:
+
+  > Hyper-V is available on 64-bit versions of Windows Professional, Enterprise, and Education in Windows 8 and later.
+  > It is not available on Windows Home edition.
+
+* probably only commercial product that can manage more than one server in its Free edition (however one
+  pool is [limited to 3 hosts](https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html)
+  since XenServer 7.3.0) - for example both VMware [vCenter](https://www.vmware.com/products/vcenter-server.html)
+  or Microsoft [SCVMM](https://docs.microsoft.com/en-us/system-center/vmm/overview?view=sc-vmm-1801) are
+  available in paid edition only.
+
 ## Requirements
 
 * You need at least 1 dedicated PC server for XenServer that would run VMs.
