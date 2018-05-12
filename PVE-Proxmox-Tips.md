@@ -11,7 +11,8 @@ Notable highlights:
 * HTML5/js web client - works from both Linux and Windows. The only exception is
   SPICE console (requires native binary `virt-viewer`). However you can always use VNC as fallback
 * KVM/QEMU supports memory overcommit well - see [[Hypervisor Memory overcommit tests]]. The only
-  comparable hypervisor is [ESXi](https://www.vmware.com/products/esxi-and-esx.html) from VMware.
+  comparable hypervisor (in this respect)
+  is [ESXi](https://www.vmware.com/products/esxi-and-esx.html) from VMware.
 * also supports LXC containers (no HW virtualization needed - least possible overhead)
 * also supports Software QEMU mode (slow, but useful when you have no HW virtualization - for example
   when running as nested VM on older CPU).
