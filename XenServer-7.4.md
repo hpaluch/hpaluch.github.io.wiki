@@ -7,11 +7,7 @@ Notable highlights:
   after install)
 * comfortable Linux installation (all drivers and PV mode in all mainstream Linux distribution)
 * XenCenter client supports all Windows versions since Windows 7 SP1 - unlike that Hyper-V manager
-  is much more constrained. 
-  According to https://docs.microsoft.com/en-us/virtualization/hyper-v-on-windows/about/:
-
-  > Hyper-V is available on 64-bit versions of Windows Professional, Enterprise, and Education in Windows 8 and later.
-  > It is not available on Windows Home edition.
+  is much more constrained (Windows 8+ required, windows Home edition has NOT Hyper-V Manager)
 
 * probably only commercial product that can manage more than one server in its Free edition (however one
   pool is [limited to 3 hosts](https://xenserver.org/blog/entry/xenserver-7-3-changes-to-the-free-edition.html)
