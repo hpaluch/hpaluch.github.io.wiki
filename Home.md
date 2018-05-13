@@ -46,6 +46,8 @@ Here shall be published my tips manuals and tutorials.
   * [[oVirt 4]]
   * [[Simple MySQL benchmarks]]
   * [[Hypervisor Memory overcommit tests]]
+  * [[Hyper-V Server 2016 setup]]
+
 * Windows related
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
