@@ -13,7 +13,7 @@ gitlab-ce-10.7.3-ce.0.el7.x86_64
 Generally I followed guide from https://about.gitlab.com/installation/#centos-7
 However I replaced all `ee` (Enterprise Edition) tokens with `ce` (Community Edition)
 to clearly see what is there. Otherwise GitLab recommends to install EE edition (without license
-is has same features as CE, however it offers easy upgrade from CE to EE).
+it has same features as CE, however it offers easy upgrade from CE to EE).
 
 NOTE: My OS hostname is `centos7.example.com`
 
