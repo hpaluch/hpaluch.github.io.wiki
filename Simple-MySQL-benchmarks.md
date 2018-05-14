@@ -130,6 +130,19 @@ Overhead  Shared Object             Symbol
 ...
 ```
 
+HZ config is following:
+```
+grep HZ /boot/config-`uname -r` | grep -v '#'
+CONFIG_NO_HZ_COMMON=y
+CONFIG_NO_HZ_FULL=y
+CONFIG_NO_HZ=y
+CONFIG_HZ_1000=y
+CONFIG_HZ=1000
+CONFIG_MACHZ_WDT=m
+```
+
+
+
 # Memory overcommit tests
 
 Please see dedicated page [[Hypervisor Memory overcommit tests]]].
