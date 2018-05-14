@@ -108,6 +108,28 @@ PCPU UTIL(%): 100 100 AVG: 100
 ...
 ```
 
+# Diagnostics under ESXi
+
+Under ESXi 5.5 there is empty output from `perf top` command. Fortunately there is solution
+at https://stackoverflow.com/a/35802635 - use `-e cpu-clock` for example:
+```bash
+perf top -e cpu-clock
+```
+Produces:
+```
+Samples: 41K of event 'cpu-clock', Event count (approx.): 10185093750
+Overhead  Shared Object             Symbol
+  11.82%  [kernel]                  [k] finish_task_switch
+   2.50%  [vdso]                    [.] __vdso_clock_gettime
+   2.22%  mysqld                    [.] MYSQLparse
+   1.43%  libc-2.17.so              [.] __strcmp_sse2
+   1.09%  libc-2.17.so              [.] __memcpy_sse2
+   0.93%  [kernel]                  [k] _raw_spin_unlock_irqrestore
+   0.87%  [kernel]                  [k] system_call_after_swapgs
+   0.84%  libc-2.17.so              [.] __memset_x86_64
+...
+```
+
 # Memory overcommit tests
 
 Please see dedicated page [[Hypervisor Memory overcommit tests]]].
