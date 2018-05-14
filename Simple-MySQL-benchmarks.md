@@ -141,7 +141,47 @@ CONFIG_HZ=1000
 CONFIG_MACHZ_WDT=m
 ```
 
+Using these commands:
+```bash
+perf record -e cpu-clock -ag
+# Ctrl-C after few seconds
+perf report
+# looking for highest self-time
+```
 
+Here I get:
+```
+-   12.54%    12.54%  test-ATIS        [kernel.kallsyms]         [k] finish_task_switch                                  â
+   - 7.99% 0                                                                                                             â
+        0x4080200000001                                                                                                  â
+        0x880cd0                                                                                                         â
+        0xac07f0                                                                                                         â
+        mysql_st_internal_execute                                                                                        â
+        mysql_real_query                                                                                                 â
+        0x26ca6                                                                                                          â
+        0x257ac                                                                                                          â
+        0x32b7c                                                                                                          â
+        0x31d0a                                                                                                          â
+        0x4db71                                                                                                          â
+        0xe7fd                                                                                                           â
+        system_call_fastpath                                                                                             â
+        sys_read                                                                                                         â
+        vfs_read                                                                                                         â
+        do_sync_read                                                                                                     â
+        sock_aio_read                                                                                                    â
+        sock_aio_read.part.10                                                                                            â
+        unix_stream_recvmsg                                                                                              â
+        unix_stream_read_generic                                                                                         â
+        schedule_timeout                                                                                                 â
+        schedule                                                                                                         â
+        __schedule                                                                                                       â
+        finish_task_switch                                                                                               â
+   - 0.69% 0x1                                                                                                           â
+        0x4080200000001                                                                                                  â
+        0x880cd0                                                                                                         â
+        0xac07f0                                     
+```
+Ummm....
 
 # Memory overcommit tests
 
