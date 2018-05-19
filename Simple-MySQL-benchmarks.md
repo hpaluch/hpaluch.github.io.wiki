@@ -69,12 +69,19 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
-|Hypervisor|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|Notes|
-|----------|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
-|Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|84|7|528|446|(no)barrier has large impact on inserts|
-|oVirt 4.2 (KVM/QEMU)|87|9|542|459|Pending||
-|XenServer 7.4.0|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
-|ESXi 6.0u2|23|25|902|972|very variable results, CPU workload is 2 times (!) slower|
+|Hypervisor|Gust Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|Notes|
+|----------|-|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
+|Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|N/A|84|7|528|446|(no)barrier has large impact on inserts|
+|oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
+|XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
+|ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
+|ESXi 5.5.0 build-7967571|4.16.9-1.el7.elrepo.x86_64<sup>2</sup>|8|8|447|N/A|kernel 4.x makes big difference!!!|
+-----
+<sup>1</sup>) output of `vmware -v`
+
+<sup>2</sup>) from elrepo - see https://www.tecmint.com/install-upgrade-kernel-version-in-centos-7/ for
+installation instructions
+
 
 > NOTE:
 >
@@ -87,26 +94,10 @@ Here are results:
 > ```
 >
 > I have no explanation for this.
->
-> Even more strange are results for ESXi - total time for nobarrier is larger then with barrier (which should
-> not happen). Also in ESXi guest there were few messages like:
-> ```
-> ... perf: interrupt took too long (2623 > 2500), lowering kernel.per _event_max_sample_rate to 76000
-> ```
 
-# Notes
-`esxtop` output looks ok:
-```
- 8:09:24am up 14 min, 451 worlds, 1 VMs, 1 vCPUs; CPU load average: 0.52, 0.52, 0.00
-PCPU USED(%):  95  64 AVG:  79
-PCPU UTIL(%): 100 100 AVG: 100
-
-      ID      GID NAME             NWLD   %USED    %RUN    %SYS   %WAIT %VMWAIT    %RDY   %IDLE  %OVRLP   %CSTP  %MLMTD  %SWPWT
-   19937    19937 CentOS7.4           6   84.99   99.14    0.00  501.62    0.00    4.51    0.00    0.80    0.00    0.00    0.00
-   25378    25378 esxtop.36058        1   63.55   99.04    0.00    0.00       -    0.26    0.00    0.31    0.00    0.00    0.00
-       2        2 system            107    0.54    0.75    0.00 10622.20       -   26.70    0.00    0.10    0.00    0.00    0.00
-...
-```
+And for ESXi
+* barrier/nobarrier makes no difference (same as under Xen)
+* stock kernel 3.x is 2x slower than kernel 4.x from elrepo.
 
 # Diagnostics under ESXi
 
