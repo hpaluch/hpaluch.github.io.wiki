@@ -75,16 +75,15 @@ Here are results:
 |oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
 |XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
 |ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
-|ESXi 5.5.0 build-7967571|4.16.9-1.el7.elrepo.x86_64<sup>2</sup>|8|8|447|N/A|kernel 4.x makes big difference!!!|
+|ESXi 5.5.0 build-7967571|4.16.9-1.el7.elrepo.x86_64<sup>2</sup>|8|8|447|444|kernel 4.x makes big difference!!!|
 -----
 <sup>1</sup>) output of `vmware -v`
 
 <sup>2</sup>) from elrepo - see https://www.tecmint.com/install-upgrade-kernel-version-in-centos-7/ for
 installation instructions
 
+Xen Notes:
 
-> NOTE:
->
 > Xen results are very similar with and without barrier - which is strange.
 > However hypervisor reports that it is providing barrier:
 >
@@ -95,9 +94,13 @@ installation instructions
 >
 > I have no explanation for this.
 
-And for ESXi
+Notes for ESXi
 * barrier/nobarrier makes no difference (same as under Xen)
 * stock kernel 3.x is 2x slower than kernel 4.x from elrepo.
+* under stock kernel 3.x there was very high Sys cpu% (typically around 20%), but low
+  IO-wait (which means that disk access was OK, but something very slow in kernel).
+* results were very inconsistent under kernel 3.x (and Xen-like deterministic under
+  elrepo's kernel 4.x)
 
 # Diagnostics under ESXi
 
