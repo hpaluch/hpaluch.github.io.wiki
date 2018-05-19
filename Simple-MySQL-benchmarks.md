@@ -101,6 +101,14 @@ Notes for ESXi
   IO-wait (which means that disk access was OK, but something very slow in kernel).
 * results were very inconsistent under kernel 3.x (and Xen-like deterministic under
   elrepo's kernel 4.x)
+* maybe here is explanation
+  ```bash
+  # dmesg on kernel 3.x
+  Booting paravirtualized kernel on bare hardware
+  # dmesg on kernel 4.x
+  Booting paravirtualized kernel on VMware hypervisor 
+  ```
+  (both Xen and KVM/QEMU have lot of virtualization hooks for better speed)
 
 # Diagnostics under ESXi
 
