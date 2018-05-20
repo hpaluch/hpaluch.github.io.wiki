@@ -89,7 +89,7 @@ XFS (dm-0): nobarrier option is deprecated, ignoring.
 ```
 So at least for this version there is explanation.
 
-<sup>4</sup> I used following for tests under Windows 2008 R2 Server Standard SP1:
+<sup>4</sup>) I used following for tests under Windows 2008 R2 Server Standard SP1:
 * `mariadb-5.5.60-winx64.msi` (128MB pool - same as in Linux)
 * `strawberry-perl-5.26.2.1-64bit.msi`
 * copied `/usr/share/sql-bench` from Linux to Windows and then run:
