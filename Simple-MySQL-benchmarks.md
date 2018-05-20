@@ -72,6 +72,7 @@ Here are results:
 |Hypervisor|Gust Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|Notes|
 |----------|-|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
 |Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|N/A|84|7|528|446|(no)barrier has large impact on inserts|
+|Proxmox VE 5.2-1|3.10.0-862.2.3.el7.x86_64|87|pending|541|pending|(no)barrier has large impact on inserts|
 |oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
 |XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
 |ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
@@ -89,7 +90,7 @@ XFS (dm-0): nobarrier option is deprecated, ignoring.
 ```
 So at least for this version there is explanation.
 
-<sup>4</sup>) I used following for tests under Windows 2008 R2 Server Standard SP1:
+<sup>4</sup>) I used following for tests under Windows 2008 R2 Server Standard SP1 (version from `ver`: 6.1.7601):
 * `mariadb-5.5.60-winx64.msi` (128MB pool - same as in Linux)
 * `strawberry-perl-5.26.2.1-64bit.msi`
 * copied `/usr/share/sql-bench` from Linux to Windows and then run:
