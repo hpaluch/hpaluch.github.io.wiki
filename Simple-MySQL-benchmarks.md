@@ -69,11 +69,11 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
-|Hypervisor|Gust Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier|Total time - barrier| Total time - nobarrier|Notes|
+|Hypervisor|Gust Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier/cache=unsafe<sup>5</sup>|Total time - barrier| Total time - nobarrier/cache=unsafe<sup>5</sup>|Notes|
 |----------|-|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
 |Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|N/A|84|7|528|446|(no)barrier has large impact on inserts|
 |Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|3.10.0-862.2.3.el7.x86_64|87|9|541|466|(no)barrier has large impact on inserts|
-|Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|Win2008R2 SP1<sup>4</sup>|368(!)|N/A|1140|N/A|I don't know why these results are so bad|
+|Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|Win2008R2 SP1<sup>4</sup>|368(!)|14|1140|782|Using `cache=unsafe` fixed insert performance|
 |oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
 |XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
 |ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
@@ -99,6 +99,11 @@ So at least for this version there is explanation.
   cd \sql-bench
   perl test-ATIS
   ```
+
+<sup>5</sup>) Depends on Guest OS:
+* Linux -> Use `nobarrier` option inside guest for XFS filesystem
+* Win2008R2 -> Use `cache=unsafe` option in Proxmox VE host for guest's disk
+
 
 Xen Notes:
 
