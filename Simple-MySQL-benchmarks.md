@@ -73,6 +73,7 @@ Here are results:
 |----------|-|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
 |Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|N/A|84|7|528|446|(no)barrier has large impact on inserts|
 |Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|3.10.0-862.2.3.el7.x86_64|87|9|541|466|(no)barrier has large impact on inserts|
+|Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|Win2008R2 SP1<sup>4</sup>|368(!)|N/A|1140|N/A|I don't know why these results are so bad|
 |oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
 |XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
 |ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
