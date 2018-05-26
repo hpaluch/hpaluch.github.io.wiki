@@ -200,6 +200,23 @@ I use these commands:
   xe vm-export vm=CentOS6-32bit compress=true filename=CentOS6-32bit.xva
   ```
 
+  > WARNING! The `/` (and thus `/opt/`) disk has only about 15GB free space.
+  > See tip bellow....
+
+* backing up to remote CIFS share (`\\192.168.0.50\TEMP` in my example):
+  ```bash
+  mkdir /mnt/x
+  mount -t cifs //192.168.0.50/TEMP /mnt/x -o username=xen_share
+  Password for xen_share@//192.168.0.50/TEMP:  …
+
+  # and now export VM there:
+  xe vm-export vm=Win2008R2-MariaBench compress=true \
+               filename=/mnt/x/00backups/Win2008R2-Trial-MariaBench.xva
+
+  # umount share once you don't need it
+  umount /mnt/x
+  ```
+
 Importing VM on XenServer host:
 * import VM
   ```bash
