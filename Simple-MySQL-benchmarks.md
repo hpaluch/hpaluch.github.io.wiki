@@ -69,8 +69,8 @@ And `./test-ATIS` was run again.
 
 Here are results:
 
-|Hypervisor|Gust Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier/cache=unsafe<sup>5</sup>|Total time - barrier| Total time - nobarrier/cache=unsafe<sup>5</sup>|Notes|
-|----------|-|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
+|Hypervisor|Guest Kernel|Time to insert (9768) - barrier|Time to insert (9768) - nobarrier/cache=unsafe<sup>5</sup>|Total time - barrier| Total time - nobarrier/cache=unsafe<sup>5</sup>|Notes|
+|----------|------------|--------------------------------|----------------------------------|----------------------|-----------------------------|-----|
 |Proxmox VE 5.1-3 (`pve-qemu-kvm: 2.9.1-5`)|N/A|84|7|528|446|(no)barrier has large impact on inserts|
 |Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|3.10.0-862.2.3.el7.x86_64|87|9|541|466|(no)barrier has large impact on inserts|
 |Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|Win2008R2 SP1<sup>4</sup>|368(!)|14|1140|782|Using `cache=unsafe` fixed insert performance|
