@@ -76,6 +76,7 @@ Here are results:
 |Proxmox VE 5.2-1 (`pve-qemu-kvm: 2.11.1-5`)|Win2008R2 SP1<sup>4</sup>|368(!)|14|1140|782|Using `cache=unsafe` fixed insert performance|
 |oVirt 4.2 (KVM/QEMU)|N/A|87|9|542|459|Pending||
 |XenServer 7.4.0|N/A|12|11|482|478|consistent results (total time varies only around 10 seconds in multiple runs)|
+|XenServer 7.4.0|Win2008R2 SP1<sup>4</sup>|17|N/A|767|N/A||
 |ESXi 5.5.0 build-7967571<sup>1</sup>|3.10.0-862.2.3.el7.x86_64|27|N/A|1045|N/A|very poor, 2x slower, barrier makes no diff.|
 |ESXi 5.5.0 build-7967571|4.16.9-1.el7.elrepo.x86_64<sup>2,3</sup>|8|8|447|444|kernel 4.x makes big difference!!!|
 |ESXi 5.5.0 build-7967571|Win2008R2 SP1<sup>4</sup>|13|N/A|750|N/A| please see footnote|
