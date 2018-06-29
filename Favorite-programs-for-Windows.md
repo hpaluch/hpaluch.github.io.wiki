@@ -65,3 +65,13 @@ Homepage: https://www.4kdownload.com/
 * Download 4K YouTube for To MP3 for Audio (from above link)
 * Download 4K Video Downloader (from above link)
 
+## Getting back Fixedsys font in Command Window
+
+Just follow: https://superuser.com/a/532805
+* download font from specified location
+* double-click to show font viewer
+* click on `Install`
+* after this the font appeared in Console font list as `FixedsysTTF` (no registry edit was needed).
+
+
+
