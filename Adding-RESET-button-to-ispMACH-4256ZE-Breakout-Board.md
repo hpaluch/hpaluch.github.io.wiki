@@ -29,7 +29,7 @@ Finished Break Board with RESET button is on pictures bellow:
 
 NOTE for wire colors:
 * blue -> connected to GND (Ground)
-* red -> connected to VCC0_EXT_0 (+1.8V supply - on default board)
+* red -> connected to VCC0_EXT_0 (+3.3V supply - on default board)
 * orange -> connected to IN 72 pin (used for our RESET input)
 
 [[files/latt_reset_bot.jpg|alt=Break Board with RESET - Bottom]]
@@ -97,7 +97,9 @@ Defining Input & Output PINS:
 * to connect Input PIN to our RESET circuit:
   *  expand `res_test` -> `Input Pins` -> `nrst` - and double-click on `nrst`
      - type `72` in `Pin` cell 
-     - I/O type should be already `LVCMOS18` (our bank Vcc is connected to 1.8V on board- so it is only valid option)
+     - I/O type **change to:** `LVCMOS33` - very important - unlike outputs (which voltage
+       is hardwire to voltage on VCC pin of corresponding bank) - input voltage is 
+       defined programmatically in in constraint editor!
      - on "Pull" select `OFF` (we have our own Pull-UP resistor in RESET Circuit)
 * to connect output LED D1:
   * expand and double-click
