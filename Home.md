@@ -21,6 +21,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Adding RESET button to ispMACH 4256ZE Breakout Board]]
   * [Connecting LCD to ispMACH 4256ZE Breakout Board](https://github.com/hpaluch/ispMach-LCD)
   * [[Solder 0.1in pins with ease|Solder tenth inch pins with ease]]
+  * [Using ispMACH 4256ZE Breakout Board as UART](https://github.com/hpaluch/ispMach-uart)
 * Lattice FPGA
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
