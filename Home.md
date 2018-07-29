@@ -2,7 +2,7 @@ Welcome to the Henryk's Wiki Knowledge Base (KB)!
 
 Here shall be published my tips manuals and tutorials.
 
-## My KB Wiki Pages
+## My KB Wiki Pages and projects
 
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
@@ -25,6 +25,18 @@ Here shall be published my tips manuals and tutorials.
   * [Learn Verilog HDL on ispMACH 4256ZE Breakout Board](https://github.com/hpaluch/ispMach-learn-verilog) - just started.
 * Lattice FPGA
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
+
+* PIC MCUs
+  * [PIC16F88 Demo in ASM](https://bitbucket.org/hpaluch/pic16f88-demo.x) and
+    [PIC16F88 Demo in C](https://bitbucket.org/hpaluch/pic16f88-c-demo.x) - LED driven from USB serial port.
+    Both ASM and C code provided for comparison
+  * [PIC USB Serial](https://bitbucket.org/hpaluch/pic-usb-serial) - software UART implementation 
+    (transmit only) using PIC10F206
+  * [PIC16F630 Temperature meter](https://bitbucket.org/hpaluch/temp_meter_16f630) with DS18B20 temperature sensor
+  * [Motor w PIC10F206](https://bitbucket.org/hpaluch/motor_pic10f206) control motor with software
+    PWM on PIC10F206
+  * [Sound 10F206](https://bitbucket.org/hpaluch/sound10f206.x) simple sound and blinking LEDs - introductory
+    project with PIC10F206 - heavily inspired by [Gooligum PIC tutorials - intro to baseline PIC & MPASM](http://www.gooligum.com.au/tutorials.html)
 
 * RHEL/CentOS
   * [[Missing NVidia Network driver]]
