@@ -176,3 +176,23 @@ sudo apt-get upgrade
 
 > NOTE: you may be billed additional "inter AZ data transfer rate" (!) - about $0.01 for 300MB of upgrade data
 
+# Fix Invalid locale problem
+
+While using Ubuntu 16.04.5 LTS (AMI ID: `ami-fb171f84`) I encountered very strange locale errors on them:
+```
+perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+        LANGUAGE = (unset),
+        LC_ALL = (unset),
+        LC_TIME = "cs_CZ.UTF-8",
+        LC_MONETARY = "cs_CZ.UTF-8",
+```
+
+I was really puzzled - how ever my Czech locale settings can appear on remote Ubuntu instance?
+The solution is easy https://stackoverflow.com/a/12024385 - reconfigure your
+workstation (= ssh client) to NOT send locale variables to remote server (!).
+
+Real surprise :-)
+
+
+```
