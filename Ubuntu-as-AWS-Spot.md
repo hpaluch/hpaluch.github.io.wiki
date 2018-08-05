@@ -92,7 +92,7 @@ Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 
 * `your_keypair` with your Key-pair name
 * `sg-12345678` with your security group
-* you can leave `ami-fb171f84` unchanged for Ubuntu 16.10, 64-bit
+* you can leave `ami-fb171f84` unchanged for Ubuntu 16.04 LTS 20180727, 64-bit
 * you can change Placement/AvailabilityZone to reflect best price
 
 File `request_spot_ubuntu.json`:
