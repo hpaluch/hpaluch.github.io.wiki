@@ -137,9 +137,16 @@ Now you should see picture like this bellow:
 
 [[files/grafana-telegraf.png|alt=Grafana showing Telegraf data Dashboard]]
 
+# Resources
+
+* [Installing InfluxDB OSS]
+* [Installing Telegraf]
+* [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]
+
 
 [Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
 [Installing Telegraf]: https://docs.influxdata.com/telegraf/v1.7/introduction/installation/
 [InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/
 [Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/installation/#influxdb-oss-networking-ports
 [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]: https://lkhill.com/telegraf-influx-grafana-network-stats/
+
