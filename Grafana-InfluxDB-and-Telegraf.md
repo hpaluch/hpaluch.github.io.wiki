@@ -3,7 +3,7 @@
 Here is quick setup - I was just curious what it is all about.
 
 I started reading very nice guide [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]
-but soon tailored in to my needs (no need for SNMP/network statistics - just to see how these things work).
+but soon tailored it to my needs (no need for SNMP/network statistics - just to see how these things work).
 
 Quick overview of components:
 * InfluxDB is time-series database
