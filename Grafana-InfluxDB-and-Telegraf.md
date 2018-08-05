@@ -8,7 +8,7 @@ but soon tailored in to my needs (no need for SNMP/network statistics - just to 
 Quick overview of components:
 * InfluxDB is time-series database
 * Telegraf stores system data (CPU usage, disk usage...) into InfluxDB
-* Grafana  web UI to visualise data from InfluxDB
+* Grafana  web UI to visualize data from InfluxDB
 
 Tested operating system:
 * `Ubuntu 16.04.5 LTS xenial`, `20180727`, `amd64` running on AWS, AMI-ID: `ami-fb171f84` using
@@ -135,6 +135,7 @@ Now we need to login to Grafana and import dashboard for Telegraf  using:
 
 Now you should see picture like this bellow:
 
+[[files/grafana-telegraf.png|alt=Grafana showing Telegraf data Dashboard]]
 
 
 [Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
