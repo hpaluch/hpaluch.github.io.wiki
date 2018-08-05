@@ -15,7 +15,7 @@ sudo apt-get update -y
 sudo apt-get upgrade -y
 ```
 
-To install InfluxDB 1.6 we will use instructions
+To install [InfluxDB OSS] v1.6 we will use instructions
 from [Installing InfluxDB OSS]:
 ```bash
 curl -sL https://repos.influxdata.com/influxdb.key | sudo apt-key add -
@@ -27,6 +27,27 @@ sudo apt-get update -y && sudo apt-get install -y influxdb
 sudo systemctl start influxdb
 ```
 
+Try this command to verify that [InfluxDB OSS] is really running:
+```bash
+curl -v http://localhost:8086/ping
+   *   Trying 127.0.0.1...
+   * Connected to localhost (127.0.0.1) port 8086 (#0)
+   > GET /ping HTTP/1.1
+   > Host: localhost:8086
+   > User-Agent: curl/7.47.0
+   > Accept: */*
+   > 
+   < HTTP/1.1 204 No Content
+   < Content-Type: application/json
+   < Request-Id: d928f310-9883-11e8-8001-000000000000
+   < X-Influxdb-Build: OSS
+   < X-Influxdb-Version: 1.6.0
+   < X-Request-Id: d928f310-9883-11e8-8001-000000000000
+   < Date: Sun, 05 Aug 2018 07:47:48 GMT
+   < 
+   * Connection #0 to host localhost left intact
+```
 
 
+[InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/
 [Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/installation/#influxdb-oss-networking-ports
