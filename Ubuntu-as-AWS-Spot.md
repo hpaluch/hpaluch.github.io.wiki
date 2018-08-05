@@ -1,9 +1,11 @@
 # Ubuntu on AWS as m1.small Spot instance for $0.0044/hr
 
+> This page was created in October 2016 and updated on August 2018
+
 Here is quick guide how to request Ubuntu Linux as m1.small spot instance on AWS
 for just $0.0044/hr.
 
-Current (October 2016) m1.small On-Demand price for Linux is (from https://aws.amazon.com/ec2/previous-generation/):
+Current (August 2018) m1.small On-Demand price for Linux is (from https://aws.amazon.com/ec2/previous-generation/):
 
 
 |Type    |vCPU| ECU|Memory (GiB)|Instance Storage (GB)|Price|
