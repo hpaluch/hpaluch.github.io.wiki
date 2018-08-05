@@ -194,5 +194,11 @@ workstation (= ssh client) to NOT send locale variables to remote server (!).
 
 Real surprise :-)
 
+# Billing overview
 
-```
+Currently best billing view is:
+* go to [Billing Dashboard](https://console.aws.amazon.com/billing/home#/)
+* click on `Bills`
+* expand items you are interested in
+
+
