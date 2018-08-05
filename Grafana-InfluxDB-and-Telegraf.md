@@ -88,6 +88,22 @@ There should be `telegraf` database listed.
 
 We will use setup instructions from [Installing Grafana Debian/Ubuntu]:
 
+```bash
+echo 'deb https://packagecloud.io/grafana/stable/debian/ stretch main' | \
+     sudo tee /etc/apt/sources.list.d/grafana.list
+```
+
+> NOTE: Please do not overlook that Debian Stretch packages are used even for Ubuntu Xenial
+> (there are no specific Ubuntu packages)
+
+And then:
+```bash
+curl https://packagecloud.io/gpg.key | sudo apt-key add -
+echo 'deb https://packagecloud.io/grafana/stable/debian/ stretch main' | \
+     sudo tee /etc/apt/sources.list.d/grafana.list
+sudo apt-get update -y && sudo apt-get install -y grafana
+```
+
 
 
 [Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
