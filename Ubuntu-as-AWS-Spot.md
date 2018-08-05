@@ -176,7 +176,7 @@ sudo apt-get upgrade
 
 > NOTE: you may be billed additional "inter AZ data transfer rate" (!) - about $0.01 for 300MB of upgrade data
 
-# Fix Invalid locale problem
+## Fix Invalid locale problem
 
 While using Ubuntu 16.04.5 LTS (AMI ID: `ami-fb171f84`) I encountered very strange locale errors on them:
 ```
@@ -194,7 +194,7 @@ workstation (= ssh client) to NOT send locale variables to remote server (!).
 
 Real surprise :-)
 
-# Billing overview
+## Billing overview
 
 Currently best billing view is:
 * go to [Billing Dashboard](https://console.aws.amazon.com/billing/home#/)
