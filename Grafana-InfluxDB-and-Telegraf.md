@@ -8,7 +8,7 @@ but soon tailored in to my needs (no need for SNMP/network statistics - just to 
 Quick overview of components:
 * InfluxDB is time-series database
 * Telegraf stores system data (CPU usage, disk usage...) into InfluxDB
-* Grafana  web UI to visualize data from InfluxDB
+* Grafana  is web UI to visualize data from InfluxDB
 
 Tested operating system:
 * `Ubuntu 16.04.5 LTS xenial`, `20180727`, `amd64` running on AWS, AMI-ID: `ami-fb171f84` using
@@ -26,6 +26,13 @@ sudo apt-get upgrade -y
 ```
 
 ## InfluxDB
+
+Tested version:
+```
+||/ Name           Version      Architecture Description
++++-==============-============-============-=================================
+ii  influxdb       1.6.0-1      amd64        Distributed time-series database.
+```
 
 To install [InfluxDB OSS] v1.6 we will use instructions
 from [Installing InfluxDB OSS]:
@@ -62,7 +69,14 @@ curl -v http://localhost:8086/ping
 
 ## Telegraf
 
-The install is much simpler because it uses same repoistory:
+Tested version:
+```
+||/ Name           Version      Architecture Description
++++-==============-============-============-=================================
+ii  telegraf       1.7.2-1      amd64        Plugin-driven server agent for re
+```
+
+The install is much simpler because it uses same repository:
 ```bash
 sudo apt-get install -y telegraf
 sudo systemctl start telegraf
@@ -85,6 +99,13 @@ influx
 There should be `telegraf` database listed.
 
 # Grafana
+
+Tested version:
+```
+||/ Name           Version      Architecture Description
++++-==============-============-============-=================================
+ii  grafana        5.2.2        amd64        Grafana
+```
 
 We will use setup instructions from [Installing Grafana Debian/Ubuntu]:
 
