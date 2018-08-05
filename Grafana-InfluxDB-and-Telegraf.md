@@ -125,9 +125,9 @@ sudo apt-get update -y && sudo apt-get install -y grafana
 
 Enable and start Grafana:
 ```bash
-systemctl daemon-reload
-systemctl enable grafana-server
-systemctl start grafana-server
+sudo systemctl daemon-reload
+sudo systemctl enable grafana-server
+sudo systemctl start grafana-server
 ```
 
 Now we need to login to Grafana and import dashboard for Telegraf  using:
