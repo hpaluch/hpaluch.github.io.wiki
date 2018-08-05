@@ -99,9 +99,14 @@ echo 'deb https://packagecloud.io/grafana/stable/debian/ stretch main' | \
 And then:
 ```bash
 curl https://packagecloud.io/gpg.key | sudo apt-key add -
-echo 'deb https://packagecloud.io/grafana/stable/debian/ stretch main' | \
-     sudo tee /etc/apt/sources.list.d/grafana.list
 sudo apt-get update -y && sudo apt-get install -y grafana
+```
+
+Enable and start Grafana:
+```bash
+systemctl daemon-reload
+systemctl enable grafana-server
+systemctl start grafana-server
 ```
 
 
