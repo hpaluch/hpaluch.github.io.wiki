@@ -14,7 +14,9 @@ Tested operating system:
 * `Ubuntu 16.04.5 LTS xenial`, `20180727`, `amd64` running on AWS, AMI-ID: `ami-fb171f84` using
    my [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]  guide
 
-## Setup
+# Setup
+
+## OS setup
 
 * update OS:
 
@@ -22,6 +24,8 @@ Tested operating system:
 sudo apt-get update -y
 sudo apt-get upgrade -y
 ```
+
+## InfluxDB
 
 To install [InfluxDB OSS] v1.6 we will use instructions
 from [Installing InfluxDB OSS]:
@@ -56,7 +60,38 @@ curl -v http://localhost:8086/ping
    * Connection #0 to host localhost left intact
 ```
 
+## Telegraf
 
+The install is much simpler because it uses same repoistory:
+```bash
+sudo apt-get install -y telegraf
+sudo systemctl start telegraf
+```
+
+To verify that telegraf is putting data to InfluxDB use:
+```bash
+influx
+   Connected to http://localhost:8086 version 1.6.0
+   InfluxDB shell version: 1.6.0
+> show databases
+   name: databases
+   name
+   ----
+   _internal
+   telegraf
+> quit
+```
+
+There should be `telegraf` database listed.
+
+# Grafana
+
+We will use setup instructions from [Installing Grafana Debian/Ubuntu]:
+
+
+
+[Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
+[Installing Telegraf]: https://docs.influxdata.com/telegraf/v1.7/introduction/installation/
 [InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/
 [Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/installation/#influxdb-oss-networking-ports
 [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]: https://lkhill.com/telegraf-influx-grafana-network-stats/
