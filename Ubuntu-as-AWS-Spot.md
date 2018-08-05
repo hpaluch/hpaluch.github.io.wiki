@@ -17,7 +17,7 @@ Typical spot price for `us-east-1c` (August 2018) is:
 [[files/aws-spot-m1small.png|alt=AWS Spot prices for m1.small classic]]
 
 > NOTE: Good news: The Spot price declined from 0.0071 (October 2016)
-> to 0.0044. 
+> to 0.0044 (August 2018). 
 
 ## Requirements
 
