@@ -1,7 +1,7 @@
-# Ubuntu on AWS as m1.small Spot instance for $0.0075/hr
+# Ubuntu on AWS as m1.small Spot instance for $0.0044/hr
 
 Here is quick guide how to request Ubuntu Linux as m1.small spot instance on AWS
-for just $0.0075/hr.
+for just $0.0044/hr.
 
 Current (October 2016) m1.small On-Demand price for Linux is (from https://aws.amazon.com/ec2/previous-generation/):
 
@@ -10,9 +10,12 @@ Current (October 2016) m1.small On-Demand price for Linux is (from https://aws.a
 |--------|---:|---:|-----------:|--------------------:|--------------:|
 |m1.small|   1|   1|         1.7|              1 x 160|$0.044 per Hour|
 
-Typical spot price for `us-east-1c` (October 2016) is:
+Typical spot price for `us-east-1c` (August 2018) is:
 
 [[files/aws-spot-m1small.png|alt=AWS Spot prices for m1.small classic]]
+
+> NOTE: Good news: The Spot price declined from 0.0071 (October 2016)
+> to 0.0044. 
 
 ## Requirements
 
@@ -89,13 +92,13 @@ Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 
 * `your_keypair` with your Key-pair name
 * `sg-12345678` with your security group
-* you can leave `ami-dddc8fca` unchanged for Ubuntu 16.10, 64-bit
+* you can leave `ami-fb171f84` unchanged for Ubuntu 16.10, 64-bit
 * you can change Placement/AvailabilityZone to reflect best price
 
 File `request_spot_ubuntu.json`:
 ```json
 {
-  "ImageId": "ami-dddc8fca",
+  "ImageId": "ami-fb171f84",
   "KeyName": "your_keypair",
   "SecurityGroupIds": [ "sg-12345678" ],
   "InstanceType": "m1.small",
