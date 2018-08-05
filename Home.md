@@ -50,6 +50,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Using free OCR in Ubuntu]]
   * [[Caching DNS requests]]
   * [[NTP tips]]
+  * [[Grafana InfluxDB and Telegraf]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
