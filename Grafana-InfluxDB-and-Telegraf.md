@@ -2,6 +2,14 @@
 
 Here is quick setup - I was just curious what it is all about.
 
+I started reading very nice guide [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]
+but soon tailored in to my needs (no need for SNMP/network statistics - just to see how these things work).
+
+Quick overview of components:
+* InfluxDB is time-series database
+* Telegraf stores system data (CPU usage, disk usage...) into InfluxDB
+* Grafana  web UI to visualise data from InfluxDB
+
 Tested operating system:
 * `Ubuntu 16.04.5 LTS xenial`, `20180727`, `amd64` running on AWS, AMI-ID: `ami-fb171f84` using
    my [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]  guide
@@ -51,3 +59,4 @@ curl -v http://localhost:8086/ping
 
 [InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/
 [Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/installation/#influxdb-oss-networking-ports
+[Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]: https://lkhill.com/telegraf-influx-grafana-network-stats/
