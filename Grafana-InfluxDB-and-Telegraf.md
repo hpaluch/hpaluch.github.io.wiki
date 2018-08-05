@@ -109,6 +109,32 @@ systemctl enable grafana-server
 systemctl start grafana-server
 ```
 
+Now we need to login to Grafana and import dashboard for Telegraf  using:
+* open your Grafana page at `http://YOUR_SERVER_IP:3000`
+  
+  > NOTE: If you are using AWS, ensure that your _AWS Security Group_ allows
+  > access to tcp port 3000 (grafana Web UI)
+
+* login using default login/password: `admin/admin`
+* you will be asked to change this password
+* Define data source to our InfluxDB:
+  - click on _Configuration_ -> _Data Sources_
+  - click on _Add data source_ and fill in at least:
+    - Name: `telegraf`
+    - Type: `InfluxDB`
+    - URL:  `http://localhost:8086` (Warning! The url must be written in white color - greyed is just placeholder!)
+    - keep Access: `Server (Default)`
+    - Database: `telegraf`
+  - click on _Save & Test_
+  - you should see notice _Data Source is Working_
+* Now import Dashboard for Telegraf:
+  - click on _+_ -> Dashboard _Import_
+  - enter `914` to _Grafana.com Dashboard_ field
+  - be sure to select `telegraf` database in _InfluxDB Telegraf_ field
+  - click on _Import_
+
+Now you should see picture like this bellow:
+
 
 
 [Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
