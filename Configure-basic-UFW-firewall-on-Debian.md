@@ -57,7 +57,7 @@ And here you can list iptables rules corresponding to ufw "Applications":
 
 To see iptables logging use:
 ```bash
-dmesg | grep UFW
+dmesg -T | grep UFW
 ```
 
 # Resources
