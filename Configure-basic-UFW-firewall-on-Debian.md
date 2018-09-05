@@ -48,4 +48,7 @@ If you don't like any rule you can delete it:
 ufw delete RULE_NUMBER_FROM_BRACES
 ```
 
+# Resources
+
+* https://www.digitalocean.com/community/tutorials/ufw-essentials-common-firewall-rules-and-commands
 
