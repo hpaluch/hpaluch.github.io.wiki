@@ -33,14 +33,14 @@ systemctl restart ufw
 
 To see applied rules you can use this command:
 ```bash
- ufw status numbered
-Status: active
+ufw status numbered
+   Status: active
 
-     To                         Action      From
-     --                         ------      ----
-[ 1] SSH                        ALLOW IN    X.X.X.X
-[ 2] WWW Full                   ALLOW IN    Anywhere
-[ 3] WWW Full (v6)              ALLOW IN    Anywhere (v6)
+        To                         Action      From
+        --                         ------      ----
+   [ 1] SSH                        ALLOW IN    X.X.X.X
+   [ 2] WWW Full                   ALLOW IN    Anywhere
+   [ 3] WWW Full (v6)              ALLOW IN    Anywhere (v6)
 ```
 
 If you don't like any rule you can delete it:
