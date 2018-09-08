@@ -1,4 +1,4 @@
-Quick setup of nginx/ssl under Debian
+Quick setup of nginx/ssl under Debian 9.5
 
 Install following packages:
 ```bash
