@@ -12,6 +12,7 @@ Here shall be published my tips manuals and tutorials.
 
 * Debian
   * [[Configure basic UFW firewall on Debian]]
+  * [[Configure nginx on Debian]]
 
 * General
   * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
