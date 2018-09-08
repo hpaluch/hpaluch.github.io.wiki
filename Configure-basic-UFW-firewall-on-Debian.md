@@ -29,6 +29,8 @@ ufw allow "WWW Full"
 And (re)start UFW to apply these changes:
 ```bash
 systemctl restart ufw
+# needed to reconfigure logging to /var/log/ufw.log
+systemctl restart rsyslog
 ```
 
 To see applied rules you can use this command:
@@ -59,6 +61,9 @@ To see iptables logging use:
 ```bash
 dmesg -T | grep UFW
 ```
+
+You should also see all logged packets in `/var/log/ufw.log` file
+(result of rule `/etc/rsyslog.d/20-ufw.conf` created by UFW)
 
 # Resources
 
