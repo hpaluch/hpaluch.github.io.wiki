@@ -12,6 +12,8 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
 
   [[files/nsa310-screw2.jpg|alt=NSA310 unscrew 2nd level]]
   
+* now eject _carefully_ and _partially_ (!) the metal holder with disk.
+  Be careful to NOT cut FAN wires - they allow to eject roughly 1/3 of the holder.
 * finally unscrew the last one (but not least!) which hold HDD itself:
 
   [[files/nsa310-screw3.jpg|alt=NSA310 unscrew 3rd level]]
