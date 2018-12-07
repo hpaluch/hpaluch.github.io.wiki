@@ -23,5 +23,49 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
 * confirm volume creation on Wizard pages
 * after a while that new volume should be ready for use
 
+# Copying data from old drive to new drive
+
+* Attach your old drive to NSA310 via USB to SATA adapter.
+
+  > WARNING! If your old drive has greater size then 1TB then the USB adapter may change
+  > sector size from 512 to 4096 which screws everything! 
+  > This was not problem in my case (there is no reason to do this translation on 512GB drive)
+
+* Unfortunately NSA310 does not recognize filesystem (with exeption of SYS volume) on this old drive connected
+  externaly  because it is mapped under software RAID.
+
+* at first you need to enable root telnet access using trick
+  from https://nweightman.wordpress.com/2014/04/25/nsa310-using-ssh/
+  generally you need to replace your url after `/adv,` wich `/cgi-bin/remote_help-cgi?type=backdoor`
+* then login via telnet on IP of your NSA310 - use `root` login and your administrator's password.
+* now we need to activate software RAID partition on this external USB drive using (partially
+  (from https://kb.zyxel.com/KB/searchArticle!gwsViewDetail.action?articleOid=013308&lang=EN):
+  ```bash
+  mdadm -A -f /dev/md1 /dev/sdb2
+      mdadm: /dev/md1 has been started with 1 drive.
+  ```
+* and mount partition from this drive (rather read-only):
+  ```bash
+  mkdir /mnt/x
+  mount -r /dev/md1 /mnt/x
+  df -h /mnt/x
+   Filesystem                Size      Used Available Use% Mounted on
+   /dev/md1                458.0G    384.3G     73.7G  84% /mnt/x
+  ```
+* now we can copy all data - in this example from orig. `public` volume to target `public` volume:
+  ```bash
+  cd /mnt/x/public
+  tar cf - ./ | tar xvpf - -C /i-data/xxxxxxxx/public/
+  ```
+* NOTE: replace `xxxxxxxx` with your volume id (probably sytem dependent)
+* after copying everything you want you can release this USB drive using:
+  ```bash
+  cd /
+  umount /mnt/x
+  mdadm --stop /dev/md1
+  ```
+* and finally eject this USB drive from Admin web page
 
 
+
+--hp
