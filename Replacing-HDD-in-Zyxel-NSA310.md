@@ -31,7 +31,11 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
 
   > WARNING! If your old drive has greater size then 1TB then the USB adapter may change
   > sector size from 512 to 4096 which screws everything! 
-  > This was not problem in my case (there is no reason to do this translation on 512GB drive)
+  > This was not problem in my case (there is no reason to do this translation on 512GB drive).
+  >
+  > Please see https://knowledgebase.macrium.com/display/KNOW72/Incompatible+Disk+Selected for
+  > details.
+  
 
 * Unfortunately NSA310 does not recognize filesystem (with exeption of SYS volume) on this old drive connected
   externaly  because it is mapped under software RAID.
