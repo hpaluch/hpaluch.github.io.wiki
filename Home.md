@@ -19,6 +19,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
+  * [[Replacing HDD in Zyxel NSA310]]
 
 * Lattice CPLD
   * [[Getting started with ispMACH 4256ZE Breakout Board]]
