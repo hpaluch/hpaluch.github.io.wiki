@@ -45,7 +45,7 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
   generally you need to replace your url after `/adv,` wich `/cgi-bin/remote_help-cgi?type=backdoor`
 * then login via telnet on IP of your NSA310 - use `root` login and your administrator's password.
 * now we need to activate software RAID partition on this external USB drive using (partially
-  (from https://kb.zyxel.com/KB/searchArticle!gwsViewDetail.action?articleOid=013308&lang=EN):
+  from https://kb.zyxel.com/KB/searchArticle!gwsViewDetail.action?articleOid=013308&lang=EN):
   ```bash
   mdadm -A -f /dev/md1 /dev/sdb2
       mdadm: /dev/md1 has been started with 1 drive.
@@ -77,8 +77,6 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
 Here are few interesting commands which you can try while being connected to your NSA310 via telnet:
 ```bash
 free
-
- free
               total         used         free       shared      buffers
   Mem:       247956       241540         6416            0        43648
  Swap:       524280            0       524280
