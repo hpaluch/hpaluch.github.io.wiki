@@ -9,14 +9,14 @@ To switch to Fixedsys font do this:
   - click on Install
 * now open gVim with your favorite text to print
 * set this option to change printing font:
-  ```
+  ```vim
   :set pfn=FixedsysTTF:h10 
   ```
 
 And then print something from gVim (for example to _Microsoft PDF_ of _BullZip PDF_ and see the difference :-)
 
 To make your changes persistent, just create file `%USERPROFILE%\_gvimrc` with content:
-```
+```vim
 " use FixedsysTTF font for printing instead of Courier_New
 :set pfn=FixedsysTTF:h10 
 ```
