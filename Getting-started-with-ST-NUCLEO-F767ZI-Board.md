@@ -3,8 +3,9 @@
 The [NUCLEO-F767ZI] is development board
 with [STM32F767ZI]
 belonging [ARM Cortex-M7] family.
-The board has integrated USB [ST-LINK] programmer/debugger with
-additional virtual COM port.  
+The board has integrated USB [ST-LINK-v2] programmer/debugger
+(so you don't nedd to buy any) with
+additional virtual COM port and even Mass Storage.  
 
 I ordered my piece on [Amazon.de] to omit awful toll/tax paperwork if ordered
 overseas.
@@ -209,6 +210,13 @@ Outcome: you should now see that LED D1 is blinking 10-times slower.
 
 Yes, that's it! Our first program!
 
+# Disconnecting board
+
+Because [ST-LINK-v2] provides Mass storage (driver letter) capability
+you should always use Windows's `Safely remove Hardware ...`
+in notification area prior disconnecting [NUCLEO-F767ZI] board.  
+
+
 
 # TODOs
 
@@ -218,7 +226,7 @@ Yes, that's it! Our first program!
 --hp
 
  
-
+[ST-LINK-v2]: https://www.st.com/en/development-tools/st-link-v2.html
 [NUCLEO-F767ZI]: https://www.st.com/en/microcontrollers/stm32f767zi.html
 [Amazon.de]: https://www.amazon.de/dp/B072MMZZBK/ref=pe_3044161_185740101_TE_item
 [STM32 Nucleo boards - Unified scalable offering]:https://www.st.com/resource/en/flyer/flstm32nucleo.pdf
