@@ -102,9 +102,122 @@ If you press button *B1* USER you can toggle one of LEDs:
 
 Now it is right time to prepare development environment.
 
-# TODO
-....                                                                        
+## Development environment
+ 
+There are many options (some of them has code size limitations etc.).
+You can generally follow [Getting started with STM32 Nucleo board software development tools]
+document with few exceptions.
 
+I decided to try [System Workbench for STM32] (also known as `SW4STM32`):
+
+* Go to page: [System Workbench for STM32]
+* Be sure to Accept cookies - otherwise on your every move there will
+  be nagging alert window persuading you to accept cookies...
+* Register yourself
+* Login to site
+* Go to [Downloading the System Workbench for STM32 installer]
+* click on appropriate link, in my case [install_sw4stm32_win_64bits-v2.7.exe]
+  to download installer
+* NOTE: current binary has around 460MB in size.
+
+Installation:
+* run downloaded installer - `install_sw4stm32_win_64bits-v2.7.exe` in
+  my example
+* accept everything with one exception:
+  - uncheck `ST-Link/V2 driver` (we already installed it)
+  
+The installation should finish without error.
+
+Unfortunately we are not done yet. We need to get sample project
+for our board - in next section...
+
+## Download sample projects
+
+Please note that official guide in [Getting started with STM32 Nucleo board software development tools]
+is currently outdated - we need to download
+different files to get projects **exactly** for our [NUCLEO-F767ZI].
+
+Actually we need to:
+* go to [STM32CubeF7] page
+* scroll to bottom of page and click on `Get Software` link
+* you should get `en.stm32cubef7.zip` - warning it is around 1.2GB large!
+* once download extract the contents (which contain also sample project
+  for our board) somewhere. NOTE: extracted zip contents take
+  around 3GB of disk space.
+  
+
+## Importing sample project
+
+Now we can basically follow [Getting started with STM32 Nucleo board software development tools]
+section `4.1.4  SW4STM32 toolchain`  
+
+Briefly:
+* run `System Workbench for STM32` from Windows menu (should be in *Recently Added*)
+* confirm workspace creation (default path should be OK)
+* confirm `Allow access` on Windows Firewall question
+* wait until `Installing ARM toolchain (Windows)...` finishes.
+* close `Welcome` window
+* right-click anywhere in `Project Explorer` window
+* click on `Import...`
+* select `General` -> `Existing Projects into Workspace...`
+* click on `Next`
+* in `Select root directory` browse to:
+  ```
+  YOUR_STM32CUBE7_DIRECTORY\STM32Cube_FW_F7_V1.14.0\Projects\STM32F767ZI-Nucleo\Examples\GPIO\GPIO_IOToggle\SW4STM32\STM32F767ZI-Nucleo
+  ```
+* there should be automatically detected and checked project in
+  `Projects` listbox
+* click on `Finish`
+ 
+
+## Build and run sample project
+
+> TODO: Fix eclipse errors
+
+Now we will try to build project according to manual:
+* in `Project Explorer` right-click our project and select `Build project`
+* click on `Console` window
+* after a while there should be OK message `Build Finished`
+
+To run this project on target board you need to (manual is wrong!):
+* right-click our project in `Project Explorer`
+* select `Target` -> `Program chip...`
+* there should be correctly preselected just one binary and one qualifier
+* check the checkbox `Reset after program`
+ 
+After succesful programming you should see that now:
+* only LED LD1 is green blinking
+* there is no LED flipping on button B1 USER press (there is no code in this example)
+ 
+## Change our first project
+
+To verify that we really re-programmed our board we can try to
+* modify `Example\User\main.c` code in `Project Explorer` that way: 
+  ```c
+    while (1)
+  {
+    HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
+    /* Insert delay 100 ms */
+    /* NOTE: change delay from 100 to 1000 below: */
+    HAL_Delay(1000);
+  }
+  ```
+* press `Ctrl`-`S` to save our changes
+* rebuild and reprogram your board as described in previous section
+
+Outcome: you should now see that LED D1 is blinking 10-times slower.
+
+Yes, that's it! Our first program!
+
+
+# TODOs
+
+* fix eclipse errors
+* tutorial on Debug session
+
+--hp
+
+ 
 
 [NUCLEO-F767ZI]: https://www.st.com/en/microcontrollers/stm32f767zi.html
 [Amazon.de]: https://www.amazon.de/dp/B072MMZZBK/ref=pe_3044161_185740101_TE_item
@@ -114,3 +227,7 @@ Now it is right time to prepare development environment.
 [ARM Cortex-M7]: https://community.arm.com/cfs-file/__key/telligent-evolution-components-attachments/01-2142-00-00-00-00-52-96/White-Paper-_2D00_-Cortex_2D00_M-for-Beginners-_2D00_-2016-_2800_final-v3_2900_.pdf
 [Getting started with STM32 Nucleo board software development tools]: https://www.st.com/content/ccc/resource/technical/document/user_manual/1b/03/1b/b4/88/20/4e/cd/DM00105928.pdf/files/DM00105928.pdf/jcr:content/translations/en.DM00105928.pdf
 [STM32 Nucleo-144 boards]: https://www.st.com/content/ccc/resource/technical/document/user_manual/group0/26/49/90/2e/33/0d/4a/da/DM00244518/files/DM00244518.pdf/jcr:content/translations/en.DM00244518.pdf
+[System Workbench for STM32]: http://www.openstm32.org/System%2BWorkbench%2Bfor%2BSTM32
+[Downloading the System Workbench for STM32 installer]: http://www.openstm32.org/Downloading%2Bthe%2BSystem%2BWorkbench%2Bfor%2BSTM32%2Binstaller
+[install_sw4stm32_win_64bits-v2.7.exe]: http://www.ac6-tools.com/downloads/SW4STM32/install_sw4stm32_win_64bits-v2.7.exe
+[STM32CubeF7]: https://www.st.com/en/embedded-software/stm32cubef7.html#sw-tools-scroll 

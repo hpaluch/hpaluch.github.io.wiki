@@ -8,7 +8,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
 * ARM development
-  [[Getting started with ST NUCLEO F767ZI Board]]
+  * [[Getting started with ST NUCLEO F767ZI Board]]
 
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
