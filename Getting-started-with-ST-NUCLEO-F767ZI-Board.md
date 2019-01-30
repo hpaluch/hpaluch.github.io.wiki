@@ -200,6 +200,7 @@ To verify that we really re-programmed our board we can try to
     HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
     /* Insert delay 100 ms */
     /* NOTE: change delay from 100 to 1000 below: */
+    // HAL_Delay(100);
     HAL_Delay(1000);
   }
   ```
