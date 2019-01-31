@@ -4,7 +4,7 @@ The [NUCLEO-F767ZI] is development board
 with [STM32F767ZI]
 belonging [ARM Cortex-M7] family.
 The board has integrated USB [ST-LINK-v2] programmer/debugger
-(so you don't nedd to buy any) with
+(so you don't need to buy any) with
 additional virtual COM port and even Mass Storage.  
 
 I ordered my piece on [Amazon.de] to omit awful toll/tax paperwork if ordered
@@ -153,11 +153,13 @@ Now we can basically follow [Getting started with STM32 Nucleo board software de
 section `4.1.4  SW4STM32 toolchain`  
 
 Briefly:
-* run `System Workbench for STM32` from Windows menu (should be in *Recently Added*)
+* run `System Workbench for STM32` from Windows menu or using shortcut
+  on Desktop
 * confirm workspace creation (default path should be OK)
 * confirm `Allow access` on Windows Firewall question
 * wait until `Installing ARM toolchain (Windows)...` finishes.
-* close `Welcome` window
+* close `Welcome` window  (if you want to farewell to that Window
+  then uncheck `Always show Welcome at startup` - in right-bottom)
 * right-click anywhere in `Project Explorer` window
 * click on `Import...`
 * select `General` -> `Existing Projects into Workspace...`
@@ -170,10 +172,66 @@ Briefly:
   `Projects` listbox
 * click on `Finish`
  
+ 
+## Fixing Eclipse errors
+
+If you try to open in your project `/STM32F767ZI-Nucleo/Example/User/main.c`
+there will be soon show errors. List of these errors is 
+visible in `Problem` Window. In my example there are
+
+```
+Symbol 'uint32_t' could not be resolved	main.c
+Type '__HAL_RCC_GPIOB_CLK_ENABLE()' could not be resolved	main.c
+	                                                              
+```
+ 
+The problem is that Eclipse uses internal analyzer (called Indexer) which
+does not see some external (out of project) include files.
+
+To find real cause of problem try:
+* right-click on project `/STM32F767ZI-Nucleo`
+* select `Index` -> `Search for Unresolved includes`
+* you should now see the cause in Window `Search`:
+  ```
+  Unresolved inclusion: stdint.h
+  ```
+
+We need to find where this header is located:
+* Use any suitable tool to search `stdint.h`
+* in my case (TotalCMD) I had found these candidates:
+  ```
+  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\stdint.h
+  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\c++\7.2.1\tr1\stdint.h
+  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\lib\gcc\arm-none-eabi\7.2.1\include\stdint.h  
+  ```
+
+The 1st one looks most promising.
+
+So we will need to add system directory with `stdint.h` to indexer path.
+Do this:
+* right-click on project `/STM32F767ZI-Nucleo`
+* select `Properties`
+* expand `C/C++ General` -> `Paths and Symbols`
+* select `Languages` -> `GNU C`
+* click on `Add...`
+* fill-in Directory: `${openstm32_compiler_path}/arm-none-eabi/include`
+  - Disclaimer: this path work for my version of environment,
+    that is, for [install_sw4stm32_win_64bits-v2.7.exe] installer.
+    
+    If there appear warning about invalid path than you need to look
+    in your filesystem and fix it. 
+
+* check `Add to all configurations`
+* click on `OK`
+* click on main dialog `OK`
+* answer yes if asked for Rebuild
+* the errors should now be gone. And  if you hover curser - for example
+  over `GPIO_MODE_OUTPUT_PP` macro - there should appear tooltip with definition.
+
+ 
 
 ## Build and run sample project
 
-> TODO: Fix eclipse errors
 
 Now we will try to build project according to manual:
 * in `Project Explorer` right-click our project and select `Build project`
@@ -218,10 +276,8 @@ you should always use Windows's `Safely remove Hardware ...`
 in notification area prior disconnecting [NUCLEO-F767ZI] board.  
 
 
-
 # TODOs
 
-* fix eclipse errors
 * tutorial on Debug session
 
 --hp
