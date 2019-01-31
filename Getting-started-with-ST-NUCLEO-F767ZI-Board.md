@@ -273,6 +273,81 @@ Outcome: you should now see that LED D1 is blinking 10-times slower.
 
 Yes, that's it! Our first program!
 
+## Debugging our project
+
+To successfully Run or Debug project in Eclipse one need
+to create so called `Configuration`. It is briefly described
+on [Getting started with System Workbench for STM32] page 
+(free registration/login required).
+
+To create debug configuration do this:
+* in Eclipse menu click on `Run` -> `Debug Configurations...`
+* select `AC6 STM32 Debugging`
+* click on `New` icon (paper with `+` sign - tooltip `New launch config.`)
+* fill-in some suitable `Name:` - I used `My-Nucleo`
+* on `Main` tab (should be current) click on `Search Project...` button
+  to search for future Debugged binary.
+* confirm the only item in `Binaries:` and `Qualifier:` listboxes
+  and click on `OK` to close `Search Project...` dialog
+* also ensure that `Enable auto build` is selected - it is convenient   
+* the error sign should now disappear
+
+Now hold breath and click on `Debug`
+* the Eclipse will be now launching Debug configuration
+
+Ooops!!!! There are many errors like (detailed in `Console` view):
+
+```
+.../plugins/fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628/tools/compiler/bin/../lib/gcc/arm-none-eabi/7.2.1/../../../../arm-none-eabi/bin/ld.exe: error: Drivers/BSP/STM32F767ZI-Nucleo/stm32f7xx_nucleo_144.o uses VFP register arguments, STM32F767ZI-Nucleo.elf does not
+.../ld.exe: failed to merge target specific data of file Drivers/BSP/STM32F767ZI-Nucleo/stm32f7xx_nucleo_144.o
+.../ld.exe: error: Drivers/CMSIS/system_stm32f7xx.o uses VFP register arguments, STM32F767ZI-Nucleo.elf does not
+.../ld.exe: failed to merge target specific data of file Drivers/CMSIS/system_stm32f7xx.o
+...
+collect2.exe: error: ld returned 1 exit status
+
+```
+
+There is some vague hint at: http://www.openstm32.org/forumthread135
+but we have very different situation - the system
+objects were not build with hard-float support...
+
+> The solution was surprisingly easy - bot NOT obvious:
+> * right-click on your project
+> * select `Properties`
+> * select `C/C++ Build` -> `Settings`
+> * AND NOW IT IS:
+> * change `Floating point hardware` from `none` to only option `fpv5-d16`
+> * click-on OK
+
+Now ensure that you cleaned up project using:
+* right-click on your project
+* `Clean project`
+
+
+
+
+Then start again Debug session and:
+* Confirm perspective switch and check `Remember my decision`
+* after a while you should see - `Suspended` an at `main.c`
+ 
+Now you can for example:
+* place breakpoint at line:
+  ```c
+  HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
+  ```
+* and press F8 to resume execution
+* soon breakpoint will be reached at above line (and ST-Link diode 
+  will be flashing RED/GREEN quickly)
+* now watch LED LD1 and press F8 again
+* it should light now
+* press F8 to resume and it should light-off
+ 
+Done :-)
+
+When you want finish click on:
+* `Terminate` icon
+
+
 # Disconnecting board
 
 Because [ST-LINK-v2] provides Mass storage (drive letter) capability
@@ -280,9 +355,6 @@ you should always use Windows's `Safely remove Hardware ...`
 in notification area prior disconnecting [NUCLEO-F767ZI] board.  
 
 
-# TODOs
-
-* tutorial on Debug session
 
 --hp
 
@@ -299,4 +371,5 @@ in notification area prior disconnecting [NUCLEO-F767ZI] board.
 [System Workbench for STM32]: http://www.openstm32.org/System%2BWorkbench%2Bfor%2BSTM32
 [Downloading the System Workbench for STM32 installer]: http://www.openstm32.org/Downloading%2Bthe%2BSystem%2BWorkbench%2Bfor%2BSTM32%2Binstaller
 [install_sw4stm32_win_64bits-v2.7.exe]: http://www.ac6-tools.com/downloads/SW4STM32/install_sw4stm32_win_64bits-v2.7.exe
-[STM32CubeF7]: https://www.st.com/en/embedded-software/stm32cubef7.html#sw-tools-scroll 
+[STM32CubeF7]: https://www.st.com/en/embedded-software/stm32cubef7.html#sw-tools-scroll
+[Getting started with System Workbench for STM32]: http://www.openstm32.org/Getting%2Bstarted%2Bwith%2BSystem%2BWorkbench%2Bfor%2BSTM32 
