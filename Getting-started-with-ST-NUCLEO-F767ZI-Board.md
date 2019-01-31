@@ -317,7 +317,7 @@ objects were not build with hard-float support...
 > * select `C/C++ Build` -> `Settings`
 > * select `MCU Settings`
 > * AND NOW IT IS:
-> * change `Floating point hardware` from `none` to only option `fpv5-d16`
+>   * change `Floating point hardware` from `none` to only option `fpv5-d16`
 > * click-on OK
 
 Now ensure that you cleaned up project using:
