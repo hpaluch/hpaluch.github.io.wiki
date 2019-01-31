@@ -2,7 +2,7 @@
 
 The [NUCLEO-F767ZI] is development board
 with [STM32F767ZI]
-belonging [ARM Cortex-M7] family.
+belonging to [ARM Cortex-M7] family.
 The board has integrated USB [ST-LINK-v2] programmer/debugger
 (so you don't need to buy any) with
 additional virtual COM port and even Mass Storage.  
@@ -176,8 +176,10 @@ Briefly:
 ## Fixing Eclipse errors
 
 If you try to open in your project `/STM32F767ZI-Nucleo/Example/User/main.c`
-there will be soon show errors. List of these errors is 
-visible in `Problem` Window. In my example there are
+there will be soon shown errors. List of these errors is 
+visible in `Problem` Window (note Eclipse call specific tab `View` instead
+of Window).
+In my example there are
 
 ```
 Symbol 'uint32_t' could not be resolved	main.c
@@ -200,12 +202,14 @@ We need to find where this header is located:
 * Use any suitable tool to search `stdint.h`
 * in my case (TotalCMD) I had found these candidates:
   ```
-  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\stdint.h
-  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\c++\7.2.1\tr1\stdint.h
-  u:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\lib\gcc\arm-none-eabi\7.2.1\include\stdint.h  
+  X:\PREFIX\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\stdint.h
+  X:\PREFIX\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\arm-none-eabi\include\c++\7.2.1\tr1\stdint.h
+  X:\PREFIX\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.16.0.201807130628\tools\compiler\lib\gcc\arm-none-eabi\7.2.1\include\stdint.h  
   ```
 
-The 1st one looks most promising.
+Where `X:PREFIX` is your intallation directory for your [System Workbench for STM32]. 
+
+The 1st one path looks most promising.
 
 So we will need to add system directory with `stdint.h` to indexer path.
 Do this:
@@ -225,7 +229,7 @@ Do this:
 * click on `OK`
 * click on main dialog `OK`
 * answer yes if asked for Rebuild
-* the errors should now be gone. And  if you hover curser - for example
+* the errors should now be gone. And  if you hover cursor - for example
   over `GPIO_MODE_OUTPUT_PP` macro - there should appear tooltip with definition.
 
  
@@ -238,7 +242,7 @@ Now we will try to build project according to manual:
 * click on `Console` window
 * after a while there should be OK message `Build Finished`
 
-To run this project on target board you need to (manual is wrong!):
+To run this project on target board you need to (manual does not work - yet!):
 * right-click our project in `Project Explorer`
 * select `Target` -> `Program chip...`
 * there should be correctly preselected just one binary and one qualifier
@@ -271,7 +275,7 @@ Yes, that's it! Our first program!
 
 # Disconnecting board
 
-Because [ST-LINK-v2] provides Mass storage (driver letter) capability
+Because [ST-LINK-v2] provides Mass storage (drive letter) capability
 you should always use Windows's `Safely remove Hardware ...`
 in notification area prior disconnecting [NUCLEO-F767ZI] board.  
 
