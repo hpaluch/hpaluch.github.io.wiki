@@ -378,11 +378,12 @@ When you want finish click on:
 
 # Disconnecting board
 
+Rather ensure that you terminated your Debug/Run session on board
+(ST-Link LED is not dual-light blinking).
+
 Because [ST-LINK-v2] provides Mass storage (drive letter) capability
 you should always use Windows's `Safely remove Hardware ...`
 in notification area prior disconnecting [NUCLEO-F767ZI] board.  
-
-
 
 --hp
 
