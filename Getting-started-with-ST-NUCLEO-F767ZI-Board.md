@@ -175,6 +175,12 @@ Briefly:
  
 ## Fixing Eclipse errors
 
+> WARNING!
+>
+> I encountered this problem only in 1 out of 2 installations.
+> Currently I don't know what trigger these errors...
+
+
 If you try to open in your project `/STM32F767ZI-Nucleo/Example/User/main.c`
 there will be soon shown errors. List of these errors is 
 visible in `Problem` Window (note Eclipse call specific tab `View` instead
@@ -280,6 +286,20 @@ to create so called `Configuration`. It is briefly described
 on [Getting started with System Workbench for STM32] page 
 (free registration/login required).
 
+Disabling code optimisations:
+To succesfully debug compiled code it is necessary to turn off all
+optimisation otherwise Eclipse Debugger will be very likely
+confused on stepping code or displaying variables. Therefore:
+* right-click on your project
+* click on `Properties`
+* expand `C/C++ Build` -> `Settings`
+* click on `MCU Gcc Compiler` -> `Optimization`
+* select *Optimization Level*: `None (-O0)`
+* click on `OK`
+* on project's menu click on `Clean project` to ensure that all binaries
+  are not optimized "out"
+                         
+
 To create debug configuration do this:
 * in Eclipse menu click on `Run` -> `Debug Configurations...`
 * select `AC6 STM32 Debugging`
@@ -294,6 +314,13 @@ To create debug configuration do this:
 
 Now hold breath and click on `Debug`
 * the Eclipse will be now launching Debug configuration
+
+
+> WARNING!
+>
+> I encountered the problem described below - only in 1 out of 2 installations.
+> Currently I don't know what triggered these errors...
+
 
 Ooops!!!! There are many errors like (detailed in `Console` view):
 
