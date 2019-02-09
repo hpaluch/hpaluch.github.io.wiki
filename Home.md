@@ -7,9 +7,11 @@ Here shall be published my tips manuals and tutorials.
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
-* ARM development
+* ARM development with [[ST NUCLEO F767ZI Board https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html]]
   * [[Getting started with ST NUCLEO F767ZI Board]]
-
+  * related projects are:
+    - [[Controlling Nucleo LEDS via UART https://github.com/hpaluch/nucleo-uart-leds]]
+    - [[How to access EEPROM 93LC66C https://github.com/hpaluch-pil/nucleo-93cxx]]
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
 
