@@ -7,7 +7,7 @@ Here shall be published my tips manuals and tutorials.
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
-* ARM development with [[ST NUCLEO F767ZI Board https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html]]
+* ARM development with [ST NUCLEO F767ZI Board](https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html)
   * [[Getting started with ST NUCLEO F767ZI Board]]
   * related projects are:
     - [Controlling Nucleo LEDS via UART](https://github.com/hpaluch/nucleo-uart-leds)
