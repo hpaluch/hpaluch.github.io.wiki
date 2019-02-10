@@ -26,8 +26,8 @@ NOTE: ARM Cortex has 3 major families:
 
 You need at least:
 * [NUCLEO-F767ZI] development board
-* PC Running Windows OS (tested Windows 10 Home N) - official ST-Link driver
-  is for Windows only. Most development environments support also Linux.
+* PC Running Windows OS (tested Windows 10 Home N).
+  I did not test Development environment under Linux.
 * micro-USB cable to connect board to PC (NOT included with board)
 * good Internet connection to download around 2GB of required software 
 
