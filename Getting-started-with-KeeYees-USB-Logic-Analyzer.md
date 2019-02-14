@@ -1,6 +1,6 @@
 # Getting started with KeeYees USB Logic Analyzer
 
-I was amazed by simplicity of simliar device
+I was amazed by simplicity of similar device
 on article [Using the USB Logic Analyzer with sigrok PulseView]
 and decided to order [KeeYees USB Logic Analyzer mit 12er 6 Farben Prüf Test Clips Set] from German Amazon.de.
 
@@ -18,7 +18,7 @@ The installation should went smoothly.
 Now you need to assign `WinUSB driver` to your Analyzer:
 * connect your Logical Analyzer to USB
 * from Windows menu run `ZaDig (PulseView)`
-* select your devie:
+* select your device:
   - if it is now visible then click on `Options` -> `List all Devices`
   - and select device named `fx2lafw`
   - also you may verify `USB ID` - in my case it is `0925` and `3881`
@@ -27,19 +27,38 @@ Now you need to assign `WinUSB driver` to your Analyzer:
 [[files/driver-install.png|alt=ZaDig driver install]]
 
 * then click on `Install Driver (WinUSB)`
-* after a while there should appear message "The driver was instlled successfully"
+* after a while there should appear message "The driver was installed successfully"
 
 
 # Running PulseView
 
 Now you can run `PulseView` from Windows menu.
-f you see `Saleae Logic` (!!!) in device name then your logic analyzer
-is ready
+If you see `Saleae Logic` (!!!) (from [Works with pulseview] comment) in device name then your logic analyzer
+is ready.
+
+NOTE: Sometimes `PulseView` does not detect device on 1st run
+(it will show progress bar scanning all possible devices and then
+report error). Running `PulseView` again seems to fix this problem.
 
 # Gathering RS232 communication
 
 Here is my setup:
 * using `USB Console Cable #954` as UART
+
+WARNING! You may need [Prolific USB to Serial Fix] if Windows
+Device Manager just shows error `This device can not start`.
+
+* once your `USB Console Cable #954` is working you can run Putty
+  and configure Serial port connection:
+  - Serial line: `COMx` (replace `x` with COM number from Device Manager)
+  - Speed: `9600`
+  - Data bits: `8`
+  - Stop bits: `1`
+  - Parity: `None`
+  - Flow control: `None`
+* and open above connection.
+
+Here is a picture of `Logic Analyzer` connected to `USB Console Cable #954` .
 
 [[files/logic-analyzer-usb-console-954.jpg|alt=Analyzer w USB serial cable]]
 
@@ -52,12 +71,48 @@ Pin connections are:
 |TXD - white|CH2|
 
 
-Here is result:
+Now you can run `PulseView` and prepare it for sampling:
+* click on `Configure Channels` (probe Icon) and:
+  - keep checked `D0` and `D1` only (we don't use others inputs)
+* then change sampling frequency to `100 kHz` (we will
+  monitor 9600Baud communications so we are roughly 10 times
+  oversampling which should be enough as first guess)
+* now you can click on `Run` icon
+* quickly switch to putty and enter `a` letter (or other letter)
+  few times
+* switch back to `Pulse View` and click on `Stop`
+* use magnifier to find communication on `D0` line
 
+Now we can use `UART` decoder to see decoded data:
+* click on "yellow-green signal" icon and select `UART`
+* you should see `There are no channels assigned...` error
+* now click on green `UART` signal label - dialog below should appear:
+  
+[[files/uart-decoder-config.png|alt=configure UART decoder]]
+
+* configure parameters to match our UART configuration:
+  - RX: `D0`
+  - TX: `D1`
+  - Baud rate: `9600`
+  - Data bits: `8`
+  - Parity: `none`
+  - other values should be OK
+
+And here is result:
 
 [[files/pulseview-uart-9600.png|alt=PulseView decoding UART]]
 
 
+# Footnotes
+
+I have only one little objection
+to [KeeYees USB Logic Analyzer mit 12er 6 Farben Prüf Test Clips Set].
+It seems that there is no way to connect provided cable with these 
+Probes ("Test clips")... But for 16 EUR it is OK.
+
+
+[Prolific USB to Serial Fix]: http://www.totalcardiagnostics.com/support/Knowledgebase/Article/View/92/20/prolific-usb-to-serial-fix-official-solution-to-code-10-error
+[Works with pulseview]: https://www.amazon.com/hz/reviews-render/srp/-/R11X547OMBT8K7/ 
 [Windows - PulseView 0.4.1 (64bit)]: https://sigrok.org/download/binary/pulseview/pulseview-0.4.1-64bit-static-release-installer.exe
 [sigrok Downloads]: https://sigrok.org/wiki/Downloads
 [Using the USB Logic Analyzer with sigrok PulseView]: https://learn.sparkfun.com/tutorials/using-the-usb-logic-analyzer-with-sigrok-pulseview/all
