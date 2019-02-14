@@ -102,6 +102,9 @@ And here is result:
 
 [[files/pulseview-uart-9600.png|alt=PulseView decoding UART]]
 
+NOTE: for purpose of this tutorial I reopened data from saved
+file `uart-9600.sr` - therefore it is shown as Device
+(instead of `Saleae Logic`).
 
 # Footnotes
 
