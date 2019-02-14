@@ -1,3 +1,7 @@
 *.swp
 *~
 
+# create by PhotoScape
+Originals/
+*.db
+
