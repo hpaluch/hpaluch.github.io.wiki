@@ -38,7 +38,19 @@ is ready
 
 # Gathering RS232 communication
 
-TODO....
+Here is my setup:
+* using `USB Console Cable #954` as UART
+
+[[files/logic-analyzer-usb-console-954.jpg|alt=Analyzer w USB serial cable]]
+
+Pin connections are:
+
+|USB Console Cable #954|Logic Analyzer|
+|----------------------|--------------|
+|GND - black|GND|
+|RXD - geen|CH1|
+|TXD - white|CH2|
+
 
 Here is result:
 
