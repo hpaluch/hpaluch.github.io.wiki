@@ -71,7 +71,7 @@ NOTE: Actual UART data are on following pins:
 |GND|common ground|
 |TXT|transmit (CH341 Output pin)|
 |RXD|receive  (CH341 input pin)|
-|VCC|supply voltage - 3.3V|
+|VCC|supply voltage - 3.3V (output provided by board)|
 
 Transmit was verified using
 my guide from [[Getting started with KeeYees USB Logic Analyzer]]
