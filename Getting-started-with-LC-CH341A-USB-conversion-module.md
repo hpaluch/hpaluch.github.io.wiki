@@ -65,6 +65,7 @@ to test USB UART mode. When you press nay key there should be
 **RED LED** blinking while transmission is in progress.
 
 NOTE: Actual UART data are on following pins:
+
 |PIN|Description|
 |---|-----------|
 |GND|common ground|
