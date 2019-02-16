@@ -68,13 +68,12 @@ NOTE: Actual UART data are on following pins:
 |PIN|Description|
 |---|-----------|
 |GND|common ground|
-|TXT|transmit|
-|RXD|receive|
-|VCC|supply voltage|
+|TXT|transmit (CH341 Output pin)|
+|RXD|receive  (CH341 input pin)|
+|VCC|supply voltage - 3.3V|
 
-TODO: verify
-
-
+Transmit was verified using
+my guide from [[Getting started with KeeYees USB Logic Analyzer]]
 
 
 [CH341DS2.PDF]: http://www.wch.cn/downloads/file/24.html
