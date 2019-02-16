@@ -24,6 +24,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
   * [[Replacing HDD in Zyxel NSA310]]
+  * [[Getting started with LC CH341A USB conversion module]]
   * [[Getting started with KeeYees USB Logic Analyzer]]
 
 * Lattice CPLD
