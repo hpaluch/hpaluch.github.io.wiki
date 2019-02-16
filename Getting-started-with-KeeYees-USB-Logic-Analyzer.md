@@ -102,6 +102,13 @@ And here is result:
 
 [[files/pulseview-uart-9600.png|alt=PulseView decoding UART]]
 
+TIP: You can use wheel on your mouse to quickly Zoom In and Zoom Out
+in PulseView
+
+NOTE: `61` is hexadecimal value of ASCII letter `a` which I pressed.
+So the transmitted data are correct.
+
+
 # Footnotes
 
 I have only one little objection
