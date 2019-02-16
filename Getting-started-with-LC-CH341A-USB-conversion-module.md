@@ -13,9 +13,9 @@ with very promising features (from [CH341A USB to UART/IIC/SPI/TTL/ISP adapter E
 
 Here are close up pictures of my piece:
 
-[[files/ch341-5v-i2c-spi.jpg|alt=Factory default settings of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]]
+[[files/ch341-5v-i2c-spi.jpg|alt=Factory default settings of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]
 
-[[files/ch341-bottom.jpg|alt=bottom of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]]
+[[files/ch341-bottom.jpg|alt=bottom of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]
 
 
 The Dollatek is actually only seller. Adapter Vendor is [Shenzhen LC technology co., LTD]
@@ -45,7 +45,7 @@ Ensure that your jumpers are at:
 See picture below for example:
 
 
-[[files/ch341-3v3-uart.jpg|alt=3.3V UART mode of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]]
+[[files/ch341-3v3-uart.jpg|alt=3.3V UART mode of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]
 
 
 Setup is very easy:
