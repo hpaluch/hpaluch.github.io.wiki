@@ -76,6 +76,14 @@ NOTE: Actual UART data are on following pins:
 Transmit was verified using
 my guide from [[Getting started with KeeYees USB Logic Analyzer]]
 
+# I2C Example
+
+TODO: Waiting for package with I2C chips....
+
+# MEM Example
+
+TODO: Need to order latches/registers first...
+
 
 [CH341DS2.PDF]: http://www.wch.cn/downloads/file/24.html
 [CH341DS1.PDF]: http://www.wch.cn/downloads/file/16.html
