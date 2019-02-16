@@ -4,7 +4,8 @@ Recently I bought [DollaTek CH341A USB zu UART/IIC/SPI/TTL/ISP Adapter EPP/MEM P
 with very promising features (from [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]):
 
 * standard parallel printer port (LPT) interface
-* parallel MEM and EPP interfaces
+* parallel MEM and EPP interfaces (supported by vendor driver)
+
 * standard UART port serial interface (supported by plain Windows as `COMx` port)
 * I<sup>2</sup>C, SPI serial interface (supported by vendor driver)
 * 5V and 3,3V modes
