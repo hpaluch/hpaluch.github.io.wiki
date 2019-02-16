@@ -108,6 +108,13 @@ in PulseView
 NOTE: `61` is hexadecimal value of ASCII letter `a` which I pressed.
 So the transmitted data are correct.
 
+# Disconnecting analyzer
+
+You should always use common procedure:
+* click on `Safely remove hardware...` in notification area
+* click on `Eject fx2lafw`
+* once `Safe to remove...` bubble appears you can disconnect Logic Analyzer
+
 
 # Footnotes
 
