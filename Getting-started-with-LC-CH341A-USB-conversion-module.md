@@ -27,9 +27,17 @@ Fortunately the driver is provided by [Vendor CH341 Search page] where most impo
 * [CH341SER.ZIP] - USB driver for CH341 chip in Serial mode (I2C, SPI)
 * [CH341PAR.ZIP] - USB driver for CH341 chip in Parallel mode (EPP, MEM)
 
+> NOTE:
+> 
+> For `UART` mode or `Parallel printer (LPT)` mode you
+> need NOT these drivers. Windows in such case provides stock
+> drivers for these devices.
+
+
 Basic documentation is available on these vendor pages:
 * [CH341DS1.PDF] - introductory data sheet in English
-* [CH341DS2.PDF] - advanced data sheet including timing diagrams for EPP and MEM modes
+* [CH341DS2.PDF] - advanced data sheet including timing diagrams
+  for EPP and MEM modes - only in Chinese
 
 NOTE: Google Translator can do quite good job - it is strongly recommended for use :-)
 
