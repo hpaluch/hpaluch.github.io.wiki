@@ -37,9 +37,10 @@ This ZIP file contains following directories:
 
 
 However you can also try driver provided by [Vendor CH341 Search page] where most important links are:
-* [CH341SER.ZIP] - USB driver for CH341 chip in Serial mode (I2C, SPI)
 * [CH341PAR.ZIP] - USB driver for CH341 chip in Parallel mode (EPP, MEM)
-
+                   **and also for I2C and SPI**
+* [CH341SER.ZIP] - USB driver for CH341 chip in UART mode (not needed
+                   in most Windows except antique Win9x/ME)
 > NOTE:
 > 
 > For `UART` mode or `Parallel printer (LPT)` mode you
