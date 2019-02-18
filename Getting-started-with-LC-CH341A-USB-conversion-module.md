@@ -23,9 +23,20 @@ Here are close up pictures of my piece:
 The Dollatek is actually only seller. Adapter Vendor is [Shenzhen LC technology co., LTD]
 and USB board support page is [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter].
 
-NOTE: There is link to [Technical info] to download `LC-TTL-CH341A_EN.zip` but it points to Baidu storage page requiring Baidu login (all in Chinese).
+Key file is now available as [LC-TTL-CH341A_EN.zip]  on
+board vendor page [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter].
 
-Fortunately the driver is provided by [Vendor CH341 Search page] where most important links are:
+
+This ZIP file contains following directories:
+* `Datasheet\` - both `CH341DS1.PDF` and `CH341DS2.PDF` (note: in Chinese lang.)
+* `Drivers\`   - drivers for Windows/Linux/Android/Mac
+* `Schematic\` - schematic PCB layout and Bill of Material of this USB board
+* `Tools\` - lot of demos and tools
+* file `CH341A USB Convert Module.doc` - Word document - basic introduction
+  (jumpers, modes, pins...)
+
+
+However you can also try driver provided by [Vendor CH341 Search page] where most important links are:
 * [CH341SER.ZIP] - USB driver for CH341 chip in Serial mode (I2C, SPI)
 * [CH341PAR.ZIP] - USB driver for CH341 chip in Parallel mode (EPP, MEM)
 
@@ -36,7 +47,7 @@ Fortunately the driver is provided by [Vendor CH341 Search page] where most impo
 > drivers for these devices.
 
 
-Basic documentation is available on these vendor pages:
+Basic documentation is available on these chip vendor pages:
 * [CH341DS1.PDF] - introductory data sheet in English
 * [CH341DS2.PDF] - advanced data sheet including timing diagrams
   for EPP and MEM modes - only in Chinese
@@ -98,7 +109,7 @@ TODO: Waiting for package with I2C chips....
 
 TODO: Need to order latches/registers first...
 
-
+[LC-TTL-CH341A_EN.zip]: http://www.mediafire.com/file/r9yjxqp7k753jei/LC-TTL-CH341A_EN.zip/file 
 [SPI shift register example for CH341 USB adapter]: https://github.com/hpaluch/ch341-spi-shift-reg
 [CH341DS2.PDF]: http://www.wch.cn/downloads/file/24.html
 [CH341DS1.PDF]: http://www.wch.cn/downloads/file/16.html
