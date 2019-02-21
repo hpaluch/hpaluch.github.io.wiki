@@ -102,7 +102,8 @@ my guide from [[Getting started with KeeYees USB Logic Analyzer]]
 
 Following projects are available:
 * [SPI shift register example for CH341 USB adapter]
-* Work in progress: [Accessing EEPROM 93LC86 from LC CH341A USB using SPI mode]
+* [Accessing EEPROM 93LC86 from LC CH341A USB using SPI mode] - now
+  can both READ and WRITE data to EEPROM.
 
 # I2C Example
 
