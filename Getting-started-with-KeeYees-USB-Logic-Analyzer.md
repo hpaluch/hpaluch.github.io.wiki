@@ -40,6 +40,17 @@ NOTE: Sometimes `PulseView` does not detect device on 1st run
 (it will show progress bar scanning all possible devices and then
 report error). Running `PulseView` again seems to fix this problem.
 
+# LEDs under cover
+
+There are actually two LEDS under sticker:
+
+1. red Power LED at the right-top (there is `PWR` label)
+2. channel `CH1` level  green LED  at the right-bottom (labeled `CH1`)
+
+The green LED is very handy when using trigger on channel `CH1`
+(see below). Very nice feature! 
+
+
 # Gathering RS232 communication
 
 Here is my setup:
@@ -108,6 +119,12 @@ in PulseView
 NOTE: `61` is hexadecimal value of ASCII letter `a` which I pressed.
 So the transmitted data are correct.
 
+# Advanced features
+
+Please see [93LC86 Write cycle - Logical Analyzer Output]
+for advanced example - the PulseView is capable to start
+on any common trigger as described on [PulseView Triggers] 
+
 # Disconnecting analyzer
 
 You should always use common procedure:
@@ -123,7 +140,8 @@ to [KeeYees USB Logic Analyzer mit 12er 6 Farben Prüf Test Clips Set].
 It seems that there is no way to connect provided cable with these 
 Probes ("Test clips")... But for 16 EUR it is OK.
 
-
+[PulseView Triggers]: https://sigrok.org/doc/pulseview/0.4.1/manual.html#_triggers
+[93LC86 Write cycle - Logical Analyzer Output]: https://github.com/hpaluch/ch341-spi-93lc86#logic-analyzer-output
 [Prolific USB to Serial Fix]: http://www.totalcardiagnostics.com/support/Knowledgebase/Article/View/92/20/prolific-usb-to-serial-fix-official-solution-to-code-10-error
 [Works with pulseview]: https://www.amazon.com/hz/reviews-render/srp/-/R11X547OMBT8K7/ 
 [Windows - PulseView 0.4.1 (64bit)]: https://sigrok.org/download/binary/pulseview/pulseview-0.4.1-64bit-static-release-installer.exe
