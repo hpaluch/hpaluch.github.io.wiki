@@ -61,17 +61,15 @@ NOTE: Google Translator can do quite good job - it is strongly recommended for u
 This is most simple setup useful for introduction.
 Ensure that your jumpers are at:
 
-* UART (jumper I2C,SPI or UART)
-* optional 3.3V - both voltage jumpers in 3.3V position.
+* UART (jumper `I2C/SPI` or `UART`)
+* optional `3.3V` - both voltage jumpers in 3.3V position.
 
 See picture below for example:
 
-
 [[files/ch341-3v3-uart.jpg|alt=3.3V UART mode of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]
 
-
 Setup is very easy:
-* connect your CH341 USB adapter to USB
+* connect your CH341A USB adapter to USB
 * wait until Window install a driver
 * in `Device Manager` you should see
   entry in `Ports (COM & LPT)` -> `USB-SERIAL CH341A (COMx)`
