@@ -105,7 +105,10 @@ Following projects are available:
 
 # I2C Example
 
-TODO: In queue
+* [How to access I2C EEPROM 24C01C from LC CH341A USB Adapter](https://github.com/hpaluch/ch341-i2c-24c01c) - good
+  example for beginner because it uses stock EEPROM routines already provided by `CH341DLL.DLL` library.
+  
+
 
 # MEM Example
 
