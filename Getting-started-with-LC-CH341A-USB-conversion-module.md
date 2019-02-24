@@ -62,17 +62,15 @@ NOTE: Google Translator can do quite good job - it is strongly recommended for u
 This is most simple setup useful for introduction.
 Ensure that your jumpers are at:
 
-* UART (jumper I2C,SPI or UART)
-* optional 3.3V - both voltage jumpers in 3.3V position.
+* UART (jumper `I2C/SPI` or `UART`)
+* optional `3.3V` - both voltage jumpers in 3.3V position.
 
 See picture below for example:
 
-
 [[files/ch341-3v3-uart.jpg|alt=3.3V UART mode of CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]]
 
-
 Setup is very easy:
-* connect your CH341 USB adapter to USB
+* connect your CH341A USB adapter to USB
 * wait until Window install a driver
 * in `Device Manager` you should see
   entry in `Ports (COM & LPT)` -> `USB-SERIAL CH341A (COMx)`
@@ -103,19 +101,22 @@ my guide from [[Getting started with KeeYees USB Logic Analyzer]]
 
 Following projects are available:
 * [SPI shift register example for CH341 USB adapter]
-* [Accessing EEPROM 93LC86 from LC CH341A USB using SPI mode] - now
+* [Accessing Microwire EEPROM 93LC86 from LC CH341A USB using SPI mode] - now
   can both READ and WRITE data to EEPROM.
 
 # I2C Example
 
-TODO: In queue
+* [How to access I2C EEPROM 24C01C from LC CH341A USB Adapter](https://github.com/hpaluch/ch341-i2c-24c01c) - good
+  example for beginner because it uses stock EEPROM routines already provided by `CH341DLL.DLL` library.
+  
+
 
 # MEM Example
 
 TODO: In queue
 
 
-[Accessing EEPROM 93LC86 from LC CH341A USB using SPI mode]: https://github.com/hpaluch/ch341-spi-93lc86
+[Accessing Microwire EEPROM 93LC86 from LC CH341A USB using SPI mode]: https://github.com/hpaluch/ch341-spi-93lc86
 [LC-TTL-CH341A_EN.zip]: http://www.mediafire.com/file/r9yjxqp7k753jei/LC-TTL-CH341A_EN.zip/file 
 [SPI shift register example for CH341 USB adapter]: https://github.com/hpaluch/ch341-spi-shift-reg
 [CH341DS2.PDF]: http://www.wch.cn/downloads/file/24.html
