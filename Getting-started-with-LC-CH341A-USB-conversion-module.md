@@ -24,7 +24,8 @@ The Dollatek is actually only seller. Adapter Vendor is [Shenzhen LC technology 
 and USB board support page is [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter].
 
 Key file is now available as [LC-TTL-CH341A_EN.zip]  on
-board vendor page [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter].
+board vendor page [CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]. NOTE: It seems that after site update the link is now lost, but
+that download fortunately still works.
 
 
 This ZIP file contains following directories:
@@ -124,6 +125,6 @@ TODO: In queue
 [Vendor CH341 Search page]: http://www.wch.cn/search?t=all&q=ch341
 [Technical info]: https://pan.baidu.com/s/1KpKl6mXmcWPbwBXPX1WiCA
 [Shenzhen LC technology co., LTD]: http://www.chinalctech.com/index.php?_m=mod_static&_a=view&sc_id=6
-[CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]:http://www.chinalctech.com/index.php?_m=mod_product&_a=view&p_id=1220
+[CH341A USB to UART/IIC/SPI/TTL/ISP adapter EPP/MEM Parallel converter]: http://www.chinalctech.com/cpzx/Programmer/Serial_Module/2019/0124/266.html
 [DollaTek CH341A USB zu UART/IIC/SPI/TTL/ISP Adapter EPP/MEM Parallelwandler]:https://www.amazon.de/gp/product/B07DJZDRKG/
 
