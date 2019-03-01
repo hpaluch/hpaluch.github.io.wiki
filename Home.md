@@ -10,7 +10,11 @@ Here shall be published my tips manuals and tutorials.
 * ARM development with [ST NUCLEO F767ZI Board](https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html)
   * [[Getting started with ST NUCLEO F767ZI Board]]
   * [Controlling Nucleo LEDS via UART](https://github.com/hpaluch/nucleo-uart-leds)
-  * [How to access EEPROM 93LC66C](https://github.com/hpaluch-pil/nucleo-93cxx)
+  * [How to access Microwire EEPROM 93LC66C](https://github.com/hpaluch-pil/nucleo-93cxx)
+  * [Connecting I2C EEPROM 24C01C to STM NUCLEO-F767ZI board](https://github.com/hpaluch/stm32-i2c-24c01c) - also
+    this is my 1st project using [STM32CubeMX] code generator (in practice the only way how
+    to initialize complex peripherals)
+
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
 
@@ -92,3 +96,4 @@ Here shall be published my tips manuals and tutorials.
 * [[Henryk's GitHub repositories|https://github.com/hpaluch]]
 * [[Henryk's BitBucket repositories|https://bitbucket.org/hpaluch]]
 
+[STM32CubeMX]: https://www.st.com/content/st_com/en/products/development-tools/software-development-tools/stm32-software-development-tools/stm32-configurators-and-code-generators/stm32cubemx.html
