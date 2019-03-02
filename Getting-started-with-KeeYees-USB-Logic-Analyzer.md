@@ -125,6 +125,18 @@ Please see [93LC86 Write cycle - Logical Analyzer Output]
 for advanced example - the PulseView is capable to start
 on any common trigger as described on [PulseView Triggers] 
 
+Here is more complex scenario from [Connecting STM32 Nucleo board to I2C EEPROM 24C01C] project:
+* [STM NUCLEO-F767ZI]
+* I2C EEPROM [24C01C] on bread-board
+* Logical Analyzer
+
+
+[[files/stm32-i2c-24c01c-logic-analyzer.jpg|alt=STM32 I2C 24C01C and Logic Analyzer]]
+
+I strongly recommend to use [Amphenol 2x5 cable]
+for Logic Analyzer connector to avoid possible damage
+when using Jumper wire cable.
+
 # Disconnecting analyzer
 
 You should always use common procedure:
@@ -140,6 +152,10 @@ to [KeeYees USB Logic Analyzer mit 12er 6 Farben Prüf Test Clips Set].
 It seems that there is no way to connect provided cable with these 
 Probes ("Test clips")... But for 16 EUR it is OK.
 
+[Amphenol 2x5 cable]: https://www.tme.eu/en/details/fc10150-0/ribbon-cables-with-idc-connectors/amphenol/
+[24C01C]: http://ww1.microchip.com/downloads/en/devicedoc/21201k.pdf
+[STM NUCLEO-F767ZI]: https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html
+[Connecting STM32 Nucleo board to I2C EEPROM 24C01C]: https://github.com/hpaluch/stm32-i2c-24c01c
 [PulseView Triggers]: https://sigrok.org/doc/pulseview/0.4.1/manual.html#_triggers
 [93LC86 Write cycle - Logical Analyzer Output]: https://github.com/hpaluch/ch341-spi-93lc86#logic-analyzer-output
 [Prolific USB to Serial Fix]: http://www.totalcardiagnostics.com/support/Knowledgebase/Article/View/92/20/prolific-usb-to-serial-fix-official-solution-to-code-10-error
