@@ -28,8 +28,11 @@ Here shall be published my tips manuals and tutorials.
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
   * [[Replacing HDD in Zyxel NSA310]]
+
+* General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
   * [[Getting started with KeeYees USB Logic Analyzer]]
+  * [Connecting TCL5916 to 2-digit 7-segment LED display](https://github.com/hpaluch/tcl5916-two-digit-display)
 
 * Lattice CPLD
   * [[Getting started with ispMACH 4256ZE Breakout Board]]
