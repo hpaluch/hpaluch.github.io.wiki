@@ -32,7 +32,7 @@ Here shall be published my tips manuals and tutorials.
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
   * [[Getting started with KeeYees USB Logic Analyzer]]
-  * [Connecting TLC5916 to 2-digit 7-segment LED display](https://github.com/hpaluch/tcl5916-two-digit-display)
+  * [Connecting TLC5916 to 2-digit 7-segment LED display](https://github.com/hpaluch/tlc5916-two-digit-display)
 
 * Lattice CPLD
   * [[Getting started with ispMACH 4256ZE Breakout Board]]
