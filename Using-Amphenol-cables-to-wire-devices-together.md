@@ -39,8 +39,8 @@ PCB Ordering notes:
 All parts were ordered from [tme.eu]:
 
 * 2x5 pin - suitable for [KeeYees USB Logic Analyzer][KeeYees USB Logic Analyzer mit 12er 6 Farben Prüf Test Clips Set]:
- * cable 15cm length: [AMPHENOL FC10150-0][AMPHENOL FC10150-0]
- * connector for through-hole PCB: [T821110A1S100CEU][T821110A1S100CEU]
+  * cable 15cm length: [AMPHENOL FC10150-0][AMPHENOL FC10150-0]
+  * connector for through-hole PCB: [T821110A1S100CEU][T821110A1S100CEU]
 * 2x8 pin - suitable for [LC CH341 USB adapter][DollaTek CH341A USB zu UART/IIC/SPI/TTL/ISP Adapter EPP/MEM Parallelwandler]:
   * cable 15cm length: [AMPHENOL FC16150-S][AMPHENOL FC16150-S]
   * connector for through-hole PCB: [AMPHENOL T821116A1S100CEU][AMPHENOL T821116A1S100CEU]
