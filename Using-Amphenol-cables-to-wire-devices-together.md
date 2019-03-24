@@ -27,7 +27,9 @@ PCB Ordering notes:
 * it is easy (order and pay directly from ExpressPCB program)
 * WARNING! Ensure that your entered phone number is short as possible
   (I used country prefix and spaces which caused last digit to be missing on package label - source of troubles!).
-  It seems that the limit is around 15 characters - so be careful.
+  It seems that the limit is around 11 characters - after removal of `+` and spaces ` ` - so be careful. Probably
+  omitting country prefix is the only way how to fit into limit (because our mobile number has 9 digits
+  and country prefix at least 3 digits - total 12 characters).
 * used [ExpressPCB - MiniBoard Standard][ExpressPCB - MiniBoard Standard]
 * shipping price to Czech Republic is prohibitive (around `150 USD` => `3 400,- CZK` board + UPS
   shipping and add another `1 100,- CZK`
