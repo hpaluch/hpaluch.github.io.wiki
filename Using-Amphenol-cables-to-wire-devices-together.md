@@ -15,7 +15,7 @@ Design picture is below:
 
 [[files/amphenol/my_pcb_orders.png|alt=Amphenol breakout-board]] 
 
-PCB file is [[files/amphenol/my_pcb_orders.pcb]].
+Design file is here: [ExpressPCB design file](files/amphenol/my_pcb_orders.pcb "Amphenol breakout-board PCB")
 
 ## Ordering Amphenol cables and connectors
 
