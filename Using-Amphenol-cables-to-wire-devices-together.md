@@ -25,6 +25,8 @@ Feel free to replace them with any your design.
 
 PCB Ordering notes:
 * it is easy (order and pay directly from ExpressPCB program)
+* WARNING! Ensure that your entered phone number is short as possible
+  (I used country prefix and spaces which caused last digit to be missing on package label - source of troubles!)
 * used [ExpressPCB - MiniBoard Standard][ExpressPCB - MiniBoard Standard]
 * shipping price to Czech Republic is prohibitive (around `150 USD` => `3 400,- CZK` board + UPS
   shipping and add another `1 100,- CZK`
