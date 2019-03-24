@@ -18,7 +18,7 @@ Design picture is below:
 Design file is here: [ExpressPCB design file](files/amphenol/my_pcb_orders.pcb "Amphenol breakout-board PCB")
 
 NOTE: Design file contains also some supplemental breakout-patterns:
-* 1x PLC44 socket form Xilinx XC9536XL CPLD
+* 1x PLC44 socket for Xilinx XC9536XL CPLD
 * 2x SOIC 8-pin with 0.05" pitch 
 
 Feel free to replace them with any your design.
@@ -44,7 +44,7 @@ All parts were ordered from [tme.eu]:
 * 2x8 pin - suitable for [LC CH341 USB adapter][DollaTek CH341A USB zu UART/IIC/SPI/TTL/ISP Adapter EPP/MEM Parallelwandler]:
   * cable 15cm length: [AMPHENOL FC16150-S][AMPHENOL FC16150-S]
   * connector for through-hole PCB: [AMPHENOL T821116A1S100CEU][AMPHENOL T821116A1S100CEU]
-* 2x20 pin - planned use for dumb [LCD3906][LCD3906] display (use in project [ispMach LCD][ispMach LCD])
+* 2x20 pin - planned use for dumb [LCD3906][LCD3906] display (used in project [ispMach LCD][ispMach LCD])
   * cable 15cm length: [AMPHENOL FC40150-S][AMPHENOL FC40150-S]
   * connector for through-hole PCB: [AMPHENOL T821140A1S100CEU][AMPHENOL T821140A1S100CEU]
 
