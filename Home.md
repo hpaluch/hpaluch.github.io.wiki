@@ -93,6 +93,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Installing Media Player in Windows N]]
   * [[Favorite programs for Windows]]
   * [[gVim printing in Fixedsys font]]
+  * [[Active Directory tips]]   
 
 # Resources
 
