@@ -3,7 +3,7 @@ Here are few commands that you may find useful.
 
 ## Commands on AD client machine
 
-All commands below were tested on XP SP3 joined to AD domain
+All commands below were tested on XP SP3 joined to AD domain (served with Win2008R1/32-bit trial - to save memory)
 logged with domain user.
 
 To see your AD account details and membership:
