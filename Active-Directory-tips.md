@@ -28,7 +28,7 @@ gpupdate /force
 
 # Give Admin rights to specific AD user on specific PC
 
-This it not so easy - one possible solution is to use so called `Group Policy Preferences`.
+It is not so easy as one would expect - possible solution is to use so called `Group Policy Preferences`.
 There is very good guide: [Use GPO to set user as a local administrator on a single computer](https://nerddrivel.com/2014/07/24/item-level-targeting-use-gpo-to-set-user-as-a-local-administrator-on-a-single-computer/)
 
 > Important NOTE for XP SP3 users!
