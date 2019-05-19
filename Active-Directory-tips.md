@@ -11,6 +11,11 @@ To see your AD account details and membership:
 ```cmd
 net user %username% /domain
 ```
+> WARNING!
+> 
+> The `Local Group Memberships` seems to be unreliable - there is no membership shown 
+> for domain user even when it is NOT empty. 
+> Therefore user rather gui app `compmgmt.msc` - node `Local Users and Groups`
 
 To see applied policies:
 ```cmd
