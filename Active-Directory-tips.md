@@ -1,6 +1,10 @@
 Here are few commands that you may find useful.
 
-Requirement: You are logged in to domain
+
+## Commands on AD client machine
+
+All commands below were tested on XP SP3 joined to AD domain
+logged with domain user.
 
 To see your AD account details and membership:
 
@@ -11,6 +15,10 @@ net user %username% /domain
 To see applied policies:
 ```cmd
 gpresult
+```
+Apply policies
+```cmd
+gpupdate /force
 ```
 
 # Resources
