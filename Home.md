@@ -15,6 +15,10 @@ Here shall be published my tips manuals and tutorials.
     this is my 1st project using [STM32CubeMX] code generator (in practice the only way how
     to initialize complex peripherals)
 
+* ARM development with Raspberry PI
+  * [Connecting CMJCU-75 board with I2C LM75A to Raspberry PI ](https://github.com/hpaluch/pi-lm75a)
+
+
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
 
