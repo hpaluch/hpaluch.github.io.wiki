@@ -22,6 +22,9 @@ Here shall be published my tips manuals and tutorials.
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
 
+* Cloud
+  * [How to publish serverless app on CloudFlare using Wrangler](https://github.com/hpaluch/wrangler-hello)
+
 * Debian
   * [[Configure basic UFW firewall on Debian]]
   * [[Configure nginx on Debian]]
