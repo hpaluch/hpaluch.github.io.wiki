@@ -1,10 +1,8 @@
-# How to run ProdigyView examples in Debian 9
-
 Here is quick guide how to
 run [ProdigyView - PHP MicroServices Examples](https://github.com/ProdigyView-Toolkit/Microservices-Examples-PHP)
 on Plain Debian 9 Linux
 
-= Setup
+# Setup
 
 Tested OS: 
 ```bash
