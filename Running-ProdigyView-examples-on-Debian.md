@@ -148,8 +148,11 @@ Press [q] to stop, [?] for help
 frame=  510 fps=7.4 q=28.0 size=    3139kB time=00:00:20.37 bitrate=1262.0kbits/s speed=0.296x
 
 # NOTE: The video conversion may take few minutes to finish....
-```
 
+[aac @ 0x1977900] Qavg: 590.648
+Finished Processing
+```
+Done.
 
 # Resources
 * [PHP Microservices — Send Emails Over Sockets](https://medium.com/helium-mvc/php-microservices-send-emails-over-sockets-977e9f8f3c3d)
