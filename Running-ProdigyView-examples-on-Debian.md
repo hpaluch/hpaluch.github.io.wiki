@@ -179,6 +179,9 @@ And client (standard):
 cd ../rest
 ```
 
+# More examples
+
+Not yet tested (TODO).
 
 # Resources
 * [PHP Microservices — Send Emails Over Sockets](https://medium.com/helium-mvc/php-microservices-send-emails-over-sockets-977e9f8f3c3d)
