@@ -56,7 +56,7 @@ We may partially follow https://github.com/ProdigyView-Toolkit/Microservices-Exa
 
 ```bash
 cd ~/projects/Microservices-Examples-PHP/email
-# NOTE: composer install will install outdated/failing versions
+# NOTE: 'composer install' did not work well in my example (missing classes etc...)
 composer update
 # ensure that there are no errors (warning are mostly OK :-)
 ```
@@ -100,6 +100,55 @@ Now you can go to next example...
 
 NOTE: To completely exit `tmux` you can use `Ctrl`-`b` followed by `x` (and answer yes to question `Kill pane (y/n)?`.
 And repeat it again to kill next pane. Then `tmux` will exit.
+
+## Running "Video Processing and RabbitMQ" example
+
+We need to install additional dependencies:
+```bash
+sudo apt-get install rabbitmq-server wget ffmpeg php7.1-bcmath
+```
+
+And then basically follow https://github.com/ProdigyView-Toolkit/Microservices-Examples-PHP#video-processing-and-rabbitmq:
+```bash
+cd ~/projects/Microservices-Examples-PHP/video
+# NOTE: I rather use update instead of install:
+composer update
+```
+Ensure there is no error in `composer update` output (it often means that some required php extension
+is not installed).
+
+Run server in one terminal/pane:
+```bash
+cd ../video # ensure that your NOT in email directory any longer!
+php7.1 server.php
+```
+
+And run client in another terminal/pane:
+```bash
+cd ../video # ensure that your NOT in email directory any longer!
+php7.1 client.php
+  Sent Video To Server!'
+```
+On server pane you should see progress:
+```
+--2019-06-08 09:16:17--  https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_20mb.mp4
+
+# wget progress
+Resolving sample-videos.com (sample-videos.com)... 45.249.110.23
+Connecting to sample-videos.com (sample-videos.com)|45.249.110.23|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 21069678 (20M) [video/mp4]
+Saving to: âvideo.mp4â
+
+# followed by ffmpeg progress
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (native) -> h264 (libx264))
+  Stream #0:1 -> #0:1 (aac (native) -> aac (native))
+Press [q] to stop, [?] for help
+frame=  510 fps=7.4 q=28.0 size=    3139kB time=00:00:20.37 bitrate=1262.0kbits/s speed=0.296x
+
+# NOTE: The video conversion may take few minutes to finish....
+```
 
 
 # Resources
