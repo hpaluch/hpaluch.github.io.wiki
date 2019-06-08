@@ -154,6 +154,32 @@ Finished Processing
 ```
 Done.
 
+## Restful Crud API
+
+You need to install this additional package:
+```bash
+sudo apt-get install php7.1-curl
+```
+
+And then follow https://github.com/ProdigyView-Toolkit/Microservices-Examples-PHP#restful-crud-api
+(with one exception - I rather used `update` instead of `install`).
+
+Also note that this time server is started using:
+```bash
+cd ../rest
+php7.1 -S 127.0.0.1:8080
+   PHP 7.1.30-1+0~20190531112602.19+stretch~1.gbpab9d28 Development Server started at Sat Jun  8 09:34:12 2019
+   Listening on http://127.0.0.1:8080
+   Document root is /home/ansible/projects/Microservices-Examples-PHP/rest
+   Press Ctrl-C to quit.
+```
+
+And client (standard):
+```bash
+cd ../rest
+```
+
+
 # Resources
 * [PHP Microservices — Send Emails Over Sockets](https://medium.com/helium-mvc/php-microservices-send-emails-over-sockets-977e9f8f3c3d)
 * [PridgyView Toolkit - GitHub project](https://github.com/ProdigyView-Toolkit/prodigyview)
