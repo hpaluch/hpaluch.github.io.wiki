@@ -48,13 +48,13 @@ cd Microservices-Examples-PHP
 
 ## Running e-mail example:
 
-We may partially follow https://github.com/ProdigyView-Toolkit/Microservices-Examples-PHP#how-to-run
 
 Install any Mail Transport Agent (MTA) - the example require
 command `/usr/sbin/sendmail` in the system. Try for example:
 ```bash
 sudo apt-get install exim4
 ```
+We may partially follow https://github.com/ProdigyView-Toolkit/Microservices-Examples-PHP#how-to-run
 
 ```bash
 cd ~/projects/Microservices-Examples-PHP/email
@@ -65,7 +65,7 @@ composer update
 
 Now we can prepare tmux:
 * run `tmux` command
-* press `Ctrl`-`b` followed by `"` to open new pane.
+* press `Ctrl`-`b` followed by `"` (without `Ctrl` !) to open new pane.
 
 
 Now press `Ctrl`-`b` followed by `;` to swith to upper pane.
@@ -81,7 +81,7 @@ And enter command:
 php7.1 client.php
    Message Sent
 ```
-In server pane you should see messsage `Processing...`
+In server pane you should see new message `Processing...`
 
 
 NOTE: The e-mail will be not actually delivered, however you can
@@ -100,7 +100,9 @@ To end server do this:
 
 Now you can go to next example...
 
-TODO ….
+NOTE: To completely exit `tmux` you can use `Ctrl`-`b` followed by `x` (and answer yes to question `Kill pane (y/n)?`.
+And repeat it again to kill next pane. Then `tmux` will exit.
+
 
 # Resources
 * [PHP Microservices — Send Emails Over Sockets](https://medium.com/helium-mvc/php-microservices-send-emails-over-sockets-977e9f8f3c3d)
