@@ -21,7 +21,8 @@ Here shall be published my tips manuals and tutorials.
 
 * AWS (Cloud)
   * [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]
-  * [Create S3 static website with logging using HashiCorp's Terraform](https://github.com/hpaluch/terraform-examples)
+  * [HashiCorp's Terraform examples for AWS](https://github.com/hpaluch/terraform-examples):
+    * [Create S3 static website with logging](https://github.com/hpaluch/terraform-examples/tree/master/s3-website-w-logging)
 
 * Cloud
   * [How to publish serverless app on CloudFlare using Wrangler](https://github.com/hpaluch/wrangler-hello)
