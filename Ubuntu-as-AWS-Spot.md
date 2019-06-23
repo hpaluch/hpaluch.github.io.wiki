@@ -94,13 +94,13 @@ Create `request_spot_ubuntu.json` with this contents - do not forget to replace:
 
 * `your_keypair` with your Key-pair name
 * `sg-12345678` with your security group
-* you can leave `ami-fb171f84` unchanged for Ubuntu 16.04 LTS 20180727, 64-bit
+* you can leave `ami-06e5b20beb4497111` unchanged for Ubuntu 16.04 LTS 20190617, 64-bit
 * you can change Placement/AvailabilityZone to reflect best price
 
 File `request_spot_ubuntu.json`:
 ```json
 {
-  "ImageId": "ami-fb171f84",
+  "ImageId": "ami-06e5b20beb4497111",
   "KeyName": "your_keypair",
   "SecurityGroupIds": [ "sg-12345678" ],
   "InstanceType": "m1.small",
@@ -183,7 +183,7 @@ sudo apt-get upgrade
 
 ## Fix Invalid locale problem
 
-While using Ubuntu 16.04.5 LTS (AMI ID: `ami-fb171f84`) I encountered very strange locale errors on them:
+While using Ubuntu 16.04.5 LTS (AMI ID: `ami-06e5b20beb4497111`) I encountered very strange locale errors on them:
 ```
 perl: warning: Setting locale failed.
 perl: warning: Please check that your locale settings:
