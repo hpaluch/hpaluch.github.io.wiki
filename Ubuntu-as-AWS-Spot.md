@@ -119,7 +119,7 @@ File `request_spot_ubuntu.json`:
 > * do NOT use VPC - I have no luck fulfilling Spot requests for m1.small in VPC (why?)
 
 > Another note: if you choose improper image the Spot request may return confusing
-> errors (like "Capacity not available)
+> errors (like `Capacity not available`)
 
 * create shell script `request_spot_ubuntu.sh` with contents:
 
