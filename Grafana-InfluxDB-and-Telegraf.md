@@ -1,5 +1,8 @@
 # Grafana InfluxDB and Telegraf
 
+> Last updated on Jun 23 2019 - using latest Ubuntu 16.04 LTS and
+> dependent software.
+
 Here is quick setup - I was just curious what it is all about.
 
 I started reading very nice guide [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]
@@ -11,7 +14,7 @@ Quick overview of components:
 * Grafana  is web UI to visualize data from InfluxDB
 
 Tested operating system:
-* `Ubuntu 16.04.5 LTS xenial`, `20180727`, `amd64` running on AWS, AMI-ID: `ami-fb171f84` using
+* `Ubuntu 16.04.6 LTS xenial`, `20190617`, `amd64` running on AWS, AMI-ID: `ami-06e5b20beb4497111` using
    my [[Run Ubuntu on AWS m1.small as spot instance|Ubuntu as AWS Spot]]  guide
 
 # Setup
@@ -31,10 +34,10 @@ Tested version:
 ```
 ||/ Name           Version      Architecture Description
 +++-==============-============-============-=================================
-ii  influxdb       1.6.0-1      amd64        Distributed time-series database.
+ii  influxdb       1.7.6-1      amd64        Distributed time-series database.
 ```
 
-To install [InfluxDB OSS] v1.6 we will use instructions
+To install [InfluxDB OSS] v1.7 we will use instructions
 from [Installing InfluxDB OSS]:
 ```bash
 curl -sL https://repos.influxdata.com/influxdb.key | sudo apt-key add -
@@ -42,29 +45,23 @@ source /etc/lsb-release
 # btw, we can't use just redirect '>' instead of 'tee' because it will be evaluated BEFORE sudo...
 echo "deb https://repos.influxdata.com/${DISTRIB_ID,,} ${DISTRIB_CODENAME} stable" | \
      sudo tee /etc/apt/sources.list.d/influxdb.list
+# should produce line like:
+#    deb https://repos.influxdata.com/ubuntu xenial stable
 sudo apt-get update -y && sudo apt-get install -y influxdb
 sudo systemctl start influxdb
 ```
 
 Try this command to verify that [InfluxDB OSS] is really running:
 ```bash
-curl -v http://localhost:8086/ping
-   *   Trying 127.0.0.1...
-   * Connected to localhost (127.0.0.1) port 8086 (#0)
-   > GET /ping HTTP/1.1
-   > Host: localhost:8086
-   > User-Agent: curl/7.47.0
-   > Accept: */*
-   > 
-   < HTTP/1.1 204 No Content
-   < Content-Type: application/json
-   < Request-Id: d928f310-9883-11e8-8001-000000000000
-   < X-Influxdb-Build: OSS
-   < X-Influxdb-Version: 1.6.0
-   < X-Request-Id: d928f310-9883-11e8-8001-000000000000
-   < Date: Sun, 05 Aug 2018 07:47:48 GMT
-   < 
-   * Connection #0 to host localhost left intact
+curl -I http://localhost:8086/ping
+
+HTTP/1.1 204 No Content
+Content-Type: application/json
+Request-Id: 0a001b35-958c-11e9-8001-22000a8e479f
+X-Influxdb-Build: OSS
+X-Influxdb-Version: 1.7.6
+X-Request-Id: 0a001b35-958c-11e9-8001-22000a8e479f
+Date: Sun, 23 Jun 2019 07:53:50 GMT
 ```
 
 ## Telegraf
@@ -73,68 +70,155 @@ Tested version:
 ```
 ||/ Name           Version      Architecture Description
 +++-==============-============-============-=================================
-ii  telegraf       1.7.2-1      amd64        Plugin-driven server agent for re
+ii  telegraf       1.11.0-1     amd64        Plugin-driven server agent for re
 ```
 
 The install is much simpler because it uses same repository:
 ```bash
 sudo apt-get install -y telegraf
+sudo systemctl stop telegraf
+```
+
+> WARNING! Ensure that Telegraf is stopped as soon as possible
+> (using above commands) - otherwise there will be missing metrics
+> in target `InfluxDB`.
+
+
+Uncomment few additional
+metrics to be collected for our [Telegraf system overview Dashboard].
+
+Edit file `/etc/telegraf/telegraf.conf` and uncomment:
+```ini
+[[inputs.net]]
+interfaces = ["eth0"]
+
+[[inputs.netstat]]
+
+[[inputs.interrupts]]
+
+[[inputs.linux_sysctl_fs]]
+
+[[inputs.nstat]]
+
+```
+When finished we can start Telegraf:
+
+```bash
 sudo systemctl start telegraf
 ```
 
-To verify that telegraf is putting data to InfluxDB use:
-```bash
+After start wait at least 10s (which is sample interval) and then
+verify that Telegraf is putting data to InfluxDB database named `telegraf` - use this command:
+```
 influx
-   Connected to http://localhost:8086 version 1.6.0
-   InfluxDB shell version: 1.6.0
+
+Connected to http://localhost:8086 version 1.7.6
+InfluxDB shell version: 1.7.6
+Enter an InfluxQL query
+
 > show databases
-   name: databases
-   name
-   ----
-   _internal
-   telegraf
+
+name: databases
+name
+----
+_internal
+telegraf
+
 > quit
 ```
 
 There should be `telegraf` database listed.
 
+Also you may try this command to see latest data:
+```
+influx -database telegraf -precision rfc3339
+
+Connected to http://localhost:8086 version 1.7.6
+InfluxDB shell version: 1.7.6
+Enter an InfluxQL query
+
+> show measurements
+
+name: measurements
+name
+----
+cpu
+disk
+diskio
+interrupts
+kernel
+linux_sysctl_fs
+mem
+net
+netstat
+nstat
+processes
+soft_interrupts
+swap
+system
+
+> select * from system order by time desc limit 1
+
+name: system
+time                 host       load1 load15 load5 n_cpus n_users uptime uptime_format
+----                 ----       ----- ------ ----- ------ ------- ------ -------------
+2019-06-23T08:12:10Z ip-X-X-X-X 0.01  0.08   0.02  1      1       1863    0:31
+
+> quit
+```
+
+
 # Grafana
 
 Tested version:
 ```
-||/ Name           Version      Architecture Description
-+++-==============-============-============-=================================
-ii  grafana        5.2.2        amd64        Grafana
+|/ Name                  Version         Architecture    Description
++++-=====================-===============-===============-===============================================
+ii  grafana               6.2.4           amd64           Grafana
 ```
+
+> WARNING! 
+>
+> Grafana repository recently moved from `packagecloud.io`
+> to `packages.grafana.com` as noted in https://grafana.com/blog/2019/01/05/movin
+g-to-packages.grafana.com/
 
 We will use setup instructions from [Installing Grafana Debian/Ubuntu]:
 
 ```bash
-echo 'deb https://packagecloud.io/grafana/stable/debian/ stretch main' | \
-     sudo tee /etc/apt/sources.list.d/grafana.list
+sudo add-apt-repository "deb https://packages.grafana.com/oss/deb stable main"
 ```
 
-> NOTE: Please do not overlook that Debian Stretch packages are used even for Ubuntu Xenial
+> NOTE: Please do not overlook that Debian packages are used even for Ubuntu Xenial
 > (there are no specific Ubuntu packages)
 
 And then:
 ```bash
-curl https://packagecloud.io/gpg.key | sudo apt-key add -
+# must produce "OK" at then end of output
+curl https://packages.grafana.com/gpg.key | sudo apt-key add -
 sudo apt-get update -y && sudo apt-get install -y grafana
 ```
 
-Enable and start Grafana:
+Enable and start Grafana as hinted by notes from install:
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable grafana-server
 sudo systemctl start grafana-server
 ```
 
+> WARNING!
+>
+> We use plain insecure (not-encrypted) `http` connection on port `3000`.
+> Such setup may be used for temporary testing purpose only. 
+> 
+> It is strongly recommended to use frontend `Apache` or `Nginx` for
+> https support.
+
 Now we need to login to Grafana and import dashboard for Telegraf  using:
 * open your Grafana page at `http://YOUR_SERVER_IP:3000`
   
   > NOTE: If you are using AWS, ensure that your _AWS Security Group_ allows
-  > access to tcp port 3000 (grafana Web UI)
+  > access to tcp port 3000 (Grafana Web UI)
 
 * login using default login/password: `admin/admin`
 * you will be asked to change this password
@@ -167,7 +251,7 @@ Now you should see picture like this bellow:
 
 [Installing Grafana Debian/Ubuntu]: http://docs.grafana.org/installation/debian/
 [Installing Telegraf]: https://docs.influxdata.com/telegraf/v1.7/introduction/installation/
-[InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/
-[Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.6/introduction/installation/#influxdb-oss-networking-ports
+[InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.7/introduction/
+[Installing InfluxDB OSS]: https://docs.influxdata.com/influxdb/v1.7/introduction/installation/#influxdb-oss-networking-ports
 [Using Telegraf, InfluxDB and Grafana to Monitor Network Statistics]: https://lkhill.com/telegraf-influx-grafana-network-stats/
-
+[Telegraf system overview Dashboard]: https://grafana.com/dashboards/914
