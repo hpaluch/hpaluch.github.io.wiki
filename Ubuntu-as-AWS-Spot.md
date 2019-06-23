@@ -128,7 +128,7 @@ et -ex
 cd `dirname $0`
 dryrun=" --dry-run "
 
-aws ec2 request-spot-instances $dryrun --spot-price 0.0075 \
+aws ec2 request-spot-instances $dryrun --spot-price 0.0049 \
    --instance-count 1 \
    --type one-time \
    --launch-specification file://`pwd`/request_spot_ubuntu.json
