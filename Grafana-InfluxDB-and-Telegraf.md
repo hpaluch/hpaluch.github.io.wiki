@@ -242,6 +242,55 @@ Now you should see picture like this bellow:
 
 [[files/grafana-telegraf.png|alt=Grafana showing Telegraf data Dashboard]]
 
+# Bugs/Workarounds
+
+## Panel "Disk I/O requests" shows no data
+
+Let's look into influxDB what disk names are collected:
+```
+influx -database telegraf -precision rfc3339
+
+> show tag values from diskio with key="name"
+
+name: diskio
+key  value
+---  -----
+name loop0
+name loop1
+name xvda1
+name xvda2
+name xvda3
+
+> quit
+```
+
+Now go to your Grafana Dashboard and:
+* click on title of graph `Disk I/O requests`
+* click on `Edit...`
+* in query 
+
+  ```
+SELECT non_negative_derivative(mean(reads),1s) as "read"
+  FROM "diskio"
+ WHERE "host" =~ /$server$/
+   AND "name" =~ /(v|s)d[a-z]$/
+   AND $timeFilter GROUP BY time($interval), *
+  ```
+* replace  expression on `name` (obvious problem - Ubuntu/AWS numbers disks like partitions
+  and also there is additional `x` before disk name):
+  ```
+  AND "name" =~ /xvda[0-9]$/
+  ```
+* click on chart - it should immediately update with data (no longer `missing data`)
+* now press `Save` (floppy disk icon at the top of page)
+* confirm `Save`
+* and then click on Left arrow `<-` at the left top of page to return to dashboard.
+
+Same solution could be used for these graphs:
+* `Disk I/O bytes`
+* `Disk I/O time`
+
+
 # Resources
 
 * [Installing InfluxDB OSS]
