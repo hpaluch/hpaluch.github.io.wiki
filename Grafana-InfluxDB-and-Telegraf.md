@@ -270,14 +270,15 @@ Now go to your Grafana Dashboard and:
 * in query 
 
   ```
-SELECT non_negative_derivative(mean(reads),1s) as "read"
-  FROM "diskio"
- WHERE "host" =~ /$server$/
-   AND "name" =~ /(v|s)d[a-z]$/
-   AND $timeFilter GROUP BY time($interval), *
+  SELECT non_negative_derivative(mean(reads),1s) as "read"
+    FROM "diskio"
+   WHERE "host" =~ /$server$/
+     AND "name" =~ /(v|s)d[a-z]$/
+     AND $timeFilter GROUP BY time($interval), *
   ```
 * replace  expression on `name` (obvious problem - Ubuntu/AWS numbers disks like partitions
   and also there is additional `x` before disk name):
+
   ```
   AND "name" =~ /xvda[0-9]$/
   ```
