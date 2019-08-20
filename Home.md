@@ -14,6 +14,7 @@ Here shall be published my tips manuals and tutorials.
   * [Connecting I2C EEPROM 24C01C to STM NUCLEO-F767ZI board](https://github.com/hpaluch/stm32-i2c-24c01c) - also
     this is my 1st project using [STM32CubeMX] code generator (in practice the only way how
     to initialize complex peripherals)
+  * [USB CDC (Virtual COM port) example for STM32F7 NUCLEO-F767ZI board](https://github.com/hpaluch-pil/stm32-usb-cdc1)
 
 * ARM development with Raspberry PI
   * [Connecting CMJCU-75 board with I2C LM75A to Raspberry PI ](https://github.com/hpaluch/pi-lm75a)
