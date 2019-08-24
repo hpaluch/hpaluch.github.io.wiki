@@ -46,7 +46,7 @@ Now we can write `*.raw` image to physical image.
 - double-click on last entry labeled `FILE`
 - select your `*.raw` image
 - click on `Continue`
-- select your target HDD drive - ensure that it is riggt-one !!!
+- select your target HDD drive - ensure that it is right-one !!!
 - click on `Continue`
 - **double check that Target drive is correct!!!**
 - then click on `Start` to write `*.raw` image to physical disk
