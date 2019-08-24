@@ -65,7 +65,7 @@ However modern Linux versions (tested Debian9) should boot fine - because initia
 all kernel modules, and root filesystem is typically identified by UUID (which forces kernel to scan all disk
 to find the right one). You may need to also edit `/etc/network/interfaces` to correct name of network card, etc...
 
-## Bonus resizing LVM disks
+## Bonus: resizing LVM disks
 
 Typically physical HDD are larger than RAW image - so to fully use them we may need to enlarge partitions.
 Here is typical Debian disk layout:
