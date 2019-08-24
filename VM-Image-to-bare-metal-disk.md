@@ -68,45 +68,144 @@ to find the right one). You may need to also edit `/etc/network/interfaces` to c
 ## Bonus: resizing LVM disks
 
 Typically physical HDD are larger than RAW image - so to fully use them we may need to enlarge partitions.
-Here is typical Debian disk layout:
-1 - /dev/sdX1 - /boot
-2 - /dev/sdX2 - extended partition
-3 - /dev/sdX5 - logical LVM partition
+Here is typical Debian disk layout as seen by parted:
+```
+parted /dev/sda
+...
+(parted) print
+Model: ST340016 A (scsi)
+Disk /dev/sda: 40.0GB
+Sector size (logical/physical): 512B/512B
+Partition Table: msdos
+Disk Flags:
+
+Number  Start   End     Size    Type      File system  Flags
+ 1      1049kB  256MB   255MB   primary   ext2         boot
+ 2      257MB   34.4GB  34.1GB  extended
+ 5      257MB   34.4GB  34.1GB  logical                lvm
+```
+
+1 - `/dev/sdX1` - /boot
+2 - `/dev/sdX2` - extended partition
+5 - `/dev/sdX5` - logical LVM partition
 
 I used following command to resize LVM partition and later enlarge swap etc...
-* run parted on right disk, in my case `parted /dev/sdc`
-* resize extended partition (number 2 in my case) using this `parted` command:
+* run parted on right disk, in my case `parted /dev/sda`
+* resize extended partition (number 2 in my case) using this `parted` command (replace `40GB` with
+  size of your entire disk - in my case `40GB`):
   ```
-  resizepart 2
-  ```
-* when asked for size, type slightly larger size than is your disk - in my case I used:
-  ```
-  80GB
+  resizepart 2 41GB
   ```
 * parted will happily truncate that number to fit on disk
-* resize logical partition - in my case:
+* resize logical partition same way as extended partition - in my case:
   ```
-  resizepart 3
+  resizepart 5 40GB
   ```
-* again - when asked for size enter slightly larger value than is your disk size.
+* rather `print` to see what has been done:
+  ```
+  (parted) print
+  Model: ST340016 A (scsi)
+  Disk /dev/sda: 40.0GB
+  Sector size (logical/physical): 512B/512B
+  Partition Table: msdos
+  Disk Flags:
+
+  Number  Start   End     Size    Type      File system  Flags
+   1      1049kB  256MB   255MB   primary   ext2         boot
+   2      257MB   40.0GB  39.7GB  extended
+   5      257MB   40.0GB  39.7GB  logical                lvm
+  ```
 * then enter `quit` command to quite parted
 * now reboot OS to ensure that kernel sees new partitions:
   ```
   init 6
   ```   
-* after reboot we need to tell LVM that it can utilise new larger partition - in my case using command:
-  ```
-  pvresize /dev/sdc5
-  ```
-* now you can enlarge any of LVM partition you want - for example to addd 8GB to swap:
-  ```
-  lvextend -L +8G /dev/mapper/my-swap
-  ```
-* NOTE: you need to deactivate swap (using `swapoff -a`), format new swap using `mkswap /dev/mapper/my-swap`
-  and update Swap UUID in your `/etc/fstab` to make it working.
 
-To resize filesystem you may find many resource on Internet. It is very similar (only need to add `resize2fs` or other
-correct command).
+NOTE: After reboot my hard-drive letter suddenly changed from `/dev/sda` to expected `/dev/sdc` - do NOT
+ask me why - but be ready and double check what are you editing...
+
+* after reboot we need to tell LVM that it can utilise new larger partition - in my case using command:
+  ```bash
+  # see current Physical Volume sizes
+  pvs
+  PV         VG          Fmt  Attr PSize  PFree
+  /dev/sdc5  debian-9-vg lvm2 a--  31.76g    0
+
+  pvresize /dev/sdc5
+  Physical volume "/dev/sdc5" changed
+  1 physical volume(s) resized / 0 physical volume(s) not resized
+
+  # notice that PFree changed from 0 to 5.25g 
+  pvs
+  PV         VG          Fmt  Attr PSize  PFree
+  /dev/sdc5  debian-9-vg lvm2 a--  37.01g 5.25g
+  ```
+* now you can enlarge any of LVM partition you want - for example to add 2GB to swap:
+  ```
+  lvscan
+  ACTIVE            '/dev/debian-9-vg/root' [31.26 GiB] inherit
+  ACTIVE            '/dev/debian-9-vg/swap_1' [512.00 MiB] inherit
+
+  lvextend -L +2G /dev/mapper/debian--9--vg-swap_1
+  Size of logical volume debian-9-vg/swap_1 changed from 512.00 MiB (128 extents) to 2.50 GiB (640 extents).
+  Logical volume debian-9-vg/swap_1 successfully resized.
+
+  # NOTICE how the swap1 size changed from 512Mib to 2.50GiB
+  lvscan
+  ACTIVE            '/dev/debian-9-vg/root' [31.26 GiB] inherit
+  ACTIVE            '/dev/debian-9-vg/swap_1' [2.50 GiB] inherit
+  ```
+* Now we need to reformat swap - using these steps:
+  - turn off all swaps:
+    ```bash
+    swapoff -a
+    ```
+  - reformat swap - ignore warning:
+    ```bash
+    mkswap /dev/debian-9-vg/swap_1
+    mkswap: /dev/debian-9-vg/swap_1: warning: wiping old swap signature.
+    Setting up swapspace version 1, size = 2.5 GiB (2684350464 bytes)
+    no label, UUID=d282e354-d0cc-486a-b8b0-641f6c239dff
+    ```
+  - no edit your `/etc/fstab` and update UUID of your swap line, in my example:
+    ```
+    UUID=d282e354-d0cc-486a-b8b0-641f6c239dff none            swap    sw              0       0
+    ```
+  - now turn on all swaps:
+    ```bash
+    swapon -a
+    ```
+
+Fixing creepy suspend: By default Debian attempts to suspend/resume OS to swap partition. When swap
+partition UUID changes - you need to also:
+- update `/etc/initramfs-tools/conf.d/resume` - I strongly recommend to completely turn it off using:
+  ```
+  RESUME=none
+  ```
+- update initial ramdisk using:
+  ```
+  update-initramfs -u
+  ```
+
+To resize filesystem we need to use `lvresize` with `-r` argument, for example to add 2GB to existing root fs:
+```bash
+lvscan
+  ACTIVE            '/dev/debian-9-vg/root' [31.26 GiB] inherit
+  ACTIVE            '/dev/debian-9-vg/swap_1' [2.50 GiB] inherit
+
+lvresize -r -L +2G /dev/mapper/debian--9--vg-root
+  Size of logical volume debian-9-vg/root changed from 31.26 GiB (8002 extents) to 33.26 GiB (8514 extents).
+  Logical volume debian-9-vg/root successfully resized.
+resize2fs 1.43.4 (31-Jan-2017)
+Filesystem at /dev/mapper/debian--9--vg-root is mounted on /; on-line resizing required
+old_desc_blocks = 4, new_desc_blocks = 5
+The filesystem on /dev/mapper/debian--9--vg-root is now 8718336 (4k) blocks long.
+
+lvscan
+  ACTIVE            '/dev/debian-9-vg/root' [33.26 GiB] inherit
+  ACTIVE            '/dev/debian-9-vg/swap_1' [2.50 GiB] inherit
+```
+Done!
 
 --hp
 
