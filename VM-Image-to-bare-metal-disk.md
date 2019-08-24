@@ -21,7 +21,7 @@ I have installed QEMU for Windows which contains handy `qemu-img.exe` utility pr
 
 ## Installing DD like utility
 
-I decided to use http://hddguru.com/software/HDD-Raw-Copy-Tool/. Download: http://hddguru.com/software/HDD-Raw-Copy-Tool/HDDRawCopy1.10Portable.exe
+I decided to use http://hddguru.com/software/HDD-Raw-Copy-Tool/. Just Download portable version: http://hddguru.com/software/HDD-Raw-Copy-Tool/HDDRawCopy1.10Portable.exe
 
 # Converting Virtual Disk image to physical disk
 
@@ -84,6 +84,9 @@ Number  Start   End     Size    Type      File system  Flags
  2      257MB   34.4GB  34.1GB  extended
  5      257MB   34.4GB  34.1GB  logical                lvm
 ```
+
+> WARNING! Double check correct HDD name it may even sometimes change across reboot (some BIOSes sometimes
+> reorder logical drive order when booting from different drive...)
 
 1 - `/dev/sdX1` - /boot
 2 - `/dev/sdX2` - extended partition
