@@ -13,17 +13,17 @@ We will need following software to do this task:
 * good image converter to convert `*.vdi` or `*.vmdk` VirtualBox iamges to raw images
 * Windows `dd` like utility to write `*.raw` image to physical disk.
 
-== Installing Image converter
+## Installing Image converter
 
 I have installed QEMU for Windows which contains handy `qemu-img.exe` utility pretty suitable for this task.
 - Download QEMU from: https://qemu.weilnetz.de/w64/ in my case I downloaded: https://qemu.weilnetz.de/w64/qemu-w64-setup-20190815.exe
 * install QEMU obvious way (double click on downloaded `qemu-w64-setup-20190815.exe` and confirm everything).
 
-== Installing DD like utility
+## Installing DD like utility
 
 I decided to use http://hddguru.com/software/HDD-Raw-Copy-Tool/. Download: http://hddguru.com/software/HDD-Raw-Copy-Tool/HDDRawCopy1.10Portable.exe
 
-= Converting Virtual Disk image to physical disk
+# Converting Virtual Disk image to physical disk
 
 At first we use `qemu-img.exe` to convert virtual disk to `RAW` disk (which is exactly uncompressed disk image - sector by sector). Here is typical command to do this:
 
