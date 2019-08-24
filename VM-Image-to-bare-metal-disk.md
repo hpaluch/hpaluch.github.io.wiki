@@ -98,9 +98,10 @@ I used following command to resize LVM partition and later enlarge swap etc...
 * resize extended partition (number 2 in my case) using this `parted` command (replace `40GB` with
   size of your entire disk - in my case `40GB`):
   ```
-  resizepart 2 41GB
+  resizepart 2 40GB
   ```
-* parted will happily truncate that number to fit on disk
+* parted will happily truncate that number to fit on disk. Warning - do not use sizes larger
+  than reported disk size - parted will report error in this case.
 * resize logical partition same way as extended partition - in my case:
   ```
   resizepart 5 40GB
@@ -119,7 +120,7 @@ I used following command to resize LVM partition and later enlarge swap etc...
    2      257MB   40.0GB  39.7GB  extended
    5      257MB   40.0GB  39.7GB  logical                lvm
   ```
-* then enter `quit` command to quite parted
+* then enter `quit` command to quit parted
 * now reboot OS to ensure that kernel sees new partitions:
   ```
   init 6
@@ -181,7 +182,7 @@ ask me why - but be ready and double check what are you editing...
     ```
 
 Fixing creepy suspend: By default Debian attempts to suspend/resume OS to swap partition. When swap
-partition UUID changes - you need to also:
+partition UUID changes - you may need to also do this (but only if they use UUID):
 - update `/etc/initramfs-tools/conf.d/resume` - I strongly recommend to completely turn it off using:
   ```
   RESUME=none
