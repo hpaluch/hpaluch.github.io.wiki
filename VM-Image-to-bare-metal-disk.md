@@ -56,6 +56,7 @@ it is typically:
 - F8 (Zotac) 
 - F11 (Microstar?)
 - F12 (Dell)
+
 And hope to boot your OS from physical disk.
 
 NOTE: Some operating systems (most Windows) are unable to boot from different hardware (you may
