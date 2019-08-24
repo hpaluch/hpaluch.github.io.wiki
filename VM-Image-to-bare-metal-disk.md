@@ -90,17 +90,19 @@ Number  Start   End     Size    Type      File system  Flags
 > reorder logical drive order when booting from different drive...)
 
 1 - `/dev/sdX1` - /boot
+
 2 - `/dev/sdX2` - extended partition
+
 5 - `/dev/sdX5` - logical LVM partition
 
 I used following command to resize LVM partition and later enlarge swap etc...
 * run parted on right disk, in my case `parted /dev/sda`
 * resize extended partition (number 2 in my case) using this `parted` command (replace `40GB` with
-  size of your entire disk - in my case `40GB`):
+  size of your entire disk - as reported on `parted` startup):
   ```
   resizepart 2 40GB
   ```
-* parted will happily truncate that number to fit on disk. Warning - do not use sizes larger
+* parted will happily truncate that number to fit on disk. Warning: do not use sizes larger
   than reported disk size - parted will report error in this case.
 * resize logical partition same way as extended partition - in my case:
   ```
@@ -120,7 +122,7 @@ I used following command to resize LVM partition and later enlarge swap etc...
    2      257MB   40.0GB  39.7GB  extended
    5      257MB   40.0GB  39.7GB  logical                lvm
   ```
-* then enter `quit` command to quit parted
+* then enter `quit` command to quit `parted`
 * now reboot OS to ensure that kernel sees new partitions:
   ```
   init 6
@@ -172,7 +174,7 @@ ask me why - but be ready and double check what are you editing...
     Setting up swapspace version 1, size = 2.5 GiB (2684350464 bytes)
     no label, UUID=d282e354-d0cc-486a-b8b0-641f6c239dff
     ```
-  - no edit your `/etc/fstab` and update UUID of your swap line, in my example:
+  - now edit your `/etc/fstab` and update `UUID` value on your swap line, in my example:
     ```
     UUID=d282e354-d0cc-486a-b8b0-641f6c239dff none            swap    sw              0       0
     ```
