@@ -10,7 +10,7 @@ convert some of my VMs back to bare metal - using these IDE disks.
 # Setup
 
 We will need following software to do this task:
-* good image converter to convert `*.vdi` or `*.vmdk` VirtualBox iamges to raw images
+* good image converter to convert `*.vdi` or `*.vmdk` VirtualBox images to raw images
 * Windows `dd` like utility to write `*.raw` image to physical disk.
 
 ## Installing Image converter
