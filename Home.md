@@ -96,6 +96,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Simple MySQL benchmarks]]
   * [[Hypervisor Memory overcommit tests]]
   * [[Hyper-V Server 2016 setup]]
+  * [[VM Image to bare-metal disk]]
 
 * Windows related
   * [[RDP from Linux]]
@@ -108,7 +109,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Favorite programs for Windows]]
   * [[gVim printing in Fixedsys font]]
   * [[Active Directory tips]]   
-
+   
 # Resources
 
 * [[Henryk's website|http://www.henryx.info]]
