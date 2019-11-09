@@ -49,8 +49,20 @@ Using `Legacy Import` in `MPLAB X IDE` does not work well  - see https://www.mic
 
 Hmm...
 
+# MPLAB® Code Configurator
+
+[MPLAB Code Configurator][MPLAB Code Configurator] (also known as shortuct `MCC`) is official wizard like tool that can be used to generate C templates with
+code for hardware configuration and support functions. It can be installed as Plugin to `MPLAB X IDE`.
 
 
+The number of supported MCUs (mostly PIC24, dsPIC33) is limited.
+Current list is available from http://ww1.microchip.com/downloads/en/DeviceDoc/release_notes_3_15.pdf
+
+Problem: The `PIC24HJ` series (the `PIC24HJ128GP502` is included with [Microstick II][PIC Microstick II]) is NOT supported
+by MCC.
+
+
+[MPLAB Code Configurator]: https://www.microchip.com/mplab/mplab-code-configurator
 [XC compilers]: https://www.microchip.com/mplab/compilers
 [MPLAB X IDE]: https://www.microchip.com/mplab/mplab-x-ide
 [TME.eu Microstick II]: https://www.tme.eu/cz/details/dm330013-2/vyvojove-kity-pro-obvody-microchip/microchip-technology/
