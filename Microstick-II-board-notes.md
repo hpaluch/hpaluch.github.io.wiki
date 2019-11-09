@@ -12,7 +12,7 @@ Here are my 1st thoughts:
 I strongly recommend to start running `MPLAB X IPE` (v5.25 in my case) to verify that hardware
 connection is working:
 
-* install latest version of `MPLAB X IDE` (which contains also `MPLAB X IPE`)
+* install latest version of [MPLAB X IDE][MPLAB X IDE] (which contains also `MPLAB X IPE`).  Tested version `v5.25`
 * ensure that switch is in `A` position on board
 * there should be already placed `PIC32MX250F128B` in socket of board
 * connect `Microstick II` to your PC using *provided* (from `Microstick II` package) USB cable.
@@ -44,5 +44,6 @@ Now you can proceed further
 - run `MPLAB X IDE`
 - use `Import legacy` to import above example project.
 
+[MPLAB X IDE]: https://www.microchip.com/mplab/mplab-x-ide
 [TME.eu Microstick II]: https://www.tme.eu/cz/details/dm330013-2/vyvojove-kity-pro-obvody-microchip/microchip-technology/
 [PIC Microstick II]: https://www.microchip.com/DevelopmentTools/ProductDetails/dm330013-2
