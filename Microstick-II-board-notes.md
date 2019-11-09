@@ -1,0 +1,47 @@
+I recently bought [PIC Microstick II][Microstick II] demo board from [TME.eu Microstick II][tme.eu] - nice tiny and simple
+board for PIC24, dsPIC(33) and PIC32MX PDIP-28 microcontrollers.
+
+Here are my 1st thoughts:
+
+# USB cable
+
+> Ensure that you are using *PROVIDED* USB cable only! When I tried old stock cable
+> I got very weird errors (both timeouts and power suppply errors)
+
+# Checking hardware connection for the 1st time.
+
+I strongly recommend to start running `MPLAB X IPE` (v5.25 in my case) to verify that hardware
+connection is working:
+
+* install latest version of `MPLAB X IDE` (which contains also `MPLAB X IPE`)
+* ensure that switch is in `A` position on board
+* there should be already placed `PIC32MX250F128B` in socket of board
+* connect `Microstick II` to your PC using *provided* (from `Microstick II` package) USB cable.
+* run `MPLAB X IPE`
+* select:
+  - family: `32-bit MCUs (PIC32)`
+  - Device: `PIC32MX250F128B`
+  - click on `Apply`
+  - Tool: `Starter Kits (PKOB) S.No: BURxxxxx` (it should be already selected
+* now click on `Connect`
+
+You should see messages like:
+```
+Connecting to Starter Kit on Board...
+
+Currently loaded firmware on Starter Kit on Board
+Firmware Suite Version.....01.56.00
+Firmware type..............PIC32MX
+Programmer to target power is enabled - VDD = 3.250000 volts.
+Target device PIC32MX250F128B found.
+Device ID Revision = A1
+```
+
+Now you can proceed further
+- exit `MPLAB X IPE` (to avoid sharing conflict)
+- download and unpack `MicroStickII PIC32 Code Example` from https://www.microchip.com/DevelopmentTools/ProductDetails/dm330013-2#additional-summary 
+- run `MPLAB X IDE`
+- use `Import legacy` to import above example project.
+
+[TME.eu Microstick II]: https://www.tme.eu/cz/details/dm330013-2/vyvojove-kity-pro-obvody-microchip/microchip-technology/
+[PIC Microstick II]: https://www.microchip.com/DevelopmentTools/ProductDetails/dm330013-2
