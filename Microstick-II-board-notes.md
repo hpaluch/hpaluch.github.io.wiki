@@ -1,4 +1,4 @@
-I recently bought [PIC Microstick II][Microstick II] demo board from [TME.eu Microstick II][tme.eu] - nice tiny and simple
+I recently bought [Microstick II][PIC Microstick II] demo board from [TME.eu Microstick II][tme.eu] - nice tiny and simple
 board for PIC24, dsPIC(33) and PIC32MX PDIP-28 microcontrollers.
 
 Here are my 1st thoughts:
