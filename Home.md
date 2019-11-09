@@ -68,6 +68,7 @@ Here shall be published my tips manuals and tutorials.
     PWM on PIC10F206
   * [Sound 10F206](https://bitbucket.org/hpaluch/sound10f206.x) simple sound and blinking LEDs - introductory
     project with PIC10F206 - heavily inspired by [Gooligum PIC tutorials - intro to baseline PIC & MPASM](http://www.gooligum.com.au/tutorials.html)
+  * [[Microstick II board notes]]
 
 * QNX Neutrino RTOS 7
   * [Demonstrate flock(2) pitfalls on some QNX RTOS 7 filesystems](https://github.com/hpaluch/flock_demo)
