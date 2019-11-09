@@ -1,5 +1,4 @@
-I recently bought [Microstick II][PIC Microstick II] demo board from [TME.eu Microstick II][tme.eu] - nice tiny and simple
-board for PIC24, dsPIC(33) and PIC32MX PDIP-28 microcontrollers.
+I recently bought [Microstick II][PIC Microstick II] demo board from [tme.eu][TME.eu Microstick II] - nice tiny and simple board for PIC24, dsPIC(33) and PIC32MX PDIP-28 micro-controllers.
 
 Here are my 1st thoughts:
 
@@ -36,6 +35,8 @@ Programmer to target power is enabled - VDD = 3.250000 volts.
 Target device PIC32MX250F128B found.
 Device ID Revision = A1
 ```
+
+# Import example project for PIC32MX
 
 Now you can proceed further
 - exit `MPLAB X IPE` (to avoid sharing conflict)
