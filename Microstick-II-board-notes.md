@@ -38,12 +38,38 @@ Device ID Revision = A1
 
 # Import example project for PIC32MX
 
+Ensure that you have installed
+- latest [MPLAB X IDE][MPLAB X IDE] - you should confirm all additional environments (XC8, XC16, and XC32)
+- for this PIC32MX example you alos need to install
+  latest XC32 compiler from [XC compilers][XC compilers] download page.
+
+NOTE:
+
+If you installed compiler into non-default location you ikely need to register
+it in `MPLAB X IDE`:
+- run `MPLAB X IDE`
+- go to `Tools` -> `Options` -> `Embedded` -> `Build tools`
+- click on `Add...` and add path like `D:\APP\Microchip\xc32\v2.30\bin` in my example
+- repeat above steps for all installed compilers.
+
+
 Now you can proceed further
-- exit `MPLAB X IPE` (to avoid sharing conflict)
+- exit `MPLAB X IPE` if it is still running (to avoid sharing conflict)
 - download and unpack `MicroStickII PIC32 Code Example` from https://www.microchip.com/DevelopmentTools/ProductDetails/dm330013-2#additional-summary 
 - run `MPLAB X IDE`
-- use `Import legacy` to import above example project.
+- click on `Start page` -> `Projects` -> `Import legacy`  to import above example project.
+- when asked click on `Browse...` and select `BlinkLED.mcp`
+- change device (!) to correct one: `PIC32MX250F128B` (the easiest way is to paste 
+  full MCU name into `Device:` combo-box.
+- on "Select tool" page select `Microchip kits` -> `Starter kits (PKOB)` -> `Microstick II SK`
+- now select your `XC32` compiler on `Select compiler` page
+- review and possibly change `Project Location:` (it will try to created it in original legacy project which
+  is a bit odd).
+- now click on Next and Finish
 
+
+
+[XC compilers]: https://www.microchip.com/mplab/compilers
 [MPLAB X IDE]: https://www.microchip.com/mplab/mplab-x-ide
 [TME.eu Microstick II]: https://www.tme.eu/cz/details/dm330013-2/vyvojove-kity-pro-obvody-microchip/microchip-technology/
 [PIC Microstick II]: https://www.microchip.com/DevelopmentTools/ProductDetails/dm330013-2
