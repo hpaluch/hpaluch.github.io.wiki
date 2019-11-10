@@ -47,7 +47,9 @@ Complier:	MPLAB C32 v1 or higher
 
 Using `Legacy Import` in `MPLAB X IDE` does not work well  - see https://www.microchip.com/forums/m977477.aspx
 
-Hmm...
+I "solved" this problem creating my own project using [MPLAB Harmony Configurator 3 Plugin][Harmony].
+The project is available here: https://github.com/hpaluch/pic32mx-blink
+(Note - unlike original project it just blinks LED D6/RA0) at fixed rate).
 
 # MPLAB® Code Configurator
 
@@ -62,6 +64,7 @@ Problem: The `PIC24HJ` series (the `PIC24HJ128GP502` is included with [Microstic
 by MCC.
 
 
+[Harmony]: https://www.microchip.com/mplab/mplab-harmony
 [MPLAB Code Configurator]: https://www.microchip.com/mplab/mplab-code-configurator
 [XC compilers]: https://www.microchip.com/mplab/compilers
 [MPLAB X IDE]: https://www.microchip.com/mplab/mplab-x-ide
