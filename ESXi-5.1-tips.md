@@ -45,13 +45,13 @@ See below for example...
 I tested `ESXi510-201605001.zip` you can find it this way (as of 1/2020):
 - go to "Product Patches": https://my.vmware.com/group/vmware/patch
 - select:
-  - "Select a Product": `ESXi (embeddable and installable)
+  - "Select a Product": `ESXi (embeddable and installable)`
   - "Version": `5.1.0`
 - click on "Search"
 
 There should be list with 1st item:
-- ESXi510-201605001
-- build number: 3872664 - https://kb.vmware.com/s/article/2141429
+- name: `ESXi510-201605001`
+- build number: `3872664` - details on: https://kb.vmware.com/s/article/2141429
 - file: `ESXi510-201605001.zip` (click on blue "Download" button there)
 
 To install `ESXi510-201605001.zip` do this:
@@ -61,22 +61,22 @@ To install `ESXi510-201605001.zip` do this:
 
 1. Query available profiles (notice `sources` keyword):
 
-```
-esxcli software sources profile list -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
+   ```
+   esxcli software sources profile list -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
+   
+   Name                              Vendor        Acceptance Level
+   --------------------------------  ------------  ----------------
+   ESXi-5.1.0-20160504001-standard   VMware, Inc.  PartnerSupported
+   ESXi-5.1.0-20160501001s-standard  VMware, Inc.  PartnerSupported
+   ESXi-5.1.0-20160501001s-no-tools  VMware, Inc.  PartnerSupported
+   ESXi-5.1.0-20160504001-no-tools   VMware, Inc.  PartnerSupported
+   ```
 
-Name                              Vendor        Acceptance Level
---------------------------------  ------------  ----------------
-ESXi-5.1.0-20160504001-standard   VMware, Inc.  PartnerSupported
-ESXi-5.1.0-20160501001s-standard  VMware, Inc.  PartnerSupported
-ESXi-5.1.0-20160501001s-no-tools  VMware, Inc.  PartnerSupported
-ESXi-5.1.0-20160504001-no-tools   VMware, Inc.  PartnerSupported
-```
-
-Typically I use `-standard` profile - to install this update use command (now without `sources`):
-```
-esxcli software profile update -p ESXi-5.1.0-20160504001-standard -d /vmfs/volumes/datastore1/INSTALL/ESXi
+1. Typically I use `-standard` profile - to install this update use command (now without `sources`):
+   ```
+   esxcli software profile update -p ESXi-5.1.0-20160504001-standard -d /vmfs/volumes/datastore1/INSTALL/ESXi
 510-201605001.zip
-```
+   ```
 
 And reboot ESXi.
 
