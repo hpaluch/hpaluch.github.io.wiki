@@ -86,10 +86,12 @@ Now there is big problem:
 - in my case clicking on (from my ESXi home page):
   - http://vsphereclient.vmware.com/vsphereclient/3/8/1/4/2/0/4/VMware-viclient-all-5.1.0-3814204.exe
 - just produces weird error:
+
   ```
-An error occurred while processing your request.
-Reference #132.674d1502.1578745806.12de9023
+  An error occurred while processing your request.
+  Reference #132.674d1502.1578745806.12de9023
   ```
+
 - and this VIClient version is even missing on official client list(!): https://kb.vmware.com/s/article/2089791
 
 So I googled a bit and find it on file sharing server:
