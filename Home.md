@@ -100,7 +100,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Hypervisor Memory overcommit tests]]
   * [[Hyper-V Server 2016 setup]]
   * [[VM Image to bare-metal disk]]
-
+  * [[ESXi 5.1 tips]]
 * Windows related
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
