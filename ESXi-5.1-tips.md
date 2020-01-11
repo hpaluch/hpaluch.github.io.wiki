@@ -22,7 +22,12 @@ Why not use ESXi 6.5
 - AMD X2 CPU not supported
 - Web clients still sucks - especially Download and Upload of OVF files (My God!)
 
-# Where to get it
+# Where to get ESXi 5.1
+
+> WARNING!
+>
+> Ensure that you have valid `VMware vSphere Hypervisor 5 License` key. I'm not sure if you can
+> still get it (I have one when Free Hypervisor was version 5).
 
 As of 1/2020 only ESXi 5.5 is on "Free Hypervisor page", however you can still
 download it from `My Downloads` - try this url:
@@ -33,8 +38,9 @@ NOTE: Ensure that you downloaded both:
 - `VMware-viclient-all-5.1.0-786111.exe`
 
 The ViClient is especially important - sometimes suitable version is no longer available from official downloads!
+See below for example...
 
-# Installing Update 3 patch
+# Installing ESXi 5.1 Update 3 patch
 
 I tested `ESXi510-201605001.zip` you can find it this way (as of 1/2020):
 - go to "Product Patches": https://my.vmware.com/group/vmware/patch
@@ -117,33 +123,5 @@ However:
 - then right-click on VM and select `Upgrade Virtual Hardware`
 - and voila! - when you click on Summary you should see:
   - "VM Version": `vmx-09`
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-TODO
-
-
-
-
-
-
-
-
-
-
 
 
