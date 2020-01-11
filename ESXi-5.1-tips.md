@@ -56,7 +56,7 @@ There should be list with 1st item:
 
 To install `ESXi510-201605001.zip` do this:
 - transfer that file to your target ESXi (you can use datastore browser) - in my
-  case full patch is: `/vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip`
+  case full path is: `/vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip`
 - on your ESXi issue these two commands:
 
 1. Query available profiles (notice `sources` keyword):
