@@ -11,7 +11,7 @@ I decided to install ESXi there. I sticked to version 5.1 for these reasons:
 - it works pretty well with my HW (AMD X2, and NVidia LAN cards).
 
 Why not use ESXi 5.5?
-- `vSphere Client` striped some features (for example edit of new VM version properties)
+- `vSphere Client` striped away some features (for example edit of new VM version properties)
   but **without giving any alternative** (for free ESXi users - without vCenter)
 
 Why not use ESXi 6.0?
@@ -20,7 +20,7 @@ Why not use ESXi 6.0?
 
 Why not use ESXi 6.5?
 - AMD X2 CPU not supported
-- Web clients still sucks - especially Download and Upload of OVF files (My God!)
+- Web client still sucks - especially Download and Upload of OVF files (Oh, My God!)
 
 # Where to get ESXi 5.1
 
