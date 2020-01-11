@@ -1,4 +1,5 @@
-I recently upgraded my old computer (now used mainly for experiments) with:
+I recently upgraded my old computer (now used mainly for experiments) with these specs:
+- MicroStar MS-7250 m'board
 - AMD X2 (64-bit 2 core CPU)
 - 8GB RAM
 - 200GB SATA disk as playground
@@ -22,6 +23,116 @@ Why not use ESXi 6.5
 - Web clients still sucks - especially Download and Upload of OVF files (My God!)
 
 # Where to get it
+
+As of 1/2020 only ESXi 5.5 is on "Free Hypervisor page", however you can still
+download it from `My Downloads` - try this url:
+- https://my.vmware.com/group/vmware/details?productId=285&downloadGroup=VCL-VSP510-ESXI-510-EN
+
+NOTE: Ensure that you downloaded both:
+- `VMware-VMvisor-Installer-5.1.0-799733.x86_64.iso`
+- `VMware-viclient-all-5.1.0-786111.exe`
+
+The ViClient is especially important - sometimes suitable version is no longer available from official downloads!
+
+# Installing Update 3 patch
+
+I tested `ESXi510-201605001.zip` you can find it this way (as of 1/2020):
+- go to "Product Patches": https://my.vmware.com/group/vmware/patch
+- select:
+  - "Select a Product": `ESXi (embeddable and installable)
+  - "Version": `5.1.0`
+- click on "Search"
+
+There should be list with 1st item:
+- ESXi510-201605001
+- build number: 3872664 - https://kb.vmware.com/s/article/2141429
+- file: `ESXi510-201605001.zip` (click on blue "Download" button there)
+
+To install `ESXi510-201605001.zip` do this:
+- transfer that file to your target ESXi (you can use datastore browser) - in my
+  case full patch is: `/vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip`
+- on your ESXi issue these two commands:
+
+1. Query available profiles (notice `sources` keyword):
+
+```
+esxcli software sources profile list -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
+
+Name                              Vendor        Acceptance Level
+--------------------------------  ------------  ----------------
+ESXi-5.1.0-20160504001-standard   VMware, Inc.  PartnerSupported
+ESXi-5.1.0-20160501001s-standard  VMware, Inc.  PartnerSupported
+ESXi-5.1.0-20160501001s-no-tools  VMware, Inc.  PartnerSupported
+ESXi-5.1.0-20160504001-no-tools   VMware, Inc.  PartnerSupported
+```
+
+Typically I use `-standard` profile - to install this update use command (now without `sources`):
+```
+esxcli software profile update -p ESXi-5.1.0-20160504001-standard -d /vmfs/volumes/datastore1/INSTALL/ESXi
+510-201605001.zip
+```
+
+And reboot ESXi.
+
+Now there is big problem:
+- you will be asked to upgrade your `vSphere` client
+- but the link no longer works!
+- in my case clicking on (from my ESXi home page):
+  - http://vsphereclient.vmware.com/vsphereclient/3/8/1/4/2/0/4/VMware-viclient-all-5.1.0-3814204.exe
+- just produces weird error:
+  ```
+An error occurred while processing your request.
+Reference #132.674d1502.1578745806.12de9023
+  ```
+- and this VIClient version is even missing on official client list(!): https://kb.vmware.com/s/article/2089791
+
+So I googled a bit and find it on file sharing server:
+- https://uloz.to/file/tjr0ryjW4Pdd/vmware-viclient-all-5-1-0-3814204-exe
+
+WARNING! I'm not responsible for any damage! However both SHA1 and SHA256 signatures are OK (as of 1/11/2020).
+Now you can upgrade your VIclient and use it :-)
+
+
+
+
+# Random tips
+
+## Getting ESXi version in CLI:
+
+```
+esxcli system version get
+   Product: VMware ESXi
+   Version: 5.1.0
+   Build: Releasebuild-3872664
+   Update: 3
+```
+
+
+## How to create VM version 9
+
+It is a weird at first sight because `New Virtual Machine` wizard offers up to version `8` only.
+And even this page https://kb.vmware.com/s/article/1003746 shows that ESXi 5.1 is supposed to support version `9`
+However:
+- you will create VM version `8` in `New Virtual Machine...` wizard
+- then right-click on VM and select `Upgrade Virtual Hardware`
+- and voila! - when you click on Summary you should see:
+  - "VM Version": `vmx-09`
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 TODO
 
