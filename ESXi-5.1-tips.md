@@ -62,7 +62,8 @@ To install `ESXi510-201605001.zip` do this:
 1. Query available profiles (notice `sources` keyword):
 
    ```
-   esxcli software sources profile list -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
+   esxcli software sources profile list \
+      -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
    
    Name                              Vendor        Acceptance Level
    --------------------------------  ------------  ----------------
@@ -74,8 +75,9 @@ To install `ESXi510-201605001.zip` do this:
 
 1. Typically I use `-standard` profile - to install this update use command (now without `sources`):
    ```
-   esxcli software profile update -p ESXi-5.1.0-20160504001-standard -d /vmfs/volumes/datastore1/INSTALL/ESXi
-510-201605001.zip
+   esxcli software profile update \
+        -p ESXi-5.1.0-20160504001-standard \
+        -d /vmfs/volumes/datastore1/INSTALL/ESXi510-201605001.zip
    ```
 
 And reboot ESXi.
