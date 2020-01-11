@@ -140,4 +140,23 @@ Getting information (including `Driver:`) about specific NIC `vminc0`:
 esxcli network nic get -n vmnic0
 ```
 
+# Guest tips
 
+# Installing Win2008R2 guest under ESXi 5.1U3
+
+To get best performance you should use PVSCSI driver even for system disk. However there is little
+problem - the Win2008R2 driver is not included in stock `/packages/5.1.0/vmtools/windows.iso` - guest
+tools - part of ESXi 5.1 install (it seems that there are only Win2003 drivers).
+
+However you can download more recent VMware tools from:
+- https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.10-12406962.iso
+- Just add 2nd CD/DVD drive to VM (use 1st one for Win2008R2 ISO).
+- When asked for driver (`Load driver` button) browser and use Vista driver - in path like:
+
+  ```
+  X:\Program Files\VMware\VMware Tools\Drivers\pvscsi\Vista\amd64\
+  ```
+- it should be accepted by Windows installer and the installation should proceed without problems.
+
+Tested on Win2008R2SP1 trial version - from this ISO:
+- `7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso`
