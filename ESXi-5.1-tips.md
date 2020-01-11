@@ -14,11 +14,11 @@ Why not use ESXi 5.5?
 - `vSphere Client` striped some features (for example edit of new VM version properties)
   but **without giving any alternative** (for free ESXi users - without vCenter)
 
-Why not use ESXi 6.0
+Why not use ESXi 6.0?
 - phasing out my AMD X2 CPU
 - switched to Web Client only with very poor experience
 
-Why not use ESXi 6.5
+Why not use ESXi 6.5?
 - AMD X2 CPU not supported
 - Web clients still sucks - especially Download and Upload of OVF files (My God!)
 
