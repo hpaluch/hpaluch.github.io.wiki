@@ -126,4 +126,16 @@ However:
 - and voila! - when you click on Summary you should see:
   - "VM Version": `vmx-09`
 
+## Basic Network information
+
+List of NICs:
+```
+esxcli network nic list
+```
+
+Getting information (including `Driver:`) about specific NIC `vminc0`:
+```
+esxcli network nic get -n vmnic0
+```
+
 
