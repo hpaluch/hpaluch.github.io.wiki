@@ -133,6 +133,7 @@ Notes for ESXi
   Booting paravirtualized kernel on VMware hypervisor 
   ```
   (both Xen and KVM/QEMU have lot of virtualization hooks for better speed)
+* same behavior was observed under `ESXi 5.1U3 build 3872664` (see also [[ESXi 5.1 tips]] how it was installed).
 
 # Diagnostics under ESXi
 
