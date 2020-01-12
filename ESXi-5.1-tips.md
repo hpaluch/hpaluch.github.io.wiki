@@ -95,7 +95,7 @@ And reboot ESXi.
 Now there is big problem:
 - you will be asked to upgrade your `vSphere` client
 - but the link no longer works!
-- in my case clicking on (from my ESXi home page):
+- in my case clicking on link `Download vSphere Client` from my ESXi home page (at `https://ESXI_IP_ADDDRES`):
   - http://vsphereclient.vmware.com/vsphereclient/3/8/1/4/2/0/4/VMware-viclient-all-5.1.0-3814204.exe
 - just produces weird error:
 
