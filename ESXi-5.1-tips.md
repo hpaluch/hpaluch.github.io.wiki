@@ -1,8 +1,13 @@
-I recently upgraded my old computer (now used mainly for experiments) with these specs:
-- MicroStar MS-7250 m'board
+I recently prolonged life of my older computer (now used mainly for experiments) with these specs:
+- MicroStar MS-7250 m'board with NVidia MCP55 chipset
 - AMD X2 (64-bit 2 core CPU)
-- 8GB RAM
-- 200GB SATA disk as playground
+- 8GB RAM (DDR2 667MHz)
+- few SATA disks, 200GB SATA disk (good old reliable Maxtor) used for ESXi
+
+> The only peculiarity of this motherboard is that after few years of service
+> its MCP55 chipset started over-heating causing system lockup just few minutes
+> after power up. I solved this issue installing additional big 12cm fan. Note: The airflow
+> direction should go to chipset not otherwise - to ensure best cooling effect.
 
 
 I decided to install ESXi there. I sticked to version 5.1 for these reasons:
@@ -15,7 +20,7 @@ Why not use ESXi 5.5?
   but **without giving any alternative** (for free ESXi users - without vCenter)
 
 Why not use ESXi 6.0?
-- phasing out my AMD X2 CPU
+- phasing out support for my AMD X2 CPU
 - switched to Web Client only with very poor experience
 
 Why not use ESXi 6.5?
@@ -27,9 +32,9 @@ Why not use ESXi 6.5?
 > WARNING!
 >
 > Ensure that you have valid `VMware vSphere Hypervisor 5 License` key. I'm not sure if you can
-> still get it (I have one when Free Hypervisor was version 5).
+> still get it (I have one when there was version 5 available on [Download VMware vSphere Hypervisor for Free](https://my.vmware.com/en/group/vmware/evalcenter?p=free-esxi6) ).
 
-As of 1/2020 only ESXi 5.5 is on "Free Hypervisor page", however you can still
+As of 1/2020 only ESXi 6+ is on [Download VMware vSphere Hypervisor for Free](https://my.vmware.com/en/group/vmware/evalcenter?p=free-esxi6), however you can still
 download it from `My Downloads` - try this url:
 - https://my.vmware.com/group/vmware/details?productId=285&downloadGroup=VCL-VSP510-ESXI-510-EN
 
@@ -37,10 +42,15 @@ NOTE: Ensure that you downloaded both:
 - `VMware-VMvisor-Installer-5.1.0-799733.x86_64.iso`
 - `VMware-viclient-all-5.1.0-786111.exe`
 
-The ViClient is especially important - sometimes suitable version is no longer available from official downloads!
+The VIclient is especially important - sometimes suitable version is no longer available from official downloads!
 See below for example...
 
 # Installing ESXi 5.1 Update 3 patch
+
+> WARNING!
+>
+> Before installing Update 3 ensure that you are able download `VMware-viclient-all-5.1.0-3814204.exe`
+> necessary to manage your ESXi. See text at the end of this section for details.
 
 I tested `ESXi510-201605001.zip` you can find it this way (as of 1/2020):
 - go to "Product Patches": https://my.vmware.com/group/vmware/patch
@@ -102,9 +112,6 @@ So I googled a bit and find it on file sharing server:
 WARNING! I'm not responsible for any damage! However both SHA1 and SHA256 signatures are OK (as of 1/11/2020).
 Now you can upgrade your VIclient and use it :-)
 
-
-
-
 # Random tips
 
 ## Getting ESXi version in CLI:
@@ -120,9 +127,10 @@ esxcli system version get
 
 ## How to create VM version 9
 
-It is a weird at first sight because `New Virtual Machine` wizard offers up to version `8` only.
-And even this page https://kb.vmware.com/s/article/1003746 shows that ESXi 5.1 is supposed to support version `9`
-However:
+It is a bit weird at first sight because `New Virtual Machine...` wizard offers VM version `8` (or lower) only.
+However this official page https://kb.vmware.com/s/article/1003746 shows that ESXi 5.1 is supposed to support version `9`
+
+Finaly I found this way how to solve that problem:
 - you will create VM version `8` in `New Virtual Machine...` wizard
 - then right-click on VM and select `Upgrade Virtual Hardware`
 - and voila! - when you click on Summary you should see:
