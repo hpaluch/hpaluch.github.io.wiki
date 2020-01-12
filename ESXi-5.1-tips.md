@@ -1,7 +1,7 @@
 I recently prolonged life of my older computer (now used mainly for experiments) with these specs:
-- MicroStar MS-7250 m'board with NVidia MCP55 chipset
+- MSI [K9N Platinum: MS-7250](https://www.msi.com/Motherboard/K9N_Platinum/Specification) m'board with NVidia `MCP55 Ultra` (also known as `nForce 570`) chipset
 - `AMD Athlon(tm) 64 X2 Dual Core Processor 3800+` (64-bit 2 core CPU)
-- 8GB RAM (DDR2 667MHz)
+- 8GB RAM (DDR2 667MHz) - maximum allowed
 - few SATA disks, 200GB SATA disk (good old reliable Maxtor) used for ESXi
 
 > The only peculiarity of this motherboard is that after few years of service
