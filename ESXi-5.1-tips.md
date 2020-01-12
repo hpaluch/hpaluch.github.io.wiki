@@ -11,9 +11,11 @@ I recently prolonged life of my older computer (now used mainly for experiments)
 
 
 I decided to install ESXi there. I sticked to version 5.1 for these reasons:
-- it is last version where "fat" `vSphere Client` is fully supported
+- it is last version where "fat" `vSphere Client` is fully supported (and is the only managment
+  interface that is fluent and fun to use!)
 - it supports VM version up to 9, which is also (accidently) version used by HashiCorp packer https://web.archive.org/web/20191001172136/https://www.packer.io/docs/builders/vmware-iso.html
-- it works pretty well with my HW (AMD X2, and NVidia LAN cards).
+  I'm big fan of Packer - using it to create Linux images for VirtualBox, Proxmox VE and ESXi.
+- it works pretty well with my HW (AMD X2, and NVidia LAN cards - handled with (VMK)Linux `forcedeth` driver).
 
 Why not use ESXi 5.5?
 - `vSphere Client` striped away some features (for example edit of new VM version properties)
