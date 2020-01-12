@@ -1,6 +1,6 @@
 I recently prolonged life of my older computer (now used mainly for experiments) with these specs:
 - MicroStar MS-7250 m'board with NVidia MCP55 chipset
-- AMD X2 (64-bit 2 core CPU)
+- `AMD Athlon(tm) 64 X2 Dual Core Processor 3800+` (64-bit 2 core CPU)
 - 8GB RAM (DDR2 667MHz)
 - few SATA disks, 200GB SATA disk (good old reliable Maxtor) used for ESXi
 
