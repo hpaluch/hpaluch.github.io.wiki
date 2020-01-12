@@ -143,11 +143,39 @@ Finaly I found this way how to solve that problem:
 List of NICs:
 ```
 esxcli network nic list
+
+Name    PCI Device     Driver     Link  Speed  Duplex  MAC Address         MTU  Description
+------  -------------  ---------  ----  -----  ------  -----------------  ----  ---------------------------------------------------
+vmnic0  0000:000:08.0  forcedeth  Up     1000  Full    00:16:17:98:XX:XX  1500  nVidia Corporation nVidia NForce Network Controller
+vmnic1  0000:000:09.0  forcedeth  Down      0  Half    00:16:17:98:XX:XX  1500  nVidia Corporation nVidia NForce Network Controller
+
 ```
 
 Getting information (including `Driver:`) about specific NIC `vminc0`:
 ```
 esxcli network nic get -n vmnic0
+
+  Advertised Auto Negotiation: true
+   Advertised Link Modes: 10baseT/Half, 10baseT/Full, 100baseT/Half, 100baseT/Full, 1000baseT/Full
+   Auto Negotiation: true
+   Cable Type: MII
+   Current Message Level: -1
+   Driver Info:
+         Bus Info: 0000:00:08.0
+         Driver: forcedeth
+         Firmware Version:
+         Version: 0.61
+   Link Detected: true
+...
+```
+
+Getting IPv4 information:
+```
+esxcli network ip interface ipv4 get
+
+Name  IPv4 Address  IPv4 Netmask   IPv4 Broadcast  Address Type  DHCP DNS
+----  ------------  -------------  --------------  ------------  --------
+vmk0  192.168.0.XX  255.255.255.0  192.168.0.255   DHCP              true
 ```
 
 # Guest tips
