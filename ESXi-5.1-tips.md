@@ -29,6 +29,24 @@ Why not use ESXi 6.5?
 - AMD X2 CPU not supported
 - Web client still sucks - especially Download and Upload of OVF files (Oh, My God!)
 
+# No bad-blocks on disk allowed(!)
+
+There is one unbelievable limitation of ESXi/vmfs: it does not handle **bad blocks on disk** (even MS DOS does!).
+
+ So ensure that your installation HDD has no single bad-block - otherwise very weird problems will appear.
+ ESXi will just reset controller and try again and again and again...
+
+See this thread https://communities.vmware.com/thread/422764 and especially:
+> Am I the only one who finds it incredibly frustrating that in a product aimed
+> at business environments, a major gap in resilience is provided by a community toolset instead of vmware?
+And answer:
+> … 
+> If you run your environment inside the recommended specifications = HCL- hardware,USV,
+> no storage on local devices, no snapshots , never fill up a datastore and so on ... then VMFS is quite reliable.
+> …
+
+
+
 # Where to get ESXi 5.1
 
 > WARNING!
