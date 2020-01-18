@@ -37,12 +37,17 @@ There is one unbelievable limitation of ESXi/vmfs: it does not handle **bad bloc
  ESXi will just reset controller and try again and again and again...
 
 See this thread https://communities.vmware.com/thread/422764 and especially:
+
 > Am I the only one who finds it incredibly frustrating that in a product aimed
 > at business environments, a major gap in resilience is provided by a community toolset instead of vmware?
+
 And answer:
+
 > … 
+>
 > If you run your environment inside the recommended specifications = HCL- hardware,USV,
 > no storage on local devices, no snapshots , never fill up a datastore and so on ... then VMFS is quite reliable.
+>
 > …
 
 
