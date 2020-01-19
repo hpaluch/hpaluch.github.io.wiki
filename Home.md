@@ -98,6 +98,7 @@ Here shall be published my tips manuals and tutorials.
   * [[oVirt 4]]
   * [[Simple MySQL benchmarks]]
   * [[Hypervisor Memory overcommit tests]]
+  * [[Running Hyper-V Server on K9N Platinum]]
   * [[Hyper-V Server 2016 setup]]
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
