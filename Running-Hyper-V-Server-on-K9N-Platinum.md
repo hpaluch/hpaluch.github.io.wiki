@@ -39,6 +39,13 @@ In my case I needed to update BIOS.
   Afud408.exe A7250NMS.1B0 
   ```
 
+> WARNING! 
+>
+> Do not attempt to use any switches for `Afud408.exe` - I tried switch `/U` and it
+> caused irrecoverable `CMOS checksum error`
+> - I was unable to save new configuration (and there is USB controller disabled in default). It was right
+> time when floppy came to rescue me - the above command without any switched fixed my BIOS (uuuuffffff!!!!).
+
 - then reset computer
 
 > WARNING! It reset also my MAC address - now my LAN cards have these MACs :-)
