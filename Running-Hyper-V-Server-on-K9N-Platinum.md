@@ -15,5 +15,42 @@ How to verify:
 - If the utility reports error (in my case that red message that BIOS update is needed) - you need to update BIOS
   or give up.
 
+## Updating BIOS
+
+In my case I needed to update BIOS.
+
+> WARNING! WARNING! WARNING!
+>
+> Updating BIOS my irreversibly brick your mother-board! Do this on your own risk only!
+>
+> WARNING! WARNING! WARNING!
+
+- I downloaded: https://download.msi.com/archive/mb/bos_exe/7250v1B.zip
+- Again remind, that this BIOS is suitable for this MB only:
+  - `K9N Platinum,  MSI-7250`, tested on `Rev 1.1` (revision is written on PCB between PCIe slots)
+- Then I used old MS DOS floppy (generally NOT recommended by MSI) to unpack there above ZIP
+- and Booted from floppy and run command:
+
+  ```
+  Afud408.exe A7250NMS.1B0 
+  ```
+
+- then reset computer
+
+> WARNING! It reset also my MAC address - now my LAN cards have these MACs :-)
+>
+> - 1st LAN: 60:50:40:30:20:10
+> - 2nd LAN: 60:50:40:30:20:11
+>
+> I don't mind this...
+
+Then I run AMD utility again and it showed me green text that this machine is Hyper-V compatible.
+
+# Hyper-V 2012 setup
+
+TODO:...
+
+
+
 
 
