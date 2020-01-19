@@ -44,7 +44,7 @@ In my case I needed to update BIOS.
 > Do not attempt to use any switches for `Afud408.exe` - I tried switch `/U` and it
 > caused irrecoverable `CMOS checksum error`
 > - I was unable to save new configuration (and there is USB controller disabled in default). It was right
-> time when floppy came to rescue me - the above command without any switched fixed my BIOS (uuuuffffff!!!!).
+> time when floppy came to rescue me - the above command without any switches fixed my BIOS (uuuuffffff!!!!).
 
 - then reset computer
 
