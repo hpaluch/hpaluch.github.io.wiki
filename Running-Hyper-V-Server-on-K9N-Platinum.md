@@ -1,5 +1,7 @@
 Yes It can be done!
 
+[[ files/hyper-v-2012-on-msi-7250.png|alt=Hyper-V on K9N Platinum]]
+
 - Tested Hyper-V: `Hyper-V Server 2012`, ISO: `9600.16384.WINBLUE_RTM.130821-1623_X64FRE_SERVERHYPERCORE_EN-US-IRM_SHV_X64FRE_EN-US_DV5.ISO`
 - Tested MB: [K9N Platinum, MSI-7250, Rev 1.1](https://www.msi.com/Motherboard/support/K9N_Platinum#down-bios)
 - BIOS Version: `MS-7250 V1.11, 4/7/2008` (from `systeminfo`)
