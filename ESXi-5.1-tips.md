@@ -201,6 +201,25 @@ Name  IPv4 Address  IPv4 Netmask   IPv4 Broadcast  Address Type  DHCP DNS
 vmk0  192.168.0.XX  255.255.255.0  192.168.0.255   DHCP              true
 ```
 
+## Downloading files from FTP
+
+FTP is fastest protocol for download/upload of big files. Yes it is insecure, but time is money...
+To download file from FTP server to ESXi SSH console do this:
+```bash
+# temporary disable firewall to unblock FTP ports access
+esxcli network firewall set --enabled=false
+# cd to your target VMFS directory:
+cd /vmfs/volumes/datastore1/IMPORTS/
+# example to fetch file from anonymous FTP
+wget ftp://FTP_SERVER_IP/backup/My-ESXi-VMs/exported-proxmox/debian10-dev/debian10-dev.vmdk
+```
+NOTES:
+- reenable firewall when done
+- in my case the end of transfer sometimes finished with error `wget: error getting response`,
+  but file seems to be OK.
+  If in doubt use `md5sum -b my-file.vmdk` on both FTP server and client - the checksum should be same.
+
+
 # Guest tips
 
 # Installing Win2008R2 guest under ESXi 5.1U3
