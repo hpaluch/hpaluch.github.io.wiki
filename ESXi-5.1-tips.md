@@ -236,7 +236,7 @@ Now in ESXi 5.1
 - than I did this in ESXi SSH console:
   ```bash
   # ESXi SSH console
-  # fetche generated vmdk file from FTP server - see previous section (disable firewall)
+  # fetch generated vmdk file from FTP server - see previous section (disable firewall)
   wget ftp://.....
   # and then
   pwd
