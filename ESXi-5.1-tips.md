@@ -219,6 +219,41 @@ NOTES:
   but file seems to be OK.
   If in doubt use `md5sum -b my-file.vmdk` on both FTP server and client - the checksum should be same.
 
+## Import VMDKs produced by `qemu-img`
+
+I got great idea - to convert my Proxmox VE 6.1 `disk-image.qcow2` to `*.vmdk` and then import it to ESXi 5.1.
+At first I tried to misuse phony exported OVF and just replace `vmdk` file - but there was little catch - both `ovftool` and `Deploy OVF Template...` of vSphere client complained that generated
+VMKD file is too old, etc... but finally I found that `vmkfstools` can be used to clone this old VMDK to ESXi compatible format.
+
+So How I started:
+```bash
+# in Proxmox VE 6.1, VM was hosted on filesystem (NOT lvm-thin)
+qemu-img convert -p -f qcow2 /var/lib/vz/images/my-image.qcow2 -O vmdk /...path.../Debian-dev.vmdk
+```
+
+Now in ESXi 5.1
+- at first I created target VM for Debian 10 (called `debian10-dev`) using GUI, but without HDD file.
+- than I did this in ESXi SSH console:
+  ```bash
+  # ESXi SSH console
+  # fetched generated vmdk file from FTP server - se previous chapter
+  # and then
+  pwd
+     /vmfs/volumes/datastore1/IMPORTS
+  vmkfstools -i debian10-dev.vmdk -d thin ../debian10-dev/debian10-dev-disk1.vmdk
+     Destination disk format: VMFS thin-provisioned
+     Cloning disk 'debian10-dev.vmdk'...
+     Clone: 100% done.
+  ```
+- NOTE: if you want to attach target `debian10-dev-disk1.vmdk` as SCSI (including PV) you need
+  to edit that `debian10-dev-disk1.vmdk` and replace:
+  - `ddb.adapterType = "ide"` with `ddb.adapterType = "lsilogic"`
+  - it is a bit counter-intuitivie, but `lsilogic` adapter-type is used for all SCSI types....
+- no go back to your prepared VM in GUI
+- click on `Add` -> `Hard Disk` -> `Use an Existing ….`
+- Done. :-)
+- Power Up and Enjoy VM under ESXi :-) OK - install `open-vm-tools` etc, but in case of Linux it should boot
+  fine.
 
 # Guest tips
 
