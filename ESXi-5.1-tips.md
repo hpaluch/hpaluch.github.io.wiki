@@ -236,7 +236,8 @@ Now in ESXi 5.1
 - than I did this in ESXi SSH console:
   ```bash
   # ESXi SSH console
-  # fetched generated vmdk file from FTP server - se previous chapter
+  # fetche generated vmdk file from FTP server - see previous section (disable firewall)
+  wget ftp://.....
   # and then
   pwd
      /vmfs/volumes/datastore1/IMPORTS
