@@ -249,8 +249,8 @@ Now in ESXi 5.1
 - NOTE: if you want to attach target `debian10-dev-disk1.vmdk` as SCSI (including PV) you need
   to edit that `debian10-dev-disk1.vmdk` and replace:
   - `ddb.adapterType = "ide"` with `ddb.adapterType = "lsilogic"`
-  - it is a bit counter-intuitivie, but `lsilogic` adapter-type is used for all SCSI types....
-- no go back to your prepared VM in GUI
+  - it is a bit counter-intuitive, but `lsilogic` adapter-type is used for all SCSI types....
+- now go back to your prepared VM in GUI
 - click on `Add` -> `Hard Disk` -> `Use an Existing ….`
 - Done. :-)
 - Power Up and Enjoy VM under ESXi :-) OK - install `open-vm-tools` etc, but in case of Linux it should boot
