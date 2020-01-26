@@ -239,7 +239,7 @@ Performance tip:
 - Therefore I enabled NFS share on my NSA310 (ensure that you have latest firmware 4.70 - Zyxel
   maintains packages only for this latest version)
 - Then I created on NSA310 hardlink from NFS share to my source VMDK file (NSA310 does not allow to specify
-  SMB share as NFS share - only dedicated sub-directory) -  symlink spared me of copying large VMDK file...
+  SMB share as NFS share - only dedicated sub-directory) -  hardlink spared me of copying large VMDK file...
 - Then I Added new NFS datastore from NSA310 to ESXi (using vSphere client)
 
 Now in ESXi 5.1
