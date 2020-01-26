@@ -203,6 +203,9 @@ vmk0  192.168.0.XX  255.255.255.0  192.168.0.255   DHCP              true
 
 ## Downloading files from FTP
 
+> NOTE: Use NFS datastore to quickly transfer files from remote server to ESXi.
+> Consider FTP as fallback - when NFS is not available.
+
 FTP is fastest protocol for download/upload of big files. Yes it is insecure, but time is money...
 To download file from FTP server to ESXi SSH console do this:
 ```bash
@@ -231,19 +234,23 @@ So How I started:
 qemu-img convert -p -f qcow2 /var/lib/vz/images/my-image.qcow2 -O vmdk /...path.../Debian-dev.vmdk
 ```
 
+Performance tip:
+- ESXi is very slow when cloning VMDK when source and target is on same datastore 
+- Therefore I enabled NFS share on my NSA310 (ensure that you have latest firmware 4.70 - Zyxel
+  maintains packages only for this latest version)
+- Then I created on NSA310 hardlink from NFS share to my source VMDK file (NSA310 does not allow to specify
+  SMB share as NFS share - only dedicated sub-directory) -  symlink spared me of copying large VMDK file...
+- Then I Added new NFS datastore from NSA310 to ESXi (using vSphere client)
+
 Now in ESXi 5.1
 - at first I created target VM for Debian 10 (called `debian10-dev`) using GUI, but without HDD file.
 - than I did this in ESXi SSH console:
   ```bash
-  # ESXi SSH console
-  # fetch generated vmdk file from FTP server - see previous section (disable firewall)
-  wget ftp://.....
-  # and then
-  pwd
-     /vmfs/volumes/datastore1/IMPORTS
-  vmkfstools -i debian10-dev.vmdk -d thin ../debian10-dev/debian10-dev-disk1.vmdk
+  vmkfstools -i /vmfs/volumes/nsa310/imports/debian10-dev.vmdk \
+             -d thin /vmfs/volumes/datastore1/debian10-dev/debian10-dev-disk1.vmdk
+
      Destination disk format: VMFS thin-provisioned
-     Cloning disk 'debian10-dev.vmdk'...
+     Cloning disk '/vmfs/volumes/nsa310/imports/debian10-dev.vmdk'...
      Clone: 100% done.
   ```
 - NOTE: if you want to attach target `debian10-dev-disk1.vmdk` as SCSI (including PV) you need
