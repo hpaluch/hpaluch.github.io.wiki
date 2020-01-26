@@ -226,7 +226,7 @@ NOTES:
 
 I got great idea - to convert my Proxmox VE 6.1 `disk-image.qcow2` to `*.vmdk` and then import it to ESXi 5.1.
 At first I tried to misuse phony exported OVF and just replace `vmdk` file - but there was little catch - both `ovftool` and `Deploy OVF Template...` of vSphere client complained that generated
-VMKD file is too old, etc... but finally I found that `vmkfstools` can be used to clone this old VMDK to ESXi compatible format.
+VMDK file is too old, etc... but finally I found that `vmkfstools` can be used to clone this old VMDK to ESXi compatible format.
 
 So How I started:
 ```bash
