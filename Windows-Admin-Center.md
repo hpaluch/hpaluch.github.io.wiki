@@ -1,4 +1,4 @@
-_Windows Admin Center_ is new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
+[WAC-Overview][Windows Admin Center] is new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
 
 Most important: You can manage your Hyper-V Server even from Windows Home 10 (unlike Hyper-V Manager which requires Windows Professional or higher edition).
 
@@ -27,4 +27,4 @@ To install Windows Admin Center, just download and run:
 
 
 
-
+[WAC-Overview]: https://docs.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview
