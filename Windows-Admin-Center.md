@@ -1,6 +1,6 @@
-[Windows Admin Center][WAC-Overview] is new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
+[Windows Admin Center][WAC-Overview] is a new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
 
-Most important: You can manage your Hyper-V Server even from Windows Home 10 (unlike Hyper-V Manager which requires Windows Professional or higher edition).
+Most important: You can manage your `Hyper-V Server` even from `Windows Home 10` (unlike `Hyper-V Manager` which requires Windows Professional or higher edition).
 
 I have tested it on following configuration:
 - managed target: `Hyper-V Server 2012R2`, running on `AMD X2, K9N Platinum` - please see [[Running Hyper-V Server on K9N Platinum]]
@@ -8,9 +8,15 @@ I have tested it on following configuration:
 
 [[files/wac-x2.png|alt=Windows Admin Center in Action!]]
 
-## Target Server Requirements
+NOTE: You are managing even Linux guest with RDP :-)
 
-You need Windows Sever 2012R2 or Windows Hyper-V Server 2012R2 or better (There is limited support for 2008R2, but I did not test it). 
+## Target Hyper-V Server Requirements
+
+NOTE: I tested it on Hyper-V Server target only (not other Windows edition).
+However you can manage also other edition of windows (including Windows 10
+desktops) - please see: [What is Windows Admin Center?][whatis-wac]
+
+You need `Hyper-V Server 2012 R2` or better (There is limited support for 2008R2, but I did not test it). 
 - you must have installed `Hyper-V-PowerShell` feature, for example in powershell:
 
   ```powershell
@@ -33,7 +39,7 @@ To install [Windows Admin Center][Windows Admin Center], just download and run i
 from [Microsoft Evaluation Center][wac-download]
 
 
-
+[whatis-wac]: https://docs.microsoft.com/en-us/windows-server/manage/windows-admin-center/understand/what-is
 [wac-download]: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-admin-center
 [Windows Admin Center]: https://www.microsoft.com/en-us/cloud-platform/windows-admin-center
 [prepare-env]: https://docs.microsoft.com/en-us/windows-server/manage/windows-admin-center/deploy/prepare-environment
