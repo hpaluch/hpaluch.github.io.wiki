@@ -6,15 +6,17 @@ I have tested it on following configuration:
 - managed target: `Hyper-V Server 2012R2`, running on `AMD X2, K9N Platinum` - please see [[Running Hyper-V Server on K9N Platinum]]
 - client host: `Windows 10 Home N`, running on `Zotac PC`
 
+[[files/wac-x2.png|alt=Windows Admin Center in Action!]]
+
 ## Target Server Requirements
 
-You need Windows Sever 2012R2 or Windows Hyper-V Server 2012R2 or better (There is limited support for 2008R2, but I did not est it). 
+You need Windows Sever 2012R2 or Windows Hyper-V Server 2012R2 or better (There is limited support for 2008R2, but I did not test it). 
 - you must have installed `Hyper-V-PowerShell` feature, for example in powershell:
 
   ```powershell
   install-windowsfeature Hyper-V-PowerShell
   ```
-- you must have installed WMF 5.1 or later
+- you must have installed `WMF 5.1` or later
   - download it [here][install-wmf]
   - in case of `Hyper-V Server 2012R2` you need `Win8.1AndW2K12R2-KB3191564-x64.msu`
 
