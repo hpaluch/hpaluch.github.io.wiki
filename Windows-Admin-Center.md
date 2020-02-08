@@ -12,6 +12,34 @@ I have tested it on following configuration:
 
 NOTE: You are managing even Linux guest with RDP :-)
 
+> NOTE:
+>
+> To get best performance from Linux GUI I strongly recommend to use X-Window over network
+> (it is native capability of this system since early '90 ).
+>
+> In your Linux guest enable XDMCP, for Lightdm, edit/uncomment in `/etc/lightdm/lightdm.conf`
+>
+> ```ini
+> [XDMCPServer]
+> enabled=true
+> port=177
+> listen-address=0.0.0.0
+> ```
+> And restart `lightdm` service using:
+>
+> ```bash
+> systemctl restart lightdm # Warning! This wil kill your local X-Window session
+> ```
+>
+> On your Windows client do this:
+> * install Cygwin with X-Server (X.org server)
+> * run X-Server (yes it may sound counter-intuitive, but your GUI Client is called X-Server):
+>   ```bash
+>   X -query IP_ADDRESS_OF_YOUR_LINUX_GUEST
+>   ```
+> * you should see familiar X-Window login screen.
+> Done.
+
 ## Target Hyper-V Server Requirements
 
 NOTE: I tested it on Hyper-V Server target only (not other Windows edition).
