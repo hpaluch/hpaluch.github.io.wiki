@@ -8,6 +8,8 @@ I have tested it on following configuration:
 
 [[files/wac-x2.png|alt=Windows Admin Center in Action!]]
 
+[Click here to see image in full resolution](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/wac-x2.png)
+
 NOTE: You are managing even Linux guest with RDP :-)
 
 ## Target Hyper-V Server Requirements
