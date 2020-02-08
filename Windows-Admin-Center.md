@@ -1,4 +1,4 @@
-[WAC-Overview][Windows Admin Center] is new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
+[Windows Admin Center][WAC-Overview] is new way of managing Windows Servers and Hyper-V Servers using web-based interfaces.
 
 Most important: You can manage your Hyper-V Server even from Windows Home 10 (unlike Hyper-V Manager which requires Windows Professional or higher edition).
 
