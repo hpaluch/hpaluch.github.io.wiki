@@ -76,13 +76,15 @@ When you start long running task (for example VM export) then you
 see just tooltip that will vanish after few seconds.
 
 To see what tasks are running you need to:
-- click on right-top _Notifications_ (Bell icon) and 
+- click on right-top _Notifications_ (Bell icon)
   and look for "running dots" - these are tasks in progress as
   shown on picture below:
 
 [[files/wac-notifications.png|alt=Windows Admin Center - Notifications]]
 
 [Click here to see picture in full resolution](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/wac-notifications.png))
+
+Finished task will have shown icon on the left (green on success, red on error etc.).
 
 [whatis-wac]: https://docs.microsoft.com/en-us/windows-server/manage/windows-admin-center/understand/what-is
 [wac-download]: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-admin-center
