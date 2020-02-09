@@ -68,6 +68,21 @@ There are two types of installation:
 To install [Windows Admin Center][Windows Admin Center], just download and run it
 from [Microsoft Evaluation Center][wac-download]
 
+# Random tips
+
+## Tasks in progress
+
+When you start long running task (for example VM export) then you
+see just tooltip that will vanish after few seconds.
+
+To see what tasks are running you need to:
+- click on right-top _Notifications_ (Bell icon) and 
+  and look for "running dots" - these are tasks in progress as
+  shown on picture below:
+
+[[files/wac-notifications.png|alt=Windows Admin Center - Notifications]]
+
+[Click here to see picture in full resolution](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/wac-notifications.png))
 
 [whatis-wac]: https://docs.microsoft.com/en-us/windows-server/manage/windows-admin-center/understand/what-is
 [wac-download]: https://www.microsoft.com/en-us/evalcenter/evaluate-windows-admin-center
