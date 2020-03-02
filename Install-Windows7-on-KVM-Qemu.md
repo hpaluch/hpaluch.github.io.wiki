@@ -29,7 +29,7 @@ To install Windows 7 you need:
 * Keep *Local install media (ISO image or CDROM)* selection and click on *Forward*
 * Select *Use ISO image* and *Browse...* to your Win7 installation DVD
 
-> NOTE: OS auto-detection failed in my case, so don't worry - you are not alone
+> NOTE: OS auto-detection failed in my case, so don't worry - you are not alone. Try to install libosinfo package.
 
 * Uncheck *automatically detect OS...*
 * select in listboxes:
