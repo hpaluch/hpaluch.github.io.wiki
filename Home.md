@@ -71,6 +71,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Microstick II board notes]]
   * Microstick II projects:
     - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
+    - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
 
 * QNX Neutrino RTOS 7
   * [Demonstrate flock(2) pitfalls on some QNX RTOS 7 filesystems](https://github.com/hpaluch/flock_demo)
