@@ -239,11 +239,13 @@ exit 0
 
 ## SPICE - limit resolution under CentOS7
 
+I have `Proxmox VE 6.2-15` host.
 My `CentOS 7.9.2009 (Core)` guest uses:
 - Display: `SPICE (qxl)`
 - or on command line:
   ```bash
-  # qm config VMID_NUMBER | egrep '^vga:'
+  qm config VMID_NUMBER | egrep '^vga:'
+
   vga: qxl
   ```
 
@@ -254,6 +256,7 @@ Here is step by step guide:
 - verify that kernel really uses `qxl` drm device:
   ```bash
   lsmod | grep qxl
+
   qxl                    59032  1
   ttm                    96673  1 qxl
   drm_kms_helper        186531  1 qxl
@@ -263,7 +266,8 @@ Here is step by step guide:
 - now we need to find used video output - using modified
   scriptlet from https://wiki.archlinux.org/index.php/kernel_mode_setting
   ```
-  $ for p in /sys/class/drm/*/status; do con=${p%/status}; echo -n "${con#*/card?-}: "; cat $p; done | egrep ':\s+connected'
+  for p in /sys/class/drm/*/status; do con=${p%/status}; echo -n "${con#*/card?-}: "; cat $p; done | egrep ':\s+connected'
+
   Virtual-1: connected
   ```
 - now we can add (again from ArchLinux wiki) proper `video=settings` to grub configuration
@@ -271,7 +275,7 @@ Here is step by step guide:
   ```bash
   GRUB_CMDLINE_LINUX="video=Virtual-1:800x600"
   ```
-- (of course change your output and resolution to suit your needs)
+- (course change your output and resolution to suit your needs)
 - regenerate boot grub2 configuration using:
   ```bash
   grub2-mkconfig -o /boot/grub2/grub.cfg
