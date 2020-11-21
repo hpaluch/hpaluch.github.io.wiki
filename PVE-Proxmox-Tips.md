@@ -236,3 +236,47 @@ done
 echo "All running VMs were shut down"
 exit 0
 ```
+
+## SPICE - limit resolution under CentOS7
+
+My CentOS 7 guest uses:
+- Display: `SPICE (qxl)`
+- or on command line:
+  ```
+  qm config VMID_NUMBER | egrep '^vga:'
+  vga: qxl
+  ```
+
+I want to reduce ridiculously high console resolution to something sane.
+I had great luck with documentation on: https://wiki.archlinux.org/index.php/kernel_mode_setting
+
+Here is step by step guide:
+- verify that kernel really uses `qxl` drm device:
+  ```
+  lsmod | grep qxl
+  qxl                    59032  1
+  ttm                    96673  1 qxl
+  drm_kms_helper        186531  1 qxl
+  drm                   456166  4 qxl,ttm,drm_kms_helper
+  ```
+- there must be `qxl` driver and usage count must be at least `1`
+- now we need to find used video output - using modified
+  scriptlet from https://wiki.archlinux.org/index.php/kernel_mode_setting
+  ```
+for p in /sys/class/drm/*/status; do con=${p%/status}; echo -n "${con#*/card?-}: "; cat $p; done | egrep ':\s+connected'
+Virtual-1: connected
+  ```
+- now we can add (again from ArchLinux wiki) proper `video=settings` to grub configuration
+- update line below in `/etc/default/grub`:
+  ```
+  GRUB_CMDLINE_LINUX="video=Virtual-1:800x600"
+  ```
+- (of course change your output and resolution to suit your needs)
+- regenerate boot grub2 configuration using:
+  ```
+  grub2-mkconfig -o /boot/grub2/grub.cfg
+  ```
+- reboot your computer using `init 6` and
+  watch your SPICE console (using `virt-viewer` associated to `*.vv` extension)  
+
+
