@@ -4,6 +4,8 @@ To quote [Antora](https://antora.org/) website:
 
 > [Antora is] The multi-repository documentation site generator for tech writers who writing in AsciiDoc. 
 
+It is also used by [Fedora Project](https://fedoramagazine.org/using-antora-for-your-open-source-documentation/)
+
 Here is step by step guide how to install it on Fedora 33 and generate demo web site.
 
 ## Setup
@@ -159,4 +161,12 @@ $ antora generate --to-dir ~/public_html/demo antora-playbook.yml
 Now you can point to browser to above URL where you just append `/demo/` in path, in my example.
 - `http://192.168.0.101/~ansible/demo/`
 
-TBD
+You should see website similar to picture below:
+
+
+[[files/antora-demosite.png|alt=Antora - generated demo-site]]
+
+
+Done!
+
+
