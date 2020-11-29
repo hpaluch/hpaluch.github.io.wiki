@@ -10,6 +10,10 @@ Here is step by step guide how to install it on Fedora 33 and generate demo web 
 
 Tested OS: `Fedora 33`
 
+NOTE: All commands should be entered as non-privileged user under whom you plan
+to use Antora. Also you should have configured properly `sudo` for such user to
+run some commands under `root` when needed.
+
 Ensure that you have SELinux `disabled` or in `permissive` mode:
 
 ```shell
@@ -88,9 +92,48 @@ Now point your browser:
 
 > WARNING!
 >
-> Some recent browsers are so crappy that they my change `http://` to `https://` and hide actual URL without your consent!!!
+> Some recent browsers are so crappy that they my change `http://` to `https://` and hide actual _protocol_ without your permission!!!
 > Welcome to future!
 
+### Installing Antora
 
+Now back installing Antora - we may (mostly) follow [official docs](https://docs.antora.org/antora/2.3/install/install-antora/)
+
+At first install `nodejs` and `npm` (both are included in `Fedora 33`):
+
+```shell
+sudo yum install npm nodejs git-core
+```
+
+Reconfigure NPM so it will use local user's directory for installation:
+
+```shell
+npm config set prefix ~/.my-npm
+```
+Finally install antora 2.3 using:
+
+```shell
+npm i -g '@antora/cli@2.3' '@antora/site-generator-default@2.3'
+```
+
+To have `antora` executable on your `PATH` add to your ~/.bashrc
+
+```shell
+# User specific aliases and functions
+export PATH=~/.my-npm/bin:$PATH
+```
+
+Update your current path using:
+
+```shell
+source ~/.bashrc
+```
+
+And test that `antora` command works:
+
+```shell
+$ antora -v
+2.3.4
+```
 
 TBD
