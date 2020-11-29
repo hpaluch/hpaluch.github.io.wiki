@@ -166,7 +166,20 @@ You should see website similar to picture below:
 
 [[files/antora-demosite.png|alt=Antora - generated demo-site]]
 
-
 Done!
+
+## More examples
+
+Here are few examples that I plan to study:
+
+* whole Fedora web site, there are two branches:
+  - `stage`:  https://pagure.io/fedora-docs/docs-fp-o/tree/stg
+  - `production`: https://pagure.io/fedora-docs/docs-fp-o/tree/prod
+* lisk docs:
+  - https://github.com/LiskHQ/lisk-docs
+* Couchbase tutorials and templates:
+  - https://github.com/couchbase/tutorials
+  - https://github.com/couchbaselabs/tutorial-template
+
 
 
