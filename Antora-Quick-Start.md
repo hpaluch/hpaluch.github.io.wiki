@@ -99,7 +99,7 @@ Now point your browser:
 
 > WARNING!
 >
-> If you get error `403 Forbidden` it is likely that you have enabled SELinux. You can try this remedey:
+> If you get error `403 Forbidden` it is likely that you have enabled SELinux. You can try this remedy:
 >
 > ```shell
 >  sudo setsebool -P httpd_enable_homedirs 1
