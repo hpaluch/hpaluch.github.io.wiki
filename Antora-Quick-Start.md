@@ -37,12 +37,60 @@ sudo firewall-cmd --add-service=http
 sudo firewall-cmd --permanent --add-service=http
 ```
 
+Enable `userdir` module - change `/etc/httpd/conf.d/userdir.conf` this way:
+
+```diff
+diff -u ./etc/httpd/conf.d/userdir.conf{.orig,}
+--- ./etc/httpd/conf.d/userdir.conf.orig        2020-11-28 10:50:18.137370935 +0100
++++ ./etc/httpd/conf.d/userdir.conf     2020-11-28 10:50:30.761432763 +0100
+@@ -14,14 +14,14 @@
+     # of a username on the system (depending on home directory
+     # permissions).
+     #
+-    UserDir disabled
++    #UserDir disabled
+
+     #
+     # To enable requests to /~user/ to serve the user's public_html
+     # directory, remove the "UserDir disabled" line above, and uncomment
+     # the following line instead:
+     #
+-    #UserDir public_html
++    UserDir public_html
+ </IfModule>
+```
+
 Now enable and start `httpd` service:
 
 ```shell
 sudo systemctl enable httpd
 sudo systemctl start httpd
 ```
+
+Finally we will test that `userdir` feature really works.
+To setup `userdir` and put sample web content here do this - as non privileged
+user where you will play with Antora:
+
+```shell
+# Ensure that Apache can enter $HOME directory
+chmod a+x ~
+# Apache's module `userdir` expects content here:
+mkdir ~/public_html
+echo "<h1>Hello from $USER</h1>" > ~/public_html/index.html
+```
+
+Now point your browser:
+- `http://IP_OF_YOUR_SERVER/~USER/`
+- where replace
+  - `IP_OF_YOUR_SERVER` - IP address of your web server 
+  - `USER` - username of non-privileged user where you prepared above `index.html` file.
+- in my example I use URL: `http://192.168.0.101/~ansible/`
+
+> WARNING!
+>
+> Some recent browsers are so crappy that they my change `http://` to `https://` and hide actual URL without your consent!!!
+> Welcome to future!
+
 
 
 TBD
