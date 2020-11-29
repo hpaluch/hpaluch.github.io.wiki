@@ -97,6 +97,24 @@ Now point your browser:
 > Some recent browsers are so crappy that they my change `http://` to `https://` and hide actual _protocol_ without your permission!!!
 > Welcome to future!
 
+> WARNING!
+>
+> If you get error `403 Forbidden` it is likely that you have enabled SELinux. You can try this remedey:
+>
+> ```shell
+>  sudo setsebool -P httpd_enable_homedirs 1
+> ```
+>
+> To see more information on these configuration options under SELinux do this:
+> * install manual pages:
+>   ```shell
+>   sudo yum install selinux-policy-doc
+>   ```
+> * to see what SELinux settings are available for Apache, use this command:
+>   ```shell
+>   man httpd_selinux
+>   ```
+
 ### Installing Antora
 
 Now back installing Antora - we may (mostly) follow [official docs](https://docs.antora.org/antora/2.3/install/install-antora/)
