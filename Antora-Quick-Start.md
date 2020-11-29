@@ -136,4 +136,27 @@ $ antora -v
 2.3.4
 ```
 
+## Generate Demo site with Antora
+
+Now we will generate web pages from official Demo site from Antora authors:
+
+```shell
+mkdir -p ~/projects
+cd ~/projects
+git clone https://gitlab.com/antora/demo/docs-site.git
+cd docs-site
+```
+
+And now tough stuff - generate demo web-site pages:
+
+```shell
+$ antora generate --to-dir ~/public_html/demo antora-playbook.yml
+
+[clone] .../antora/demo/demo-component-a.git [#################################]
+[clone] .../antora/demo/demo-component-b.git [#################################]
+```
+
+Now you can point to browser to above URL where you just append `/demo/` in path, in my example.
+- `http://192.168.0.101/~ansible/demo/`
+
 TBD
