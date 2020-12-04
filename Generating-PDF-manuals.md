@@ -4,10 +4,9 @@ Here are ad-hoc guides how to generate PDF versions of open source manuals
 
 Official docs are HTML only (including public pages):
 - online: https://honk.sigxcpu.org/projects/git-buildpackage/manual-html/ (referenced from: https://wiki.debian.org/PackagingWithGit?action=print)
-- as part of package `git-buildpackage`: `/usr/share/doc/git-buildpackage/manual-html/`
+- as part of Debian 10 package `git-buildpackage`: `/usr/share/doc/git-buildpackage/manual-html/`
 
 I used these commands to build PDF version:
-
 
 ```bash
 sudo apt-get install python-setuptools xsltproc gtk-doc-tools docbook-to-man dblatex
@@ -24,5 +23,4 @@ There should be created new PDF file called `module1.pdf`
 
 Used docs:
 - https://developer.gnome.org/gtk-doc-manual/stable/plain_makefiles.html.en
-
 
