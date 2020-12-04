@@ -40,6 +40,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Nginx root vs alias]]
   * [[Antora Quick Start]]
   * [[Replacing HDD in Zyxel NSA310]]
+  * [[Generating PDF manuals]]
 
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
