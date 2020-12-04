@@ -2,8 +2,11 @@ Here are ad-hoc guides how to generate PDF versions of open source manuals
 
 # Building Debian Packages with git-buildpackage
 
-Official docs are HTML only (including public pages). I used these commands
-to build PDF version:
+Official docs are HTML only (including public pages):
+- online: https://honk.sigxcpu.org/projects/git-buildpackage/manual-html/ (referenced from: https://wiki.debian.org/PackagingWithGit?action=print)
+- as part of package `git-buildpackage`: `/usr/share/doc/git-buildpackage/manual-html/`
+
+I used these commands to build PDF version:
 
 
 ```bash
