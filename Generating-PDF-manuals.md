@@ -6,7 +6,7 @@ Official docs are HTML only (including public pages):
 - online: https://honk.sigxcpu.org/projects/git-buildpackage/manual-html/ (referenced from: https://wiki.debian.org/PackagingWithGit?action=print)
 - as part of Debian 10 package `git-buildpackage`: `/usr/share/doc/git-buildpackage/manual-html/`
 
-I used these commands to build PDF version:
+I used these commands to build PDF version on `Debian 10`:
 
 ```bash
 sudo apt-get install python-setuptools xsltproc gtk-doc-tools docbook-to-man dblatex
