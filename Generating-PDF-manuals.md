@@ -35,7 +35,7 @@ This one is living nightmare - tested on Debian 10...
 
 ```bash
 sudo apt-get install git make python-sphinx python-pip \
-     python-yaml python-pbr \
+     python-yaml python-pbr python-stevedore \
      python-sphinxcontrib.programoutput latexmk \
      texlive-latex-recommended texlive-fonts-recommended \
      texlive-latex-extra     
