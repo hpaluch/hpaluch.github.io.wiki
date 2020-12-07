@@ -34,11 +34,19 @@ Generates Jenkins Job from YAML template.
 This one is living nightmare - tested on Debian 10...
 
 ```bash
-sudo apt-get install python-sphinx python-pip \
+sudo apt-get install git make python-sphinx python-pip \
      python-sphinxcontrib.programoutput latexmk \
      texlive-latex-recommended texlive-fonts-recommended \
      texlive-latex-extra     
 sudo pip install  jenkins-job-builder
+
+mkdir ~/projects
+cd ~/projects
+git clone https://opendev.org/jjb/jenkins-job-builder.git
+ce jenkins-job-builder
+# TODO...
+cd doc
+make latexpdf
 ```
 
 .....
