@@ -1,6 +1,6 @@
 Here are ad-hoc guides how to generate PDF versions of open source manuals
 
-# Building Debian Packages with git-buildpackage
+## Building Debian Packages with git-buildpackage
 
 Official docs are HTML only (including public pages):
 - online: https://honk.sigxcpu.org/projects/git-buildpackage/manual-html/ (referenced from: https://wiki.debian.org/PackagingWithGit?action=print)
@@ -23,4 +23,25 @@ There should be created new PDF file called `module1.pdf`
 
 Used docs:
 - https://developer.gnome.org/gtk-doc-manual/stable/plain_makefiles.html.en
+
+## [Jenkins Job Builder](https://jenkins-job-builder.readthedocs.io/en/latest/index.html)
+
+Generates Jenkins Job from YAML template.
+
+- Online docs: https://jenkins-job-builder.readthedocs.io/en/latest/index.html
+- Git repo: https://opendev.org/jjb/jenkins-job-builder
+
+This one is living nightmare - tested on Debian 10...
+
+```bash
+sudo apt-get install python-sphinx python-pip \
+     python-sphinxcontrib.programoutput latexmk \
+     texlive-latex-recommended texlive-fonts-recommended \
+     texlive-latex-extra     
+sudo pip install  jenkins-job-builder
+```
+
+.....
+
+
 
