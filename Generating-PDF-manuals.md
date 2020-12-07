@@ -74,26 +74,45 @@ diff -u Makefile{.orig,}
 LaTeX reports `LaTeX Error: Too deeply nested.` fatal error.
 To resolve this issue:
 
-```bash
-cp /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx build/latex/
-```
-And make this change to `build/latex/latex.ltx`
+- copy original LaTeX format file to your HOME (must be in home!):
 
-```diff
-diff -u  /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx build/latex/latex.ltx
---- /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx	2018-12-11 22:32:49.000000000 +0000
-+++ build/latex/latex.ltx	2020-12-07 11:20:03.273613578 +0000
-@@ -4698,7 +4698,7 @@
- \newif\if@noitemarg \@noitemargfalse
- \newif\if@nmbrlist  \@nmbrlistfalse
- \def\list#1#2{%
--  \ifnum \@listdepth >5\relax
-+  \ifnum \@listdepth >50\relax
-     \@toodeep
-   \else
-     \global\advance\@listdepth\@ne
-```
+  ```bash
+  cp /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx ~/
+  ```
+- And make this change to `~/latex.ltx`
 
-Finally the command `make latexpdf` and there should be generated PDF file `build/latex/JenkinsJobBuilder.pdf`
+  ```diff
+  diff -u /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx ~/latex.ltx
+  --- /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx	2018-12-11 22:32:49.000000000 +0000
+  +++ /home/ansible/latex.ltx	2020-12-07 14:31:35.162900923 +0000
+  @@ -4698,7 +4698,7 @@
+   \newif\if@noitemarg \@noitemargfalse
+   \newif\if@nmbrlist  \@nmbrlistfalse
+   \def\list#1#2{%
+  -  \ifnum \@listdepth >5\relax
+  +  \ifnum \@listdepth >50\relax
+       \@toodeep
+     \else
+       \global\advance\@listdepth\@ne
+  @@ -4899,7 +4899,7 @@
+   \let\endenumerate =\endlist
+   \newcount\@itemdepth \@itemdepth = 0
+   \def\itemize{%
+  -  \ifnum \@itemdepth >\thr@@\@toodeep\else
+  +  \ifnum \@itemdepth >50\@toodeep\else
+       \advance\@itemdepth\@ne
+       \edef\@itemitem{labelitem\romannumeral\the\@itemdepth}%
+       \expandafter
+  ```
+- now rebuild all TeX formats:
+  
+  ```bash
+  rm -rf ~/.texlive2018/
+  fmtutil-user --all
+  ```
+- clean build directory and run LaTeX again:
 
-Unresolved errors: TOC is empty in PDF file...
+  ```bash
+  cd ~/projects/jenkins-job-builder/doc
+  make clean latexpdf
+  ```
