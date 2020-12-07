@@ -71,8 +71,8 @@ diff -u Makefile{.orig,}
  BUILDDIR      = build
 ```
   
-LaTex reports `Too deeply nested` error:
-To resolve this error:
+LaTeX reports `LaTeX Error: Too deeply nested.` fatal error.
+To resolve this issue:
 
 ```bash
 cp /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx build/latex/
@@ -97,5 +97,3 @@ diff -u  /usr/share/texlive/texmf-dist/tex/latex/base/latex.ltx build/latex/late
 Finally the command `make latexpdf` and there should be generated PDF file `build/latex/JenkinsJobBuilder.pdf`
 
 Unresolved errors: TOC is empty in PDF file...
-
-
