@@ -11,7 +11,7 @@ I used these commands to build PDF version on `Debian 10`:
 ```bash
 sudo apt-get install python-setuptools xsltproc gtk-doc-tools docbook-to-man dblatex
 
-mkdir ~/src
+mkdir -p ~/src
 cd ~/src
 apt-get source git-buildpackage
 cd git-buildpackage-0.9.14/docs
@@ -40,7 +40,7 @@ sudo apt-get install git make python-sphinx python-pip \
      texlive-latex-extra     
 sudo pip install  jenkins-job-builder
 
-mkdir ~/projects
+mkdir -p ~/projects
 cd ~/projects
 git clone https://opendev.org/jjb/jenkins-job-builder.git
 ce jenkins-job-builder
