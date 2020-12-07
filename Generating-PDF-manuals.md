@@ -35,6 +35,7 @@ This one is living nightmare - tested on Debian 10...
 
 ```bash
 sudo apt-get install git make python-sphinx python-pip \
+     python-yaml python-pbr \
      python-sphinxcontrib.programoutput latexmk \
      texlive-latex-recommended texlive-fonts-recommended \
      texlive-latex-extra     
@@ -43,7 +44,9 @@ sudo pip install  jenkins-job-builder
 mkdir -p ~/projects
 cd ~/projects
 git clone https://opendev.org/jjb/jenkins-job-builder.git
-ce jenkins-job-builder
+cd jenkins-job-builder
+python setup.py build
+sudo python setup.py install
 # TODO...
 cd doc
 make latexpdf
