@@ -107,6 +107,8 @@ Here shall be published my tips manuals and tutorials.
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
   * [[DevStack Quick Start]]
+  * [[PackStack Quick Start]]
+
 * Windows related
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
