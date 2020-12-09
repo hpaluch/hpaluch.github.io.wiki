@@ -4,8 +4,8 @@ PackStack (formerly known as RDO) is quick installation for OpenStack provided b
 
 ## Setup
 
-- Tested Host OS: `CentOS Linux release 8.3.2011`
 - VM under Proxmox VE 6, 4GB of RAM, 1x CPU, 10GB disk space
+- Tested VM OS (where PackStack is installed): `CentOS Linux release 8.3.2011`
 
 Now we will follow [PackStack install guide][ps-install] from RedHat.
 
