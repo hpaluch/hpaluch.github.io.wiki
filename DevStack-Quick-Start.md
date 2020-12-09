@@ -29,9 +29,67 @@ At first you should have VM running one of supported operating systems, to quote
 To be sure that your OS is really supported you can look at line 224 of script `stack.sh`
 for example:
 - URL: https://github.com/openstack/devstack/blob/stable/victoria/stack.sh#L224
-- says: `f [[ ! ${DISTRO} =~ (bionic|focal|f31|f32|opensuse-15.2|opensuse-tumbleweed|rhel8) ]]; then`
+- says: `if [[ ! ${DISTRO} =~ (bionic|focal|f31|f32|opensuse-15.2|opensuse-tumbleweed|rhel8) ]]; then`
 
-I decided to use CentOS 8:
+## Setup under Ubuntu18
+
+After I failed installing devstack under CentOS 8 I decided to use Ubuntu18.04 which is recommended.
+
+I downloaded and installed Ubuntu server from:
+- http://ftp.linux.cz/pub/linux/ubuntu-releases/18.04/ubuntu-18.04.5-live-server-amd64.iso
+
+I had removed some bloats and then started with devstack:
+
+```bash
+# OPTIONAL: Disable/Remove some bloat from Ubuntu18
+sudo systemctl disable apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
+sudo systemctl mask apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
+sudo apt-get remove --purge unattended-upgrades ureadahead irqbalance \
+             bcache-tools open-iscsi open-vm-tools snapd
+sudo apt-mark hold snapd
+# if you are using KVM
+sudo apt-get install qemu-guest-agent
+# TODO: few other changes...   
+```
+
+* at first install git (should be there):
+
+  ```bash
+  sudo apt-get install git
+  ```
+* clone Openstack project - I use GitHub mirror, because I have troubles using opendev.org GIT repo
+  (slow download and ofter closed connection after GIT object transfer):
+
+  ```bash
+  mkdir ~/projects
+  cd ~/projects
+  git clone -b stable/victoria https://github.com/openstack/devstack.git
+  cd devstack
+  ```
+* now create custom `local.conf` (in `~/projects/devstack` directory) with contents:
+
+  ```ini
+  [[local|localrc]]
+  ADMIN_PASSWORD=secret321
+  DATABASE_PASSWORD=secret321
+  RABBIT_PASSWORD=secret321
+  SERVICE_PASSWORD=secret321
+  GIT_BASE=https://github.com
+  ```
+* and finally run:
+
+  ```bash
+  ./stack.sh
+  ```
+
+TODO ...
+
+
+## Setup under CentOS 8
+
+Failed. Also please note that CentOS (as RHEL alternative) is gone:
+- https://www.theregister.com/2020/12/09/centos_red_hat/
+
 NOTE: You need to run these commands as non-privileged user that has right to run `sudo`
 without password.
 
