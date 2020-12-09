@@ -38,7 +38,7 @@ After I failed installing devstack under CentOS 8 I decided to use Ubuntu18.04 w
 I downloaded and installed Ubuntu server from:
 - http://ftp.linux.cz/pub/linux/ubuntu-releases/18.04/ubuntu-18.04.5-live-server-amd64.iso
 
-I had removed some bloats and then started with devstack:
+I had removed some bloats:
 
 ```bash
 # OPTIONAL: Disable/Remove some bloat from Ubuntu18
@@ -51,6 +51,8 @@ sudo apt-mark hold snapd
 sudo apt-get install qemu-guest-agent
 # TODO: few other changes...   
 ```
+
+And then installed DevStack:
 
 * at first install git (should be there):
 
