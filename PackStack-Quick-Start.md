@@ -16,7 +16,7 @@ $ set | egrep '^(LANG|LC_)'
 
 LANG=en_US.utf8
 ```
-It not ajdust your `/etc/environment` as advised on [PackStack install guide][ps-install]
+If not ajdust your `/etc/environment` as advised on [PackStack install guide][ps-install]
 
 Ensure that you have reachable hostname:
 
