@@ -1,5 +1,9 @@
 # DevStack Quick start
 
+> WARNING! Work in progress. Use Ubuntu 18 if you can to avoid troubles.
+> Also GIT repositories at opendev.org are very slow and have very short connection timeouts.
+> So I have trouble to execute DevStack installation at all...
+
 [DevStack][devstack-docs] is set of scripts that quickly installs
 [OpenStack][openstack] in single VM - which is perfect for evaluation
 and testing. [OpenStack][openstack] is open source cloud implementation (it
