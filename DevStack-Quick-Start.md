@@ -60,7 +60,7 @@ And then installed DevStack:
   sudo apt-get install git
   ```
 * clone Openstack project - I use GitHub mirror, because I have troubles using opendev.org GIT repo
-  (slow download and ofter closed connection after GIT object transfer):
+  (slow download and often closed connection after GIT object transfer):
 
   ```bash
   mkdir ~/projects
