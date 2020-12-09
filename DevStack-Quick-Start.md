@@ -85,7 +85,7 @@ And try again;
 ./stack.sh
 ```
 
-Another error:
+Go this error:
 ```
    <command-line>: error: missing binary operator before token "("
     systemd/_reader.c:41:5: note: in expansion of macro ‘LIBSYSTEMD_VERSION’
@@ -101,7 +101,7 @@ It is caused by this define passed to gcc line:
 So we must replace `239 (239-41.el8_3)` (which is not valid `int` at all) with plain `239`
 Apply this patch as workaround:
 
-```
+```diff
 diff -u /usr/lib64/pkgconfig/libsystemd.pc{.orig,}
 --- /usr/lib64/pkgconfig/libsystemd.pc.orig	2020-12-09 09:05:42.726000000 +0100
 +++ /usr/lib64/pkgconfig/libsystemd.pc	2020-12-09 09:05:51.831000000 +0100
