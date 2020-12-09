@@ -38,7 +38,7 @@ sudo  dnf update
 # install git so we can checkout DevStack
 sudo  dnf install git-core
 # these are required by DevStack/victoria but not installed
-sudo dnf install systemd-devel gcc make
+sudo dnf install systemd-devel gcc make wget
 
 mkdir ~/projects
 cd ~/projects
@@ -116,6 +116,9 @@ diff -u /usr/lib64/pkgconfig/libsystemd.pc{.orig,}
 ```
 
 And run `./stack.sh` again.
+
+Now encountered this error:
+- https://ask.openstack.org/en/question/128955/centos-8-stream-minimal-broute-incompatible-use-nft/
 
 
 TBD...
