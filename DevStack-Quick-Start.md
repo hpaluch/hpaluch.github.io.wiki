@@ -37,6 +37,8 @@ sudo  dnf makecache
 sudo  dnf update
 # install git so we can checkout DevStack
 sudo  dnf install git-core
+# these are required by DevStack/victoria but not installed
+sudo dnf install systemd-devel gcc make
 
 mkdir ~/projects
 cd ~/projects
@@ -63,8 +65,60 @@ cd ~/projects/devstack
 ./stack.sh
 ```
 
+A bit unexpectly you will be asked for several passwords, for example:
+
+```
+################################################################################
+ENTER A SERVICE_PASSWORD TO USE FOR THE SERVICE AUTHENTICATION.
+################################################################################
+This value will be written to /home/ansible/projects/devstack/.localrc.password file so you don't have to enter it 
+again.  Use only alphanumeric characters.
+If you leave this blank, a random default value will be used.
+Enter a password now:
+```
+I always pressed ENTER to have generated random password
+
 ....
 
+And try again;
+```bash
+./stack.sh
+```
+
+Another error:
+```
+   <command-line>: error: missing binary operator before token "("
+    systemd/_reader.c:41:5: note: in expansion of macro ‘LIBSYSTEMD_VERSION’
+     #if LIBSYSTEMD_VERSION >= 229
+         ^~~~~~~~~~~~~~~~~~
+```
+Possible explanation here: https://bugzilla.redhat.com/show_bug.cgi?id=1862714
+It is caused by this define passed to gcc line:
+
+```
+-DLIBSYSTEMD_VERSION=239 (239-41.el8_3)
+```
+So we must replace `239 (239-41.el8_3)` (which is not valid `int` at all) with plain `239`
+Apply this patch as workaround:
+
+```
+diff -u /usr/lib64/pkgconfig/libsystemd.pc{.orig,}
+--- /usr/lib64/pkgconfig/libsystemd.pc.orig	2020-12-09 09:05:42.726000000 +0100
++++ /usr/lib64/pkgconfig/libsystemd.pc	2020-12-09 09:05:51.831000000 +0100
+@@ -15,6 +15,6 @@
+ Name: systemd
+ Description: systemd Library
+ URL: https://www.freedesktop.org/wiki/Software/systemd
+-Version: 239 (239-41.el8_3)
++Version: 239
+ Libs: -L${libdir} -lsystemd
+ Cflags: -I${includedir}
+```
+
+And run `./stack.sh` again.
+
+
+TBD...
 
 
 [openstack-rels]: https://releases.openstack.org/
