@@ -38,6 +38,12 @@ After I failed installing devstack under CentOS 8 I decided to use Ubuntu18.04 w
 I downloaded and installed Ubuntu server from:
 - http://ftp.linux.cz/pub/linux/ubuntu-releases/18.04/ubuntu-18.04.5-live-server-amd64.iso
 
+And installed it as VM under Proxmox VE 6. Used:
+
+* 1 x CPU
+* 4GB RAM
+* 12GB of disk space (rather use 20GB or more...)
+
 I had removed some bloats:
 
 ```bash
@@ -77,7 +83,11 @@ And then installed DevStack:
   RABBIT_PASSWORD=secret321
   SERVICE_PASSWORD=secret321
   GIT_BASE=https://github.com
+  GIT_DEPTH=1
   ```
+  - I use `https://github.com` GIT mirror instead of `https://opendev.org` for all repositories.
+  - The `GIT_DEPTH=1` clones GIT repo without history which is significantly faster.
+
 * and finally run:
 
   ```bash
