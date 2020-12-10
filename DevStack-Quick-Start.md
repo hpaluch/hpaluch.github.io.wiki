@@ -48,8 +48,10 @@ WARNING! Do not use production server or your workstation for DevStack install!!
 It makes lot of substantinal changes to system!
 
 Optional: I have created additionaly volume-group called
-`stack-vg` - it will be used fo block service `Cinder` (there will be
+`stack-vg` - it will be used for block service `Cinder` (there will be
 disk volumes attached to VM - like EBS on Amazon AWS).
+
+
 
 If you have swap partition you can remove swap file (uuggh!):
 ```bash
@@ -243,6 +245,18 @@ Now encountered this error:
 
 
 TBD...
+
+## Poking around
+
+To query configuration you need to do something like:
+
+```bash
+$ source ~/projects/devstack/openrc admin
+$ openstack service list
+$ openstack  subnet pool list
+...
+```
+
 
 ## Resources
 
