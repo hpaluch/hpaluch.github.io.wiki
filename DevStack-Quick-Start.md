@@ -38,25 +38,72 @@ After I failed installing devstack under CentOS 8 I decided to use Ubuntu18.04 w
 I downloaded and installed Ubuntu server from:
 - http://ftp.linux.cz/pub/linux/ubuntu-releases/18.04/ubuntu-18.04.5-live-server-amd64.iso
 
-And installed it as VM under Proxmox VE 6. Used:
+I installed it  on ** bare metal dedicated server**:
 
-* 1 x CPU
-* 4GB RAM
-* 12GB of disk space (rather use 20GB or more...)
+* 1 x CPU AMD X2 (2 cores)
+* 8GB RAM
+* 480GB of disk space
+
+WARNING! Do not use production server or your workstation for DevStack install!!!
+It makes lot of substantinal changes to system!
+
+Optional: I have created additionaly volume-group called
+`stack-vg` - it will be used fo block service `Cinder` (there will be
+disk volumes attached to VM - like EBS on Amazon AWS).
+
+If you have swap partition you can remove swap file (uuggh!):
+```bash
+sudo swapoff /swap.img
+sudo rm /swap.img
+sudo sed  -i.bak -e 's@^\(/swap.img\)@#\1@' /etc/fstab
+```
+
+Disable resume - why Ubuntu **server** uses Resume??? - from https://unix.stackexchange.com/a/583574:
+
+```bash
+echo 'RESUME=none' | sudo tee /etc/initramfs-tools/conf.d/resume
+sudo update-initramfs -u
+```
+
+Disable OS prober for Grub:
+
+```bash
+sudo chmod a-x /etc/grub.d/30_os-prober
+sudo update-grub2
+```
 
 I had removed some bloats:
 
 ```bash
 # OPTIONAL: Disable/Remove some bloat from Ubuntu18
+sudo apt-get remove --purge unattended-upgrades ureadahead irqbalance \
+             bcache-tools open-iscsi open-vm-tools snapd \
+             accountsservice ubuntu-release-upgrader-core apport \
+             plymouth liblxc-common libx11-6
+
+sudo apt-get autoremove --purge
+sudo apt-mark hold snapd
 sudo systemctl disable apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
 sudo systemctl mask apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
-sudo apt-get remove --purge unattended-upgrades ureadahead irqbalance \
-             bcache-tools open-iscsi open-vm-tools snapd
-sudo apt-mark hold snapd
-# if you are using KVM
-sudo apt-get install qemu-guest-agent
-# TODO: few other changes...   
 ```
+
+Remove sluggish and noisy dynamic motd:
+
+```bash
+sed -i.bak -e 's/^\(session.*motd\.dynamic\)/#\1/' /etc/pam.d/login /etc/pam.d/sshd
+```
+
+Install updates - but DO NOT USE `dist-upgrade` - it would upgrade distribution
+from `18.04` to `20.x` !!!
+```bash
+sudo apt-get update
+sudo apt-get upgrade
+```
+
+WARNING! On your **client** machine (from which you connect using SSH)
+comment out all `SendEnv` directives in `/etc/ssh/ssh_config` - 
+otherwise very bad surprise may occur!
+
 
 And then installed DevStack:
 
