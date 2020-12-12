@@ -4,6 +4,19 @@
 > Also GIT repositories at opendev.org are very slow and have very short connection timeouts.
 > So I have trouble to execute DevStack installation at all...
 
+> WARNING!
+>
+> I found that DevStack is simply not for me - it installs everything from source,
+> which costs lot of download bandwidth and time.
+>
+> Also if the `stack.sh` script crashes (typically on network configuration) there
+> is no short way to fix problem and to resume installation from that point.
+> You just can run `stack.sh` which will again install everything from source,
+> recreate and configure database - which is very time consuming...
+>
+> Thus I currently strongly recommend PackStack (also knowns as RDO) with CentOS 7
+> (but NOT CentOS 8!)  - see [[PackStack Quick Start]] 
+
 [DevStack][devstack-docs] is set of scripts that quickly installs
 [OpenStack][openstack] in single VM - which is perfect for evaluation
 and testing. [OpenStack][openstack] is open source cloud implementation (it

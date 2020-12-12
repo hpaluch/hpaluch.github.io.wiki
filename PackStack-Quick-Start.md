@@ -4,64 +4,27 @@ PackStack (formerly known as RDO) is quick installation for OpenStack provided b
 
 ## Setup
 
-- VM under Proxmox VE 6, 4GB of RAM, 1x CPU, 10GB disk space
-- Tested VM OS (where PackStack is installed): `CentOS Linux release 8.3.2011`
+- VM under Proxmox VE 6, 6GB of RAM, 2x core, 12GB disk space
+- Tested VM OS (where PackStack is installed): `CentOS Linux release 7`
 
-Now we will follow [PackStack install guide][ps-install] from RedHat.
 
-Check your locale settings - must be `en_US.utf-8`:
+WARNING! I don't recommend using CentOS 8 - there will be only so called "Stream"
+version - and it will have very short EOL (2021).
 
-```bash
-$ set | egrep '^(LANG|LC_)'
+I strongly recommend this (very good indeed!) guide as starting point:
+- https://www.tecmint.com/openstack-installation-guide-rhel-centos/
 
-LANG=en_US.utf8
-```
-If not ajdust your `/etc/environment` as advised on [PackStack install guide][ps-install]
+I just additonaly enabled Demo, enabled Heat (provisioning), disabled Swift (S3
+like service), disabled Ceilometer (Performance monitoring)
 
-Ensure that you have reachable hostname:
 
-* I added to my `/etc/hosts`:
+## Setup with existing Network
 
-  ```
-  127.0.0.2 centos8-rdo.example.com centos8-rdo
-  ```
-* then I set full hostname using:
+Above demo will create private network (but there is no access from existing network).
 
-  ```bash
-  sudo hostnamectl set-hostname centos8-rdo.example.com
-  ```
-
-Here is list of command to prepare PackStack installation:
-```bash
-
-# network fierwall settings
-sudo dnf install network-scripts -y
-sudo systemctl disable firewalld
-sudo systemctl stop firewalld
-sudo systemctl disable NetworkManager
-sudo systemctl stop NetworkManager
-sudo systemctl enable network
-sudo systemctl start network
-
-# repository settings
-### wrong name PowerTools: sudo dnf config-manager --enable PowerTools
-sudo dnf config-manager --enable powertools
-# see https://releases.openstack.org/ for known OpenStack releases
-sudo dnf install -y centos-release-openstack-ussuri
-sudo dnf update -y
-
-# install PackStack installer
-sudo dnf install -y openstack-packstack
-```
-
-Now it is right time to shutdown your VM and create disk Snapshot!
-
-After disk snapshot and power up, login again to your VM and run installer:
-```bash
-sudo packstack --allinone
-```
-
-TBD....
+TODO: I plan to follow this guide - to install PackStack and have access
+from existing network:
+- https://www.rdoproject.org/networking/neutron-with-existing-external-network/
 
 
 
