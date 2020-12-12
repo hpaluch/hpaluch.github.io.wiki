@@ -8,13 +8,19 @@ PackStack (formerly known as RDO) is quick installation for OpenStack provided b
 - Tested VM OS (where PackStack is installed): `CentOS Linux release 7`
 
 
-WARNING! I don't recommend using CentOS 8 - there will be only so called "Stream"
-version - and it will have very short EOL (2021).
+WARNING! I don't recommend using CentOS 8 for these two reasons:
+- shorter EOL (Dec 2021) than CentOS 7 EOL (June 2024) - see
+  - https://wiki.centos.org/About/Product
+- only CentOS Stream will be available in future:
+  - https://blog.centos.org/2020/12/future-is-centos-stream/
+
 
 I strongly recommend this (very good indeed!) guide as starting point:
 - https://www.tecmint.com/openstack-installation-guide-rhel-centos/
+Or official installation guide form:
+- https://www.rdoproject.org/install/packstack/
 
-I just additonaly enabled Demo, enabled Heat (provisioning), disabled Swift (S3
+I just additionaly enabled Demo, enabled Heat (provisioning), disabled Swift (S3
 like service), disabled Ceilometer (Performance monitoring)
 
 
