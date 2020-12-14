@@ -33,5 +33,11 @@ from existing network:
 - https://www.rdoproject.org/networking/neutron-with-existing-external-network/
 
 
+## Resources
+
+Last RedHat guide for Manual OpenStack installation - very useful if want to
+know how OpenStack works:
+- https://access.redhat.com/documentation/en-us/red_hat_openstack_platform/11/pdf/manual_installation_procedures/Red_Hat_OpenStack_Platform-11-Manual_Installation_Procedures-en-US.pdf
+
 
 [ps-install]: https://www.rdoproject.org/install/packstack/
