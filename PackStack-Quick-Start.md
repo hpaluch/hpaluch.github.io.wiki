@@ -39,8 +39,15 @@ Notes:
 - However if you need to access VM from your physical network you need to:
   - create floating IP address on pool `external_network` (say `192.168.0.39` in my example)
   - associate it with running instance
-  - you can directly access your running instance using Floating
-    IP address (for example SSH to `192.168.0.39` in my example)
+  - you can directly access your demo (`cirros-1` from my `setup_demo.sh`
+    script)  running instance using Floating
+    IP address (for example SSH to `192.168.0.39` in my example):
+
+    ```bash
+    # key demo_kp.pem was created in HOME directory
+    #  by `setup_demo.sh` script on your PackStack server
+    ssh -i demo_kp.pem cirros@192.168.0.39
+    ```
 
 ## Issues
 
