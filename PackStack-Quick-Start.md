@@ -56,6 +56,9 @@ When user `demou` issued this trivial command it took around 8 seconds:
 
 ```bash
 time openstack server list
+# or nice --timing parameter
+# from https://ask.openstack.org/en/question/99737/2-second-delay-on-openstack-api/
+time openstack server list --timing
 ```
 
 I just tried this command to verify that keystone caching is not enabled:
