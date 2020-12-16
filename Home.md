@@ -108,6 +108,7 @@ Here shall be published my tips manuals and tutorials.
   * [[ESXi 5.1 tips]]
   * [[DevStack Quick Start]]
   * [[PackStack Quick Start]]
+  * [[OpenStack from Scratch]]
 
 * Windows related
   * [[RDP from Linux]]
