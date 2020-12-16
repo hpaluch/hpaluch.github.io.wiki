@@ -252,9 +252,9 @@ Now we need to update database connection and token type
 in `/etc/keystone/keystone.conf`, in my example:
 
 ```diff
- diff -u ./etc/keystone/keystone.conf{.orig,}
+diff -u ./etc/keystone/keystone.conf{.orig,}
 --- ./etc/keystone/keystone.conf.orig   2020-12-16 07:45:19.209056483 +0000
-+++ ./etc/keystone/keystone.conf        2020-12-16 08:28:32.695469658 +0000
++++ ./etc/keystone/keystone.conf        2020-12-16 10:33:43.456837336 +0000
 @@ -370,6 +370,10 @@
 
 
@@ -276,15 +276,15 @@ in `/etc/keystone/keystone.conf`, in my example:
 
  #
  # From oslo.db
-@@ -2436,6 +2441,7 @@
+@@ -2436,6 +2441,8 @@
 
 
  [token]
 +provider = fernet
++caching = true
 
  #
  # From keystone
-
 ```
 
 WARNING! You must use Static IP address of host to connect
