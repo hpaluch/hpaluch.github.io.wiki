@@ -384,5 +384,27 @@ $ openstack endpoint list
 
 Ooops, very sloooowwwwwwww....
 
+One can also try these commands to get more timing information:
 
+```
+# Dumps HTTP request timing table after data
+openstack service list --timing
+# Dumps executed curl commands (ehm,....)
+openstack service list --debug
+```
+
+
+Profiling OpenStack client (this one is also slow)
+from https://stackoverflow.com/a/582337:
+
+```shell
+python3 -m cProfile -s cumtime /usr/bin/openstack service list
+```
+But the output seems to be strange, that 5 seconds were spend in 
+executed commands - you can see them using `--debug` parameter, for
+example:
+
+```shell
+openstack service list --debug
+```
 
