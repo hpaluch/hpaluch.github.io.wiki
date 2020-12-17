@@ -574,3 +574,96 @@ total 15956
 -rw-r----- 1 glance glance 16338944 Dec 17 06:25 62e5c7b2-ec71-49e5-8a54-6ada49975063
 ```
 
+## Setup Placement service
+
+As we can (unfortunately) see on 
+- https://docs.openstack.org/install-guide/openstack-services.html#minimal-deployment-for-ussuri
+
+There is new mandatory service called `placement`. So we need
+to setup it using:
+- https://docs.openstack.org/placement/ussuri/install/install-ubuntu.html
+
+
+Setup MySQL database as usual:
+
+```shell
+cd
+m4 -D MYDB=placement -D MYPW=$(openssl rand -hex 10) \
+    mysql_setup_template.m4 > mysql_setup_placement.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_placement.sql
+```
+
+Now setup Keystone for Placement service:
+
+```shell
+source ~/keystonerc_admin
+# test that openstack client really works
+openstack service list
+# create password for glance
+openssl rand -hex 10 > ~/placement_keystone_pwd.txt
+openstack user create --domain default \
+    --password $(cat  ~/placement_keystone_pwd.txt) placement
+openstack role add --project service --user placement admin
+openstack service create --name placement \
+  --description "Placement API" placement
+for i in public internal admin;do \
+  openstack endpoint create --region RegionOne \
+  placement $i http://$(hostname -i):8778; done
+```
+
+Now install Placement:
+
+```shell
+sudo apt-get install placement-api
+```
+
+Update configuration file `/etc/placement/placement.conf`:
+
+```diff
+diff -u ./etc/placement/placement.conf{.orig,}
+--- ./etc/placement/placement.conf.orig 2020-12-17 06:57:02.509707886 +0000
++++ ./etc/placement/placement.conf      2020-12-17 07:00:35.095943034 +0000
+@@ -189,6 +189,7 @@
+
+
+ [api]
++auth_strategy = keystone
+ #
+ # Options under this group are used to define Placement API.
+
+@@ -238,6 +239,15 @@
+
+
+ [keystone_authtoken]
++auth_url = http://192.168.0.4:5000/v3
++# NOTE: my memcached is on loopback only
++memcached_servers = 127.0.0.1:11211
++auth_type = password
++project_domain_name = Default
++user_domain_name = Default
++project_name = service
++username = placement
++password = dfce1935d2d574c87049
+
+ #
+ # From keystonemiddleware.auth_token
+@@ -512,7 +522,9 @@
+
+
+ [placement_database]
+-connection = sqlite:////var/lib/placement/placement.sqlite
++#connection = sqlite:////var/lib/placement/placement.sqlite
++connection = mysql+pymysql://placement:a53666662a2598b779ae@192.168.0.4/placement
++
+ #
+ # The *Placement API Database* is a the database used with the placement
+ # service. If the connection option is not set, the placement service will
+```
+
+And run `db_sync` and restart Apache2:
+
+```shell
+sudo -u placement placement-manage db sync
+sudo systemctl restart apache2
+```
+
