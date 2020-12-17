@@ -362,8 +362,18 @@ LISTEN   0         128                       *:5000                   *:*
 
 Now the point of truth - create script `~/keystonerc_admin`
 with contents like:
-```shell
 
+```shell
+export OS_USERNAME=admin
+# paste password from ~/keystone_admin_pwd.txt
+export OS_PASSWORD=b43c96485199590f3288
+export OS_PROJECT_NAME=admin
+export OS_USER_DOMAIN_NAME=Default
+export OS_PROJECT_DOMAIN_NAME=Default
+# replace with you static IP address
+export OS_AUTH_URL=http://192.168.0.4:5000/v3
+export OS_IDENTITY_API_VERSION=3
+export PS1='\u@\h:\w(keystonerc_admin)\$ '
 ```
 
 And try it on separate shell instance (so it will not noise
@@ -379,7 +389,19 @@ $ openstack service list
 | 4ed8d330c46144bb9f77b0c9fb210864 | keystone | identity |
 +----------------------------------+----------+----------+
 $ openstack endpoint list
-...
+
+# continue with setup:
+# needed by glance etc...
+openstack project create --domain default \
+  --description "Service Project" service
+
+# not sure if these are really needed:
+openstack domain create --description "An Example Domain" example
+openstack project create --domain default \
+  --description "Demo Project" myproject
+openstack user create --domain default --password looser myuser
+openstack role create myrole
+openstack role add --project myproject --user myuser myrole
 ```
 
 Ooops, very sloooowwwwwwww....
@@ -406,5 +428,149 @@ example:
 
 ```shell
 openstack service list --debug
+```
+
+## Setting up Glance
+
+Glance is image service (like AMI in Amazon AWS) that is necessary
+to start VM (called "instance"). We will
+follow this guide:
+- https://docs.openstack.org/glance/ussuri/install/install-ubuntu.html
+
+Create database for `glance`
+
+```shell
+cd
+m4 -D MYDB=glance -D MYPW=$(openssl rand -hex 10) \
+    mysql_setup_template.m4 > mysql_setup_glance.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_glance.sql
+```
+
+Now we will have to register `glance` in Keystone:
+
+```shell
+source ~/keystonerc_admin
+# test that openstack client really works
+openstack service list
+# create password for glance
+openssl rand -hex 10 > ~/glance_keystone_pwd.txt
+openstack user create --domain default \
+    --password $(cat  ~/glance_keystone_pwd.txt) glance
+openstack role add --project service --user glance admin
+openstack service create --name glance \
+  --description "OpenStack Image" image
+openstack endpoint create --region RegionOne \
+   image public http://$(hostname -i):9292
+openstack endpoint create --region RegionOne \
+   image internal http://$(hostname -i):9292
+openstack endpoint create --region RegionOne \
+   image admin http://$(hostname -i):9292
+```
+
+Now we can install and configure `glance`:
+
+```shell
+sudo apt-get install glance
+```
+
+And edit configuration file `/etc/glance/glance-api.conf`:
+
+```diff
+diff -u ./etc/glance/glance-api.conf{.orig,}
+--- ./etc/glance/glance-api.conf.orig   2020-12-17 06:07:41.456833184 +0000
++++ ./etc/glance/glance-api.conf        2020-12-17 06:12:48.411309756 +0000
+@@ -2059,7 +2059,9 @@
+
+
+ [database]
+-connection = sqlite:////var/lib/glance/glance.sqlite
++#connection = sqlite:////var/lib/glance/glance.sqlite
++# password is from ~/mysql_setup_glance.sql
++connection = mysql+pymysql://glance:e711f14e9ddb3881aa73@192.168.0.4/glance
+ backend = sqlalchemy
+
+ #
+@@ -3412,6 +3414,9 @@
+
+
+ [glance_store]
++stores = file,http
++default_store = file
++filesystem_store_datadir = /var/lib/glance/images/
+
+ #
+ # From glance.multi_store
+@@ -5033,7 +5038,17 @@
+
+
+ [keystone_authtoken]
+-
++www_authenticate_uri = http://192.168.0.4:5000
++auth_url = http://192.168.0.4:5000
++# NOTE: Our memcached is on loopack only:
++memcached_servers = 127.0.0.1:11211
++auth_type = password
++project_domain_name = Default
++user_domain_name = Default
++project_name = service
++username = glance
++# password from ~/glance_keystone_pwd.txt
++password = cbbad348c742647def18
+ #
+ # From keystonemiddleware.auth_token
+ #
+@@ -5677,7 +5692,7 @@
+
+
+ [paste_deploy]
+-
++flavor = keystone
+ #
+ # From glance.api
+ #
+```
+
+
+And run `db_sync`:
+
+```shell
+$ sudo -u glance glance-manage db_sync
+
+...
+Database is synced successfully.
+```
+
+Finally  prepare image directory and restart service:
+
+```shell
+sudo mkdir -p /var/lib/glance/images/
+sudo chown glance:glance /var/lib/glance/images/
+
+sudo systemctl restart glance-api
+```
+
+And now test `glance` - uploading `cirros` image:
+
+```shell
+cd
+curl -OLf http://download.cirros-cloud.net/0.5.1/cirros-0.5.1-x86_64-disk.img
+openstack image create --public --container-format bare \
+   --disk-format qcow2 --file cirros-0.5.1-x86_64-disk.img cirros
+```
+And verify that image exist:
+
+```shell
+$ openstack image list
+
++--------------------------------------+--------+--------+
+| ID                                   | Name   | Status |
++--------------------------------------+--------+--------+
+| 62e5c7b2-ec71-49e5-8a54-6ada49975063 | cirros | active |
++--------------------------------------+--------+--------+
+
+$ sudo ls -l /var/lib/glance/images
+
+total 15956
+-rw-r----- 1 glance glance 16338944 Dec 17 06:25 62e5c7b2-ec71-49e5-8a54-6ada49975063
 ```
 
