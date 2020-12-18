@@ -44,7 +44,7 @@ to make `minione` script more tolerant:
   ```
   - WARNING! Ensure that you did not create file with wrong
     permissions! Otherwise very very very bad things will
-    happend(see Troubleshooting section below).
+    happen (see `Troubleshooting` section below).
 
 
 # Troubleshooting
@@ -142,6 +142,13 @@ chmod a+rX /var/lib/one/remotes/datastore/downloader.sh.orig
 ```
 
 And then `onehost sync` finished without error...
+
+And these commands were enough to clear error state:
+
+```shell
+onehost disable 0
+onehost enable 0
+```
 
 
 
