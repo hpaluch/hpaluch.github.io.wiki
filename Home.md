@@ -109,6 +109,7 @@ Here shall be published my tips manuals and tutorials.
   * [[DevStack Quick Start]]
   * [[PackStack Quick Start]]
   * [[OpenStack from Scratch]]
+  * [[OpenNebula]]
 
 * Windows related
   * [[RDP from Linux]]
