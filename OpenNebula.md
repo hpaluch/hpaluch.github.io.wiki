@@ -4,6 +4,24 @@
 Open Source cloud platform (so you can build your own
 cloud using Open Source).
 
+Compared to OpenStack:
+
+- Pros
+
+  - supports many common Hypervisors
+  - long tradition (I tested it around 2015 with ESXi w/o major problems)
+  - the `minione` install (see below) runs quickly and happily on 
+    my VM with 2 CPUs and 5GB of RAM
+  - much less overhead than OpenStack
+  - CLI commands run instantly in All-In-One installation
+
+- Cons
+
+  - uses custom API (OpenStack tries to have Amazon AWS compatible
+    API for some components)
+  - seems to be much less known than OpenStack
+
+
 I'm currently testing single VM installation
 from
 - http://docs.opennebula.io/minione/
@@ -73,7 +91,7 @@ re-created image manually using:
   ```
 - NOTE: Update path and ensure that user `oneadmin` can read our
   image file (in our case it is file `/root/0`
-- Now delete errornouos image and create new image:
+- Now delete wrong image (with `err` status) and create new image:
   ```shell
   # do this as user "root" or "oneadmin"
   oneimage delete "CentOS 7"
