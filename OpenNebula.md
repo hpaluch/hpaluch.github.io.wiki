@@ -8,7 +8,7 @@ Compared to OpenStack:
 
 - Pros
 
-  - supports many common Hypervisors
+  - supports common Hypervisors and also Linux Containers
   - long tradition (I tested it around 2015 with ESXi w/o major problems)
   - the `minione` install (see below) runs quickly and happily on 
     my VM with 2 CPUs and 5GB of RAM
@@ -17,8 +17,9 @@ Compared to OpenStack:
 
 - Cons
 
-  - uses custom API (OpenStack tries to have Amazon AWS compatible
-    API for some components)
+  - sometimes important error messages are missing even
+    when `oned` has set DEBUG (3) level
+    (see `Error monitoring host` below)
   - seems to be much less known than OpenStack
 
 
@@ -168,6 +169,10 @@ onehost disable 0
 onehost enable 0
 ```
 
+## Resources
 
-
+- Deployment Guide (includes installation instructions)
+  - http://docs.opennebula.io/5.12/deployment/index.html
+- PDF manuals (but only up to 5.10.1 version - why?)
+  - http://docs.opennebula.io/pdf/
 
