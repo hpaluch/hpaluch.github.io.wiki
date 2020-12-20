@@ -246,4 +246,26 @@ index 6e04d86b..19b88579 100644
 Now the command `make latexpdf` should proceed without errors
 and there should be PDf files under `build/latex/`.
 
+## Printing manual pages to PDF
+
+Tested on Debian10.
+
+Install groff:
+
+```shell
+sudo apt-get install groff
+```
+
+Example printing `bash(1)` manual to PDF:
+
+```shell
+mkdir -p ~/manuals
+cd ~/manuals
+cp /usr/share/man/man1/bash.1.gz .
+gzip -d bash.1.gz
+groff -T pdf -man bash.1 > bash.1.pdf
+# simple check
+file bash.1.pdf
+# output/bash.1.pdf: PDF document, version 1.4
+```
 
