@@ -202,9 +202,11 @@ Here are few examples that I plan to study:
 ## Opinions
 
 Here is very nice review on Antora and other documentation tools:
+
 - https://evaparish.com/blog/2018/10/19/antora-and-docusaurus-duke-it-out
 - https://evaparish.com/blog/2018/10/19/in-which-i-vent-more-about-antora
 - https://evaparish.com/blog/2018/10/19/why-sphinx-and-rst-are-the-best
+
 All three articles are worth reading!
 
 
