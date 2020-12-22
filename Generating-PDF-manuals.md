@@ -275,13 +275,20 @@ WARNING! This conversion is incomplete, but it is better than nothing.
 
 Tested on Debian 10.
 
-Install requirements (`xelatex` is required to process
-many Unicode characters - for example frames without bailing out
-with fatal error)
+Install requirements:
 
 ```shell
 sudo apt-get install pandoc texlive-xetex
 ```
+
+NOTE: `xelatex` is required to process Unicode characters. Regular
+LaTeX would bail out with error like:
+
+```
+! Package inputenc Error: Unicode character ├ (U+251C)
+(inputenc)                not set up for use with LaTeX.
+```
+(Jekyll documents use Unicode frames in tree outputs).
 
 Now checkout Jekyll documentation source (MarkDown files):
 
@@ -296,34 +303,30 @@ And generate PDF from files that you are interested, for
 example:
 
 ```shell
-pandoc --pdf-engine=xelatex -o ~/jekyll.pdf \
+pandoc --pdf-engine=xelatex -o ~/jekyll-unicode.pdf \
+          -V 'mainfont:DejaVuSerif' \
+          -V 'sansfont:DejaVuSans' \
+          -V 'monofont:DejaVuSansMono' \
+          -V 'mathfont:TeXGyreDejaVuMath-Regular' \
   pages.md posts.md front-matter.md collections.md \
   datafiles.md assets.md static_files.md
 ```
 
-Known Bugs:
+The `-V ...` arguments are grabbed from:
 
-- there are still warnings like this:
+- https://tex.stackexchange.com/a/234796
 
-  ```
-  [WARNING] Missing character: There is no ├ in font [lmmono10-regular]:!
-  ```
-  However it is still better than fatal error:
+They are necessary to avoid these warnings with default fonts:
 
-  ```
-  ! Package inputenc Error: Unicode character ├ (U+251C)
-  (inputenc)                not set up for use with LaTeX.
-  ```
-
-  When using standard LaTeX.
-
+```
+[WARNING] Missing character: There is no ├ in font [lmmono10-regular]:!
+```
 
 Tips:
 
 - Pandoc is written in Haskell (!) - if you are looking for
-  real-world example of using that language - see
+  real-world (and really big) example of using that language - see
   https://pandoc.org/installing.html#compiling-from-source how to
   obtain Haskell sources of Pandoc, or under Debian use standard
   command `apt-get source pandoc`.
   
-
