@@ -269,3 +269,61 @@ file bash.1.pdf
 # output/bash.1.pdf: PDF document, version 1.4
 ```
 
+## [Jekyll blog generator](https://jekyllrb.com/docs/posts/)
+
+WARNING! This conversion is incomplete, but it is better than nothing.
+
+Tested on Debian 10.
+
+Install requirements (`xelatex` is required to process
+many Unicode characters - for example frames without bailing out
+with fatal error)
+
+```shell
+sudo apt-get install pandoc texlive-xetex
+```
+
+Now checkout Jekyll documentation source (MarkDown files):
+
+```shell
+mkdir -p ~/projects
+cd ~/projects
+git clone --depth 1 https://github.com/jekyll/jekyll.git
+cd jekyll
+```
+
+And generate PDF from files that you are interested, for
+example:
+
+```shell
+pandoc --pdf-engine=xelatex -o ~/jekyll.pdf \
+  pages.md posts.md front-matter.md collections.md \
+  datafiles.md assets.md static_files.md
+```
+
+Known Bugs:
+
+- there are still warnings like this:
+
+  ```
+  [WARNING] Missing character: There is no ├ in font [lmmono10-regular]:!
+  ```
+  However it is still better than fatal error:
+
+  ```
+  ! Package inputenc Error: Unicode character ├ (U+251C)
+  (inputenc)                not set up for use with LaTeX.
+  ```
+
+  When using standard LaTeX.
+
+
+Tips:
+
+- Pandoc is written in Haskell (!) - if you are looking for
+  real-world example of using that language - see
+  https://pandoc.org/installing.html#compiling-from-source how to
+  obtain Haskell sources of Pandoc, or under Debian use standard
+  command `apt-get source pandoc`.
+  
+
