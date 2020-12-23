@@ -6,3 +6,6 @@
 Originals/
 *.db
 
+# local bundler packages created with "bundle install --path vendor/bundle"
+vendor/
+

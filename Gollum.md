@@ -1,6 +1,25 @@
 Gollum (local editor for GitHub Wiki Pages)
 ==========================================
 
+Setup for openSUSE LEAP 15.2
+----------------------------
+
+Install these packages:
+
+```shell
+sudo zypper in ruby2.5-devel ruby2.5-rubygem-bundler git-core \
+     make cmake gcc gcc-c++ libopenssl-devel
+```
+
+> WARNING!
+>
+> I don't understand why this command did NOT install `ruby2.5-devel`:
+>
+> ```shell
+> sudo zypper in -t pattern devel_ruby 
+> ```
+
+
 Setup for Uubntu 16.04 LTS
 --------------------------
 
@@ -12,30 +31,16 @@ sudo apt-get install ruby-bundler ruby-dev
 sudo apt-get install libicu-dev libz-dev
 ```
 
-Setup for Ubuntu 14.04.4 LTS
-----------------------------
-Note: strictly speaking Gollum should be usable with older versions
-of Ruby, but we should be prepared for future...
-
-Ruby 2.0 and Gem2.0 install:
-
-```shell
-sudo apt-get install ruby2.0-dev ruby2.0
-```
-
-Install bundler (into /usr/local/bin) via command:
-
-```shell
-sudo gem2.0 install bundler
-```
-
 Common setup
 ------------
 
 Clone this Wiki project:
 
 ```shell
+mkdir -p ~/projects
+cd ~/projects
 git clone https://github.com/hpaluch/hpaluch.github.io.wiki.git
+cd hpaluch.github.io.wiki/
 ```
 Install Gollum and its dependencies (may ask for sudo password):
 
@@ -48,7 +53,7 @@ Running Gollum
 
 Issue:
 ```shell
-bundler exec gollum
+./run_gollum.sh
 ```
 Point your browser to [[http://localhost:4567]]
 
