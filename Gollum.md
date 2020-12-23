@@ -8,7 +8,7 @@ Install these packages:
 
 ```shell
 sudo zypper in ruby2.5-devel ruby2.5-rubygem-bundler git-core \
-     make cmake gcc gcc-c++ libopenssl-devel
+     make cmake gcc gcc-c++ libopenssl-devel libxml2-devel
 ```
 
 > WARNING!
@@ -19,16 +19,22 @@ sudo zypper in ruby2.5-devel ruby2.5-rubygem-bundler git-core \
 > sudo zypper in -t pattern devel_ruby 
 > ```
 
+NOTE: To access Gollum remotely from other machine you may need to
+enable access to TCP port 4567 on openSUSE's firewall using:
 
-Setup for Uubntu 16.04 LTS
+```shell
+sudo firewall-cmd --add-port=4567/tcp
+sudo firewall-cmd --add-port=4567/tcp --permanent
+```
+
+Setup for Ubuntu 18.04 LTS
 --------------------------
 
-Install Ruby 2 and its requirements:
+Install Ruby 2.5 and Gollum's requirements:
 
 ```bash
-sudo apt-get install ruby-bundler ruby-dev
-# this is required by charlock_holmes gem:
-sudo apt-get install libicu-dev libz-dev
+sudo apt-get install ruby-dev ruby-bundler \
+      make cmake gcc libssl-dev libxml2-dev
 ```
 
 Common setup
