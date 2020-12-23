@@ -33,14 +33,16 @@ Here shall be published my tips manuals and tutorials.
   * [[Configure nginx on Debian]]
   * [[Running ProdigyView examples on Debian]]
 
-* General
+* Documentation tools
   * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
+  * [[Antora Quick Start]]
+  * [[Generating PDF manuals]]
+
+* General
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
-  * [[Antora Quick Start]]
   * [[Replacing HDD in Zyxel NSA310]]
-  * [[Generating PDF manuals]]
 
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
