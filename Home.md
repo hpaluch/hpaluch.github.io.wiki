@@ -34,8 +34,9 @@ Here shall be published my tips manuals and tutorials.
   * [[Running ProdigyView examples on Debian]]
 
 * Documentation tools
-  * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
   * [[Antora Quick Start]]
+  * [Docusaurus v1 Quick Start](https://hpaluch.github.io/howto/2020/12/22/docusaurus-quick-start.html)
+  * [[Gollum (local editor for GitHub Wiki Pages)|Gollum]]
   * [[Generating PDF manuals]]
 
 * General
@@ -139,6 +140,7 @@ Here shall be published my tips manuals and tutorials.
    
 # Resources
 
+* [Henryk's Development Blog](https://hpaluch.github.io)
 * [[Henryk's website|http://www.henryx.info]]
 * [[Henryk's GitHub repositories|https://github.com/hpaluch]]
 * [[Henryk's BitBucket repositories|https://bitbucket.org/hpaluch]]
