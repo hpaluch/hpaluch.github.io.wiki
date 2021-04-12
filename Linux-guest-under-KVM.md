@@ -8,6 +8,10 @@ I use:
 
 ## Clipboard not working
 
+(Incomplete) resources:
+- https://www.linux-kvm.org/page/SPICE
+- https://serverfault.com/questions/874309/virt-manager-spice-copy-paste-doesnt-work
+
 Mandatory requirements:
 - must have Spice-vdagent installed and running. Using for example:
 
@@ -35,6 +39,26 @@ If there is no `/dev/virtio-ports/com.redhat.spice.0` then your Guest VM
 configuration failed for some reason.
 
 If there exist `/dev/virtio-ports` then your clipboard should really start working...
+
+# Update guest screen resolution
+
+Many alternative Windows Managers (including LXDE and XFCE4) will not
+resize guest screen resolution. We must do it by ourselfs.
+
+- Find you monitor output name:
+  ```
+  xrandr --listmonitors
+  Monitors: 1
+  0: +Virtual-1 1366/361x768/203+0+0  Virtual-1
+  ```
+- it is `Virtual-1` in my case
+- now force update of screen resolution:
+  ```
+# Ummm, do not use this - under some environments it will kill SPICE...
+### xrandr --output Virtual-1 --auto
+  ```
+
+
 
 
 
