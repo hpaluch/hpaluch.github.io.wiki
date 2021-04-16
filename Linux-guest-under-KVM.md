@@ -58,6 +58,30 @@ resize guest screen resolution. We must do it by ourselfs.
 ### xrandr --output Virtual-1 --auto
   ```
 
+## Shared filesystem
+
+How to share guest/host filesystem. I used (mostly) this guide:
+- https://unix.stackexchange.com/questions/606816/error-adding-device-unsupported-configuration-only-supports-passthrough-access
+
+My changes:
+- remove leading slash from `Target` in VM Manage settings, for example:
+  - Target: `shared_vm`
+
+And here is XML fragment of VM configuration:
+```xml
+<filesystem type="mount" accessmode="mapped">
+  <driver type="path"/>
+  <source dir="/var/local/shared_vm"/>
+  <target dir="shared_vm"/>
+  <alias name="fs0"/>
+  <address type="pci" domain="0x0000" bus="0x00" slot="0x08" function="0x0"/>
+</filesystem>
+```
+
+Under Guest I use following entry in `/etc/fstab`:
+```
+shared_vm /mnt/shared_vm 9p trans=virtio 0 0
+```
 
 
 
