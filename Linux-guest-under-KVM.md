@@ -186,6 +186,9 @@ Example for Autoyast install on openSUSE LEAP 15.2:
 - when booted properly there must be `AutoYaST Settings` entry in installation wizard
   navigation tree (left pane).
 
+Autoyast troubles:
+- I got  few strange errors that were not fatal - probably because there was
+  temporary Internet connection failure.
 
 
 
