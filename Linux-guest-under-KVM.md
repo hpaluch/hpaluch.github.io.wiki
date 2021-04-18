@@ -87,6 +87,66 @@ shared_vm /mnt/shared_vm 9p trans=virtio 0 0
 
 Sometimes we need virtual floppy (for example for Autoinst SUSE install).
 
+NOTE: You can create autoinst.xml from running system using:
+```shell
+sudo yast clone_system
+# will generate /root/autoinst.xml
+```
+
+In my case (to reuse bare-metal autoinst.xml for VM install) I made these changes:
+- disk name changed from `/dev/sda` to `/dev/vda`
+- use PCI address for `eth0` instead of MAC address for easier reuse
+
+Here is resulting diff:
+```diff
+--- zotac-orig/autoinst.xml	2021-04-18 12:14:37.533228534 +0200
++++ zotac-virt-manager/autoinst.xml	2021-04-18 12:22:47.273319335 +0200
+@@ -715,7 +715,7 @@
+         <bootproto>dhcp4</bootproto>
+         <mtu>0</mtu>
+         <name>eth0</name>
+-        <startmode>hotplug</startmode>
++        <startmode>auto</startmode>
+       </interface>
+     </interfaces>
+     <ipv6 config:type="boolean">false</ipv6>
+@@ -723,20 +723,10 @@
+     <managed config:type="boolean">false</managed>
+     <net-udev config:type="list">
+       <rule>
+-        <name>wlan1</name>
++        <name>eth0</name>
+         <rule>KERNELS</rule>
+         <value>0000:01:00.0</value>
+       </rule>
+-      <rule>
+-        <name>eth0</name>
+-        <rule>ATTR{address}</rule>
+-        <value>00:01:2e:7a:5f:f8</value>
+-      </rule>
+-      <rule>
+-        <name>eth1</name>
+-        <rule>ATTR{address}</rule>
+-        <value>00:01:2e:7a:5f:f9</value>
+-      </rule>
+     </net-udev>
+     <routing>
+       <ipv4_forward config:type="boolean">false</ipv4_forward>
+@@ -750,7 +740,7 @@
+   </ntp-client>
+   <partitioning config:type="list">
+     <drive>
+-      <device>/dev/sda</device>
++      <device>/dev/vda</device>
+       <disklabel>gpt</disklabel>
+       <enable_snapshots config:type="boolean">false</enable_snapshots>
+       <initialize config:type="boolean">false</initialize>
+```
+
+WARNING! In reality you may have to also change partition sizes
+(YaST will warn if they will not fit to target and propose sensible changes
+to partition layout)
+
 
 We can prepare such floppy using commands like:
 - install requirements
@@ -119,8 +179,12 @@ Example for Autoyast install on openSUSE LEAP 15.2:
 - attach floppy `floppy.img` to your VM
 - on boot you must specify parameter like:
   ```
-  autoyast=device://fd0/autoinst.xml
+  autoyast=device://fd0/autoinst.xml ifcfg=eth0=dhcp
   ```
+- note: the `ifcfg=...` was absolutely necessary to configure network `eth0` 
+  on install (all repository commands would otherwise fail)
+- when booted properly there must be `AutoYaST Settings` entry in installation wizard
+  navigation tree (left pane).
 
 
 
