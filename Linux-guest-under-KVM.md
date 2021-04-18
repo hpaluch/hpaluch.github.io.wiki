@@ -114,6 +114,13 @@ We can prepare such floppy using commands like:
   ```
 - now you can attach your floppy to KVM VM, etc...
 
+Example for Autoyast install on openSUSE LEAP 15.2:
+- attach `openSUSE-Leap-15.2-DVD-x86_64.iso` to created VM
+- attach floppy `floppy.img` to your VM
+- on boot you must specify parameter like:
+  ```
+  autoyast=device://fd0/autoinst.xml
+  ```
 
 
 
