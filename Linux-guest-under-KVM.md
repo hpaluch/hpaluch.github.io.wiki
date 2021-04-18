@@ -83,6 +83,38 @@ Under Guest I use following entry in `/etc/fstab`:
 shared_vm /mnt/shared_vm 9p trans=virtio 0 0
 ```
 
+## Create Virtual Floppy
+
+Sometimes we need virtual floppy (for example for Autoinst SUSE install).
+
+
+We can prepare such floppy using commands like:
+- install requirements
+  ```shell
+  sudo zypper in dosfstools mtools qemu-tools
+  ```
+- create formatted empty floppy image  (from: https://mail.gnome.org/archives/commits-list/2011-December/msg00811.html)
+  ```shell
+  qemu-img create -f raw floppy.img 1440k
+  /usr/sbin/mkfs.msdos -s 1 floppy.img
+  ```
+- now add to your `/etc/mtools.conf` virtual letter and absolute path to your floppy image,
+  for example:
+  ```
+  drive z: file="/home/hpaluch/ISOs/auto-inst/zotac-virt-manager/floppy.img"
+  ```
+- and now you can easily list/copy files to this virtual floppy using commands like:
+  ```
+  # creates label SUSE_INST on virtual floppy floppy.img
+  mlabel z:SUSE_INST
+  mdir z:
+  # autoinst.xml is file in current directory
+  mcopy autoinst.xml z:
+  mdir z:
+  ```
+- now you can attach your floppy to KVM VM, etc...
+
+
 
 
 
