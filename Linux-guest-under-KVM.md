@@ -1,9 +1,28 @@
 # Linux Guest under KVM
 
-
 I use:
 - Host OS openSUSE 15.2 LEAP
 - Random guests including Linux guests with virt-manager/virt-viewer
+
+## Some Linux guest VMs do not see higher "monitor" resolutions
+
+I had experienced weird problem where:
+- guest openSUSE15.2 (5.3.18-lp152.19-default) sees all virt-manager's window resolutions (including `1366x768`)
+- guest Ubuntu (kernel 4.4) did not see some higher resolutions even when Video RAM size (16MB) was enough. Maximum
+  was `1152x768`
+
+To ensure that it was not caused by Hypervisor settings I also cloned libvirt
+domain file (and change name, disk path and MAC address only).
+
+While poking around QEMU sources (`hw/display/qxl.c`) I found this interesting note:
+```c
+    if (d->xres && d->yres) {
+        /* needs linux kernel 4.12+ to work */
+```
+
+So I just upgraded Ubuntu  kernel (4.4.0-31-generic) to kernel
+(4.13.0-16-generic) and problem resolved (now it seems same list of modes as
+openSUSE guest).
 
 
 ## Clipboard not working
