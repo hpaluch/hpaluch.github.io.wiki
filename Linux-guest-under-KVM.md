@@ -99,8 +99,12 @@ And here is XML fragment of VM configuration:
 
 Under Guest I use following entry in `/etc/fstab`:
 ```
-shared_vm /mnt/shared_vm 9p trans=virtio 0 0
+shared_vm /mnt/shared_vm 9p trans=virtio,_netdev 0 0
 ```
+NOTE: The `_netdev` is required to avoid too early attempt to mount `9p` filesystem
+on boot
+(on many distributions that caused to enter emergency prompt).
+Source: https://superuser.com/a/1565275
 
 ## Create Virtual Floppy
 
