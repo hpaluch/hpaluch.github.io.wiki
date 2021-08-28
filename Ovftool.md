@@ -1,5 +1,22 @@
 # Ovftool tips
 
+# Basic operation
+
+To export VM called `ubuntu-gitlab` from standalone
+host ESXi6.0U3 to OVF using Ovftool 4.4.0 under Linux:
+```bash
+ovftool vi://root@ESXI_IP_ADDRESS:/ubuntu-gitlab ubuntu-gitlab.ovf
+```
+In my case export created 3 files
+* `ubuntu-gitlab-disk1.vmdk` - disk image
+* `ubuntu-gitlab.mf` - manifest (files checksums)
+* `ubuntu-gitlab.ovf` - VM metadata
+
+To deploy above OVF (with MF and VMDK) to ESXi host
+under new VM name `ubuntu16` you can use this command:
+```bash
+ovftool --name=ubuntu16 ubuntu-gitlab.ovf  vi://root@ESXI_IP_ADDRESS
+```
 
 # Error: libpython3.8.so.1.0: cannot open shared object file:
 
@@ -17,7 +34,7 @@ Extracting VMware Installer...done.
 ```
 What was worst - even Google did not find anything useful (!).
 
-However after a while I find something strange - The above `.bunle`
+However after a while I find something strange - The above `.bundle`
 installer is supposed to run its own `vmis-launcher` from `/tmp/`,
 but it uses something from `/usr/lib/vmware-installer/`
 
