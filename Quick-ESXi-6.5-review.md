@@ -26,7 +26,8 @@ However - my `AMD X2` CPU is no longer supported by ESXi 6.5 (it's fatal install
 You can read more about this for example on https://www.reddit.com/r/vmware/comments/5ec5vl/esxi_65_the_cpu_in_this_host_is_not_supported_by/
 
 
-Fortunately I can still use ESXi 6.0 (including 6.0 Update 2). I just get warning about unsupported
+Fortunately I can still use ESXi 6.0 (including 6.0 Update 3A, releae date 2017-07-11, Build# 5572656).
+I just got warning about unsupported
 CPU and about missing Hardware virtualization (meaning lack of IOMMU virtualization support - I can
 live quite well without it), but it still works well.
 
