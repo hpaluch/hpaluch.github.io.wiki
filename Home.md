@@ -114,6 +114,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Installing XP SP3 under Proxmox VE]]
   * [[Installing Windows 7 under Proxmox VE]]
   * [[Quick ESXi 6.5 review]]
+  * [[Ovftool]]
   * [[XenServer 7.4]]
   * [[oVirt 4]]
   * [[Simple MySQL benchmarks]]
