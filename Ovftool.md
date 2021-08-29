@@ -50,5 +50,13 @@ Last question - what created that `/usr/lib/vmware-installer/3.0.0/`?
 
 Answer: VMRC client `VMware-Remote-Console-12.0.1-18113358.x86_64.bundle` for Linux (this is version for ESXi6.0U3A  - last one that runs on my AMD-X2 CPU).
 
+> WARNING!
+> 
+> In my case - installing Ovftool broke VMRC console. I had to follow 
+> guide on https://techstat.net/how-to-force-a-reinstall-of-vmware-remote-console-on-linux/
+> to reinstall VMRC console
+> (normally installer will refuse to do anything because it claims that
+> everything is installed and working properly :-O )
+
 --hp
 
