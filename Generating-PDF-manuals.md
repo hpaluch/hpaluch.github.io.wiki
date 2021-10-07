@@ -330,3 +330,41 @@ Tips:
   obtain Haskell sources of Pandoc, or under Debian use standard
   command `apt-get source pandoc`.
   
+## Fedora Koji manual
+
+Koji is Fedora build system:
+- https://docs.pagure.org/koji/
+
+To build docs we have to convert single svg image to png.
+You must have installed working Sphinx with full LaTeX and
+ImageMagick for `convert` command.
+In my example I did:
+
+```bash
+mkdir ~/projects
+git clone --depth=1 https://pagure.io/koji.git
+cd koji/docs
+( cd source && convert koji_structure1.svg koji_structure1.png
+```
+
+Now replace picture name as shown in diff below:
+```diff
+ diff -u source/index.rst{.orig,}
+--- source/index.rst.orig	2021-10-07 17:05:07.084369901 +0200
++++ source/index.rst	2021-10-07 16:58:33.593841015 +0200
+@@ -88,7 +88,7 @@
+ Koji Components
+ ===============
+ 
+-.. figure:: koji_structure1.svg
++.. figure:: koji_structure1.png
+    :scale: 50 %
+    :alt: Koji component structure diagram
+```
+Finally you can run build command:
+```bash
+make latexpdf
+```
+Above command should build PDF manual
+as `build/latex/Koji.pdf`
+
