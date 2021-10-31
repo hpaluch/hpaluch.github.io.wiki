@@ -114,6 +114,10 @@ microk8s stop
   - https://microk8s.io/docs/addon-ingress
 * Add node to cluster:
   - https://microk8s.io/docs/clustering
+* Learn from Google's k8s examples:
+  - https://github.com/GoogleCloudPlatform/kubernetes-engine-samples
+* Learn Helm:
+  - https://docs.bitnami.com/tutorials/create-your-first-helm-chart/
 
 Resources:
 - https://virtualizationreview.com/articles/2019/02/01/microk8s-part-3-how-to-deploy-a-pod-in-kubernetes.aspx
