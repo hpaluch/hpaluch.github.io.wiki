@@ -106,6 +106,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Caching DNS requests]]
   * [[NTP tips]]
   * [[Grafana InfluxDB and Telegraf]]
+  * [[Ubuntu k8s]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
