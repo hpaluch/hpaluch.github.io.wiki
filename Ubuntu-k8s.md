@@ -118,6 +118,8 @@ microk8s stop
   - https://github.com/GoogleCloudPlatform/kubernetes-engine-samples
 * Learn Helm:
   - https://docs.bitnami.com/tutorials/create-your-first-helm-chart/
+* Learn Helm from Bitnami charts:
+  - https://github.com/bitnami/charts
 
 Resources:
 - https://virtualizationreview.com/articles/2019/02/01/microk8s-part-3-how-to-deploy-a-pod-in-kubernetes.aspx
