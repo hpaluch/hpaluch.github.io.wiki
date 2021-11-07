@@ -368,3 +368,14 @@ make latexpdf
 Above command should build PDF manual
 as `build/latex/Koji.pdf`
 
+## OpenEBS PDF manual
+
+Official OpenEBS website is on:
+- https://openebs.io/docs/
+
+It uses Docusaurus to generate web pages.
+
+I made this project to export OpenEBS website
+to PDF using [Puppeteer](https://github.com/puppeteer/puppeteer):
+
+- https://gitlab.com/hpaluch/openebs-to-pdf

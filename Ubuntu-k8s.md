@@ -7,6 +7,14 @@ Required OS:
 Tested:
 - Ubuntu 20.04.3 LTS
 
+TIP: See:
+
+- https://gitlab.com/hpaluch/mysql-micro-k8s for example
+  how to setup WordPress+MySQL with OpenEBS replicated
+  volumes
+- https://gitlab.com/hpaluch/openebs-to-pdf how to print
+  OpenEBS site documentation to PDF
+
 # Setup
 
 At first you have to install `snapd` packages using:
