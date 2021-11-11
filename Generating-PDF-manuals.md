@@ -379,3 +379,11 @@ I made this project to export OpenEBS website
 to PDF using [Puppeteer](https://github.com/puppeteer/puppeteer):
 
 - https://gitlab.com/hpaluch/openebs-to-pdf
+
+## Again Using Puppeteer
+
+Please also see:
+
+- https://github.com/hpaluch/page-to-pdf
+
+
