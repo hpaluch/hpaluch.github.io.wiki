@@ -212,10 +212,13 @@ root@ubu-cs1:~# curl 240.5.0.93
 Congratulations! You have now working 2 Node cluster where all containers
 can transparently communicate across all Nodes thanks to FAN network
 
-# Bonus - Adding LXD to Juju
+## Bonus - Adding LXD to Juju
 
 If you want to manage your LXD Cluster with Juju
-you can try this:
+we can follow guide from
+- https://discourse.charmhub.io/t/using-lxd-clustering-with-juju/1091
+
+Do this to setup Juju with LXD cluster:
 
 - login to any node `juju-cs1` or `juju-cs2`
 - install `juju` snap:
@@ -225,52 +228,268 @@ you can try this:
   juju 2.9.18 from Canonical✓ installed
   ```
 - bootstrap `localhost` LXD cloud:
+- WARNING! Do not run yet `juju clouds` - it will 
+  configure localhost LXD without asking for anything!!
   
-  ```bash
-  $ juju bootstrap localhost overlord
-  
-  Creating Juju controller "overlord" on localhost/localhost
-  Looking for packaged Juju agent version 2.9.18 for amd64
-  Located Juju agent version 2.9.18-ubuntu-amd64 at https://streams.canonical.com/juju/tools/agent/2.9.18/juju-2.9.18-ubuntu-amd64.tgz
-  To configure your system to better support LXD containers, please see: https://github.com/lxc/lxd/blob/master/doc/production-setup.md
-  Launching controller instance(s) on localhost/localhost...
-   - juju-14b594-0 (arch=amd64)
-  Installing Juju agent on bootstrap instance
-  Fetching Juju Dashboard 0.8.1
-  Waiting for address
-  Attempting to connect to 240.4.0.85:22
-  Connected to 240.4.0.85
-  Running machine configuration script...
-  Bootstrap agent now started
-  Contacting Juju controller at 240.4.0.85 to verify accessibility...
+```bash
+$ juju add-cloud
+Since Juju 2 is being run for the first time, downloaded the latest public cloud information.
+This operation can be applied to both a copy on this client and to the one on a controller.
+No current controller was detected and there are no registered controllers on this client: either bootstrap one or register one.
+Cloud Types
+  lxd
+  maas
+  manual
+  openstack
+  vsphere
 
-  Bootstrap complete, controller "overlord" is now available
-  Controller machines are in the "controller" model
-  Initial model "default" added
-  ```
-- verify Cloud status:
-  ```bash
-$ juju status
+Select cloud type: lxd
 
-Model    Controller  Cloud/Region         Version  SLA          Timestamp
-default  overlord    localhost/localhost  2.9.18   unsupported  09:18:35Z
+Enter a name for your lxd cloud: lxd-cs
+
+Enter the API endpoint url for the remote LXD server: https://10.101.0.4:8443
+
+Auth Types
+  certificate
+
+Enter region [default]:
+
+Enter the API endpoint url for the region [use cloud api url]:
+
+Enter another region? (y/N):
+
+Cloud "lxd-cs" successfully added to your local client.
+You will need to add a credential for this cloud (`juju add-credential lxd-cs`)
+before you can use it to bootstrap a controller (`juju bootstrap lxd-cs`) or
+to create a model (`juju add-model <your model name> lxd-cs`).
+azureuser@juju-cs1:~$ juju add-credential lxd-cs
+This operation can be applied to both a copy on this client and to the one on a controller.
+No current controller was detected and there are no registered controllers on this client: either bootstrap one or register one.
+Enter credential name: lxd-cs-creds
+
+Regions
+  default
+
+Select region [any region, credential is not region specific]:
+
+Auth Types
+  certificate
+  interactive
+
+Select auth type [interactive]:
+
+Enter trust-password:
+
+Generating client cert/key in "/home/azureuser/.local/share/juju/lxd"
+Uploaded certificate to LXD server.
+Credential "lxd-cs-creds" added locally for cloud "lxd-cs".
+
+azureuser@juju-cs1:~$ juju bootstrap lxd-cs
+Creating Juju controller "lxd-cs-default" on lxd-cs/default
+Looking for packaged Juju agent version 2.9.18 for amd64
+Located Juju agent version 2.9.18-ubuntu-amd64 at https://streams.canonical.com/juju/tools/agent/2.9.18/juju-2.9.18-ubuntu-amd64.tgz
+To configure your system to better support LXD containers, please see: https://github.com/lxc/lxd/blob/master/doc/production-setup.md
+Launching controller instance(s) on lxd-cs/default...
+ - juju-eaef1c-0 (arch=amd64)
+Installing Juju agent on bootstrap instance
+Fetching Juju Dashboard 0.8.1
+Waiting for address
+Attempting to connect to 240.4.0.63:22
+Connected to 240.4.0.63
+Running machine configuration script...
+Bootstrap agent now started
+Contacting Juju controller at 240.4.0.63 to verify accessibility...
+
+Bootstrap complete, controller "lxd-cs-default" is now available
+Controller machines are in the "controller" model
+Initial model "default" added
+azureuser@juju-cs1:~$ juju status
+Model    Controller      Cloud/Region    Version  SLA          Timestamp
+default  lxd-cs-default  lxd-cs/default  2.9.18   unsupported  14:46:54Z
 
 Model "admin/default" is empty.
-  ```
-  
-Now tough stuff - we will deploy and link `mysql` and `wordpress`
-Try this:
-```bash
-$ juju deploy mysql
-Located charm "mysql" in charm-hub, revision 58
-Deploying "mysql" from charm-hub charm "mysql", revision 58 in channel stable
+
+
+# deploy trivial hello-world
+
+azureuser@juju-cs1:~$ juju deploy hello-juju
+Located charm "hello-juju" in charm-hub, revision 8
+Deploying "hello-juju" from charm-hub charm "hello-juju", revision 8 in channel stable
+
+
+# wait few minutes
+$ juju status
+Model    Controller      Cloud/Region    Version  SLA          Timestamp
+default  lxd-cs-default  lxd-cs/default  2.9.18   unsupported  14:50:35Z
+
+App         Version  Status  Scale  Charm       Store     Channel  Rev  OS      Message
+hello-juju           active      1  hello-juju  charmhub  stable     8  ubuntu
+
+Unit           Workload  Agent  Machine  Public address  Ports   Message
+hello-juju/0*  active    idle   0        240.5.0.46      80/tcp
+
+Machine  State    DNS         Inst id        Series  AZ  Message
+0        started  240.5.0.46  juju-d85c7d-0  focal       Running
 ```
-Now pull `juju status` until deploy is finished.
-May take few minutes...
 
-Ehm, it freezes forever...
+Test above:
+```
+Unit           Workload  Agent  Machine  Public address  Ports   Message
+hello-juju/0*  active    idle   0        240.5.0.46      80/tcp
+```
 
+Expose `hello-juju` (not sure if needed in our configuration)
 
+```bash
+juju expose hello-juju
+```
+
+Now try using `Public address` from `juju status`:
+```bash
+$ curl 240.5.0.46/greetings
+{"greetings":0}
+```
+
+Now we will follow:
+
+- https://juju.is/docs/olm/get-started-on-a-localhost#heading--deploy
+
+We will add dedicated Postgresql database for `hello-juju` (Warning! MySQL
+will not work in this case - why?):
+- Deploy MySQL:
+  ```bash
+  $ juju deploy postgresql
+
+  Located charm "postgresql" in charm-hub, revision 235
+  Deploying "postgresql" from charm-hub charm "postgresql", revision 235 in channel stable
+  ```
+- wait few minutes until `juju status` reports that everything
+  is `active`:
+  ```bash
+  $ juju status
+  Model    Controller      Cloud/Region    Version  SLA          Timestamp
+  default  lxd-cs-default  lxd-cs/default  2.9.18   unsupported  15:21:08Z
+  
+  App         Version  Status  Scale  Charm       Store     Channel  Rev  OS      Message
+  hello-juju           active      1  hello-juju  charmhub  stable     8  ubuntu
+  postgresql  12.9     active      1  postgresql  charmhub  stable   235  ubuntu  Live master (12.9)
+  
+  Unit           Workload  Agent  Machine  Public address  Ports     Message
+  hello-juju/0*  active    idle   0        240.5.0.46      80/tcp
+  postgresql/0*  active    idle   2        240.4.0.31      5432/tcp  Live master (12.9)
+  
+  Machine  State    DNS         Inst id        Series  AZ  Message
+  0        started  240.5.0.46  juju-d85c7d-0  focal       Running
+  2        started  240.4.0.31  juju-d85c7d-2  focal       Running
+  ```
+- Don't be scared if there are some `down` or other `errors` - try few minutes
+  later
+- now we have to link `hello-juju` to `postgresql` using command:
+  ```bash
+  juju relate postgresql:db hello-juju
+  ```
+- again wait until `juju status` shows that 
+  Workload column is
+  `active` and  Agent column is `idle`
+
+- now my feq accesses by curl to Homepage of `hello-juju` to increase
+  number of hits:
+  ```bash
+   curl -fsS 240.5.0.46 | fgrep -i hello
+    Hello, Juju!
+    <h1>Hello, Juju!</h1>
+  ```
+- new try `/greetings` path to see number of hits (from DB):
+  ```bash
+  $ curl -fsS 240.5.0.46/greetings
+
+  {"greetings":4}
+
+  $ curl -fsS 240.5.0.46/greetings
+
+  {"greetings":4}
+  ```
+- please note that just calling `/greetings` does NOT increase
+  number of hits!
+
+Inspecting application and database:
+- invoke `juju status` and select column `Unit` without trailing asterisk (`*`),
+  in my case
+  ```bash
+  juju ssh 'hello-juju/0'
+  ....
+  ubuntu@juju-d85c7d-0:~$
+  cat /srv/app/settings.py
+  # there should be connect string to postgres
+  # also you can look into:
+  cat /srv/app/access.log
+  cat /srv/app/error.log
+  # use Ctrl-d to exit container
+  ```
+- now connect to postgresql Unit:
+  ```bash
+  $ juju ssh postgresql/0
+  ...
+  ubuntu@juju-d85c7d-2:~$ sudo bash
+  root@juju-d85c7d-2:/home/ubuntu# su - postgres
+  postgres@juju-d85c7d-2:~$ psql -l
+                                    List of databases
+      Name    |  Owner   | Encoding | Collate | Ctype |       Access privileges
+  ------------+----------+----------+---------+-------+--------------------------------
+   hello-juju | postgres | UTF8     | C       | C     | =Tc/postgres                  +
+              |          |          |         |       | postgres=CTc/postgres         +
+              |          |          |         |       | "juju_hello-juju"=CTc/postgres
+   postgres   | postgres | UTF8     | C       | C     |
+   template0  | postgres | UTF8     | C       | C     | =c/postgres                   +
+              |          |          |         |       | postgres=CTc/postgres
+   template1  | postgres | UTF8     | C       | C     | =c/postgres                   +
+              |          |          |         |       | postgres=CTc/postgres
+  (4 rows)
+
+  # now peek into db hello-juju:
+  $ psql -d hello-juju
+  hello-juju=# \dt
+
+              List of relations
+   Schema |   Name   | Type  |      Owner
+  --------+----------+-------+-----------------
+   public | greeting | table | juju_hello-juju
+  (1 row)
+
+  hello-juju=# select * from greeting;
+   id |          created_at
+  ----+-------------------------------
+    1 | 2021-11-13 15:24:29.899203+00
+    2 | 2021-11-13 15:24:31.793331+00
+    3 | 2021-11-13 15:24:40.734693+00
+    4 | 2021-11-13 15:24:47.48249+00
+  (4 rows)
+
+  #exit psql
+  hello-juju=# \q
+  # exit container
+  # Ctrl-d
+  ```
+
+OK - done.
+
+Where to find sources:
+- postgresql (not verified)
+  - Charm docs: https://charmhub.io/postgresql
+  - GIT: `git clone -b built https://git.launchpad.net/postgresql-charm postgresql`
+- hello-juju:
+  - Charm source: https://github.com/juju/hello-juju-charm 
+  - Web App source: https://github.com/juju/hello-juju
+  
+## Cluster vs HA
+
+Note that having Cluster does not mean that we have automatically 
+High-Availibility. In our case here are single-points-of failures:
+
+1. no replicated storage for database (on MicroK8s we can use OpenEBS+Jiva CSI)
+1. juju is connected to single Node of cluster, if such node fails, juju will fail too
+1. there is no floating IP address for endpoints - we can manually start
+   web app on different node, however it will change its IP address
 
 ## Resources
 
@@ -282,5 +501,6 @@ Ehm, it freezes forever...
 * https://jaas.ai/u/hazmat/flannel/trusty/1
 * https://ubuntu.com/blog/using-flannel-and-etcd-for-lxc-container-networking
 * https://www.ntop.org/products/n2n/
+
 
 
