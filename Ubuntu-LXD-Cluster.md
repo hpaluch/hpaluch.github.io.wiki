@@ -212,6 +212,66 @@ root@ubu-cs1:~# curl 240.5.0.93
 Congratulations! You have now working 2 Node cluster where all containers
 can transparently communicate across all Nodes thanks to FAN network
 
+# Bonus - Adding LXD to Juju
+
+If you want to manage your LXD Cluster with Juju
+you can try this:
+
+- login to any node `juju-cs1` or `juju-cs2`
+- install `juju` snap:
+
+  ```bash
+  sudo snap install juju --classic
+  juju 2.9.18 from Canonical✓ installed
+  ```
+- bootstrap `localhost` LXD cloud:
+  
+  ```bash
+  $ juju bootstrap localhost overlord
+  
+  Creating Juju controller "overlord" on localhost/localhost
+  Looking for packaged Juju agent version 2.9.18 for amd64
+  Located Juju agent version 2.9.18-ubuntu-amd64 at https://streams.canonical.com/juju/tools/agent/2.9.18/juju-2.9.18-ubuntu-amd64.tgz
+  To configure your system to better support LXD containers, please see: https://github.com/lxc/lxd/blob/master/doc/production-setup.md
+  Launching controller instance(s) on localhost/localhost...
+   - juju-14b594-0 (arch=amd64)
+  Installing Juju agent on bootstrap instance
+  Fetching Juju Dashboard 0.8.1
+  Waiting for address
+  Attempting to connect to 240.4.0.85:22
+  Connected to 240.4.0.85
+  Running machine configuration script...
+  Bootstrap agent now started
+  Contacting Juju controller at 240.4.0.85 to verify accessibility...
+
+  Bootstrap complete, controller "overlord" is now available
+  Controller machines are in the "controller" model
+  Initial model "default" added
+  ```
+- verify Cloud status:
+  ```bash
+$ juju status
+
+Model    Controller  Cloud/Region         Version  SLA          Timestamp
+default  overlord    localhost/localhost  2.9.18   unsupported  09:18:35Z
+
+Model "admin/default" is empty.
+  ```
+  
+Now tough stuff - we will deploy and link `mysql` and `wordpress`
+Try this:
+```bash
+$ juju deploy mysql
+Located charm "mysql" in charm-hub, revision 58
+Deploying "mysql" from charm-hub charm "mysql", revision 58 in channel stable
+```
+Now pull `juju status` until deploy is finished.
+May take few minutes...
+
+Ehm, it freezes forever...
+
+
+
 ## Resources
 
 * https://wiki.ubuntu.com/FanNetworking
