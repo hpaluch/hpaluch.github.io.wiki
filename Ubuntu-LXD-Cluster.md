@@ -218,6 +218,13 @@ If you want to manage your LXD Cluster with Juju
 we can follow guide from
 - https://discourse.charmhub.io/t/using-lxd-clustering-with-juju/1091
 
+> WARNING!
+>
+> Our Juju deployment has one serious drawback - the Public URL of published
+> applications are available from Nodes only (where is FAN interface configured).
+> Currently they can't be accessed externally (using normal node IP) without
+> manual tweaks (like using DNAT or something like this).
+
 Do this to setup Juju with LXD cluster:
 
 - login to any node `juju-cs1` or `juju-cs2`
