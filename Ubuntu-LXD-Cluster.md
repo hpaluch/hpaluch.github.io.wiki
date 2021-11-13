@@ -487,7 +487,81 @@ Where to find sources:
 - hello-juju:
   - Charm source: https://github.com/juju/hello-juju-charm 
   - Web App source: https://github.com/juju/hello-juju
-  
+
+### Deploying Mediawiki
+
+Now we will deploy additional App - MediaWiki + MySQL
+
+- at first create dedicated model for mediawiki:
+  ```bash
+  $ juju add-model mediawiki-mdl
+
+  Added 'mediawiki-mdl' model on lxd-cs/default with credential 'lxd-cs-creds' for user 'admin'
+  ```
+- switch from `default` model to `mediawiki-mdl` :
+  ```bash
+$ juju switch mediawiki-mdl
+lxd-cs-default:admin/mediawiki-mdl (no change)
+  ```
+- verify that model is empty:
+  ```bash
+  $ juju status
+
+  ...
+  Model "admin/mediawiki-mdl" is empty.
+  ```
+- deploy [mysql charm](https://charmhub.io/mysql):
+  ```bash
+  $ juju deploy mysql
+
+  Located charm "mysql" in charm-hub, revision 58
+  Deploying "mysql" from charm-hub charm "mysql", revision 58 in channel stable
+  ```
+- deploy [mediawiki charm](https://charmhub.io/mediawiki):
+  ```bash
+  $ juju deploy mediawiki
+
+  Located charm "mediawiki" in charm-hub, revision 28
+  Deploying "mediawiki" from charm-hub charm "mediawiki", revision 28 in channel stable
+  ```
+- now wait few minutes polling `juju status` until 
+  all Agent's status is `idle` and Workload is `active` or `blocked`
+  as shown below:
+  ```bash
+  $ juju status
+
+  ...
+  Unit          Workload  Agent  Machine  Public address  Ports     Message
+  mediawiki/0*  blocked   idle   1        240.4.0.212               Database required
+  mysql/0*      active    idle   0        240.5.0.239     3306/tcp  Ready
+  ...
+  ```
+
+- create relation mediawiki -> MySQL and espose mediawiki (likely no-op in our case)
+  ```bash
+  $ juju add-relation mysql mediawiki:db
+
+  $ juju expose mediawiki
+  ```
+- again poll `juju status` until all Workloads are in state
+  `active` and Agents are `idle`:
+  ```bash
+  $ juju status
+
+  Unit          Workload  Agent  Machine  Public address  Ports     Message
+  mediawiki/0*  active    idle   1        240.4.0.212     80/tcp    Ready
+  mysql/0*      active    idle   0        240.5.0.239     3306/tcp  Ready
+  ```
+- NOTE: TO access mediawiki (IP `240.4.0.212` in my example) from your browser
+  you need to make some kind of tunnel. In my case I use SSH forward:
+  - local port 127.0.0.1:80 -> 240.4.0.212:80
+  - and connecting to any node with this SSH tunnel
+  - you can then try in your browser: http://127.0.0.1
+  - you should be redirected to http://127.0.0.1/mediawiki/index.php/Main_Page
+- please see https://charmhub.io/mediawiki for more information
+  on wiki configuration
+
+
 ## Cluster vs HA
 
 Note that having Cluster does not mean that we have automatically 
