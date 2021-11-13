@@ -15,7 +15,8 @@ How to configure LXD Cluster in Ubuntu with FAN Overlay Network.
 > - use only IP addresses assigned by Cloud (you can use more than
 >   one IP addresses, but you have to request them via Cloud API).
 >
-> To have full network for containers (including Multicast) you can of solutions
+> To have full network for containers (including Multicast) you can
+> select one of solutions:
 >
 > - Ubuntu FAN
 > - NTop's N2N
@@ -213,7 +214,13 @@ can transparently communicate across all Nodes thanks to FAN network
 
 ## Resources
 
-TODO:
-
+* https://wiki.ubuntu.com/FanNetworking
+* https://blog.dustinkirkland.com/2015/06/the-bits-have-hit-fan.html
+* https://ubuntu.com/blog/fan-networking
+* http://manpages.ubuntu.com/manpages/bionic/man8/fanatic.8.html
+* https://ubuntu.com/blog/container-to-container-networking-the-bits-have-hit-the-fan
+* https://jaas.ai/u/hazmat/flannel/trusty/1
+* https://ubuntu.com/blog/using-flannel-and-etcd-for-lxc-container-networking
+* https://www.ntop.org/products/n2n/
 
 
