@@ -107,6 +107,7 @@ Here shall be published my tips manuals and tutorials.
   * [[NTP tips]]
   * [[Grafana InfluxDB and Telegraf]]
   * [[Ubuntu k8s]]
+  * [[Ubuntu LXD Cluster]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
