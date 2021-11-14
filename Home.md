@@ -108,6 +108,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Grafana InfluxDB and Telegraf]]
   * [[Ubuntu k8s]]
   * [[Ubuntu LXD Cluster]]
+  * [[Ubuntu MAAS KVM]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
