@@ -6,8 +6,8 @@ instead of bare metal machines.
 We will basically follow
 - https://maas.io/tutorials/create-kvm-pods-with-maas
 
-However I plan to rather reuse `default` NAT network
-created
+However I want to rather reuse `default` NAT network
+created by libvirt
 instead of using second bridged NIC with manual NAT rules.
 However we must disable its DHCP (MAAS will provide his own
 DHCP, TFTP and DNS server).
@@ -207,7 +207,33 @@ can login as any valid SSH user that has access to `libvirt` group
 - you can keep defults and confirm parameters by clicking on `Compose Machine`
 - now go to Hardware -> Machines
 - you should see satuts of creating yoru VM in KVM/libvirt
+- after a while when you go back to Hardware -> Machines
+  you should see assigned IP address
 
-TODO...
+NOTE: After gathering information and testing this VM Machine,
+it will be powered off. To actually use it one must Acquire
+and Deploy such machine.
+- https://maas.io/docs/snap/3.1/ui/about-machines#heading--about-the-machine-life-cycle
 
+To use our VM we have to:
+- click on Hardware -> Machines in web ui
+- click on Your VM to get details
+- click on Take Action -> Acquire
+- confirm defaults
+- now click on Take Action -> Deploy
+- confirm defaults
+- click on Start deployment for machine
+- you can click on Logs tab to see what is going on...
+- once Machine is ready you can click on Network tab
+- and note `IP Address Status` column to get IP address
+  of running VM
+- you can then try connecting using your terminal
+  (account `azureuser`) with command like:
+  ```bash
+  azureuser$
+  ssh -i ~/.ssh/id_rsa ubuntu@192.168.122.254
+  # wow, you are there!!
+  ```
+
+Done.
 
