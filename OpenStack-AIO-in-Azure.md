@@ -147,9 +147,46 @@ Now I strongly recommend
   ```bash
   scripts/bootstrap-aio.sh
   ```
+- it should end with something like:
+
+```
+PLAY RECAP ***************************************************************************************************************
+localhost                  : ok=133  changed=60   unreachable=0    failed=0    skipped=36   rescued=0    ignored=0
+
+
+
+EXIT NOTICE [Playbook execution success] **************************************
+===============================================================================
++ popd
+/opt/openstack-ansible
++ unset ANSIBLE_INVENTORY
++ unset ANSIBLE_VARS_PLUGINS
++ unset HOST_VARS_PATH
++ unset GROUP_VARS_PATH
+```
+
+Now we have to run Deployment:
+```bash
+cd /opt/openstack-ansible/playbooks
+openstack-ansible setup-hosts.yml
+openstack-ansible setup-infrastructure.yml
+openstack-ansible setup-openstack.yml
+```
+
+Now we should verify our AIO environment using:
+- https://docs.openstack.org/openstack-ansible/latest/admin/openstack-firstrun.html 
+
+Please note that Ubuntu is quite confusing concerning containers:
+- the `lxc` command is used for *LXD* containers (Ubuntu's flavour)
+- the `lxc-*` commands are used for original *LXC* containers
+
 
 TODO: Work in Progress...
 
+## Tips
+
+For reboot there are special instructions:
+- https://docs.openstack.org/openstack-ansible/latest/user/aio/quickstart.html#rebooting-an-aio
 
 
 
