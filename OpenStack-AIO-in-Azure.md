@@ -9,11 +9,11 @@ Requirements:
   to VMs with nested virtualization Enabled
   - `Visual Studio Professional Subscription` is fine
 
-- verfiy that your Azure Subnet (and possibly
-  VPN Gateway Subnet does not collide
-  with OpenStack AIO Subnets).
+- verify that your Azure Subnet (and possibly
+  VPN Gateway Subnet) does not collide
+  with OpenStack AIO Subnets.
   According to https://docs.openstack.org/openstack-ansible/latest/user/network-arch/example.html
-  these subnets are used (actually there are many more)
+  these subnets are used (actually there are reserved few more networks)
 
 |Network           |CIDR           |
 |------------------|---------------|
@@ -83,7 +83,7 @@ az vm create -g $rg -l $loc \
     -n $vm
 exit 0
 ```
-- and you can login with your privaet SSH key as `azureuser`
+- and you can login with your private SSH key as `azureuser`
 
 Now when you log in:
 - verify that KVM is available:
@@ -143,9 +143,9 @@ Now I strongly recommend
   sudo bash
   cd /opt/openstack-ansible/
   ```
-- and Boostrap OpenStack!
+- now Bootstrap OpenStack using
   ```bash
-  scripts/bootstrap-ansible.sh
+  scripts/bootstrap-aio.sh
   ```
 
 TODO: Work in Progress...
