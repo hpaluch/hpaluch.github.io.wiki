@@ -13,7 +13,8 @@ Requirements:
   VPN Gateway Subnet) does not collide
   with OpenStack AIO Subnets.
   According to https://docs.openstack.org/openstack-ansible/latest/user/network-arch/example.html
-  these subnets are used (actually there are reserved few more networks)
+  these subnets are used 
+  by OpenStack AIO (actually there are reserved few more networks)
 
 |Network           |CIDR           |
 |------------------|---------------|
@@ -26,16 +27,15 @@ My Azure VPN Gateway Subnet (click on your VPN Gateway -> Point-to-site
 Configuration and query Address Pool) starts with  `172.16.` - so it is
 OK.
 
-
 ## Setup
 
-Official AIO guide is on:
+Official OpenStack AIO guide is on:
 
 - https://docs.openstack.org/openstack-ansible/latest/user/aio/quickstart.html
 - PDF: https://docs.openstack.org//openstack-ansible/latest/doc-openstack-ansible.pdf
   - go to Page 71 to start of AIO Guide
 
-- General requirements are on:
+- General recommended requirements are on:
 - https://docs.openstack.org/openstack-ansible/latest/user/aio/quickstart.html
   - 8 Cores (VS Prof Subscriber have only 4)
   - 80GB free disk space
@@ -104,7 +104,9 @@ Now when you log in:
   df -h /
   sudo apt-get update
   sudo apt-get dist-upgrade
-  sudo apt-get install build-essential git python3-dev
+  # reboot if any system component (library or kernel)
+  # was upgraded using:
+  sudo init 6
   ```
 - ensure that firewall is inactive:
   ```bash
@@ -135,6 +137,11 @@ git tag -l | grep 22
 git checkout 22.3.3
 ```
 
+NOTE: Up to date version of AIO User Guide is on:
+```bash
+/opt/openstack-ansible/doc/source/user/aio/quickstart.rst
+```
+
 Now I strongly recommend
 - exit root session - Ctrl-d
 - run `tmux`
@@ -143,45 +150,298 @@ Now I strongly recommend
   sudo bash
   cd /opt/openstack-ansible/
   ```
-- now Bootstrap OpenStack using
+- first Bootstrap Ansible provision tool
+  ```bash
+  scripts/bootstrap-ansible.sh
+  ```
+- evaluate Bootstrap options from file
+- possible example - local Squid proxy:
+  - https://opendev.org/openstack/openstack-ansible/commit/c73091967d8db449cd5f0fea4472d6a8e1b2ab22
+  - https://opendev.org/openstack/openstack-ansible/commit/9b1f331d9fff362cad74ea46b67e2ea8e162ddeb
+  ```bash
+  # run local squid proxy/cache
+  export SCENARIO="aio_proxy"
+  # NOT YET TESTED!
+  ```
+- now Bootstrap OpenStack AIO playbooks
   ```bash
   scripts/bootstrap-aio.sh
   ```
 - it should end with something like:
 
 ```
-PLAY RECAP ***************************************************************************************************************
-localhost                  : ok=133  changed=60   unreachable=0    failed=0    skipped=36   rescued=0    ignored=0
-
-
-
-EXIT NOTICE [Playbook execution success] **************************************
-===============================================================================
-+ popd
-/opt/openstack-ansible
-+ unset ANSIBLE_INVENTORY
-+ unset ANSIBLE_VARS_PLUGINS
-+ unset HOST_VARS_PATH
-+ unset GROUP_VARS_PATH
+EXIT NOTICE [Playbook execution success] **
 ```
 
-Now we have to run Deployment:
+And now tough stuff - really deploy
+OpenStack AIO using Ansible Playbooks:
 ```bash
 cd /opt/openstack-ansible/playbooks
 openstack-ansible setup-hosts.yml
 openstack-ansible setup-infrastructure.yml
 openstack-ansible setup-openstack.yml
 ```
+WARNING!
+- Sometimes there is transient repository error.
+  Running same playbook again usually helps.
+- Sometimes it is necessary to run again sequence of
+  all three above playbooks
+
+Please note that Ubuntu is quite confusing concerning containers:
+- the `lxc` command is used for *LXD* containers (Ubuntu's
+  container flavour)
+- the `lxc-*` commands are used for original *LXC* containers
+- OpenStack AIO uses *regular* LXC, because those are available
+  on most Linux distributions
 
 Now we should verify our AIO environment using:
 - https://docs.openstack.org/openstack-ansible/latest/admin/openstack-firstrun.html 
 
-Please note that Ubuntu is quite confusing concerning containers:
-- the `lxc` command is used for *LXD* containers (Ubuntu's flavour)
-- the `lxc-*` commands are used for original *LXC* containers
+Here is list of all LXC containers on my Host VM (for reference):
+```bash
+# Run as root!
+sudo lxc-ls -f
+NAME                                   STATE   AUTOSTART GROUPS            IPV4                                         IPV6 UNPRIVILEGED
+aio1_cinder_api_container-b5f7b5c8     RUNNING 1         onboot, openstack 10.255.255.45, 172.29.236.247, 172.29.247.65 -    false
+aio1_galera_container-3b4ffdc8         RUNNING 1         onboot, openstack 10.255.255.155, 172.29.237.175               -    false
+aio1_glance_container-5b698614         RUNNING 1         onboot, openstack 10.255.255.252, 172.29.237.60, 172.29.247.23 -    false
+aio1_horizon_container-65a14e29        RUNNING 1         onboot, openstack 10.255.255.163, 172.29.238.255               -    false
+aio1_keystone_container-af53eca3       RUNNING 1         onboot, openstack 10.255.255.46, 172.29.236.236                -    false
+aio1_memcached_container-75d7321a      RUNNING 1         onboot, openstack 10.255.255.234, 172.29.236.78                -    false
+aio1_neutron_server_container-a3543bd4 RUNNING 1         onboot, openstack 10.255.255.57, 172.29.237.108                -    false
+aio1_nova_api_container-17f37a69       RUNNING 1         onboot, openstack 10.255.255.127, 172.29.237.23                -    false
+aio1_placement_container-1415e982      RUNNING 1         onboot, openstack 10.255.255.149, 172.29.237.98                -    false
+aio1_rabbit_mq_container-7e2a2fbb      RUNNING 1         onboot, openstack 10.255.255.84, 172.29.238.145                -    false
+aio1_repo_container-fff27c8a           RUNNING 1         onboot, openstack 10.255.255.134, 172.29.236.110               -    false
+aio1_utility_container-671f4ded        RUNNING 1         onboot, openstack 10.255.255.227, 172.29.237.191               -    false
+```
+
+Now we have to follow guide and login to `utility` container
+(the last one):
+```bash
+# run as ordinary user, all LXC commands must be run as root
+sudo lxc-attach -n `sudo lxc-ls -1 | grep utility | head -n 1`
+# now we are in LXC container:
+source ~/openrc
+openstack user list --domain default
+
++----------------------------------+-----------+
+| ID                               | Name      |
++----------------------------------+-----------+
+| 262e2c58ceb047b6af3d4a0d17eb2833 | admin     |
+| 04f9e30e9692428b9592f5a203b59abe | placement |
+| 146daea75bbe497d9979f00118a0db93 | glance    |
+| 07c43dc44ab04f0286cfd0a5a1af3d3e | cinder    |
+| 5e052a22e1cd4f37993c90fceac31a80 | nova      |
+| f03f59b39d7d430e8302eea7bd2e5457 | neutron   |
+| ac1babb3f5f948e4b2bb61cac2ff8367 | demo      |
+| 9921be52d2f445b3897c9cf13e54db70 | alt_demo  |
++----------------------------------+-----------+
+
+openstack endpoint list
+# shoudld dump lot of data
+
+openstack compute service list
+# must dump also `nova-compute` this will run VM in OpenStack:
++----+----------------+----------------------------------+----------+---------+-------+----------------------------+
+| ID | Binary         | Host                             | Zone     | Status  | State | Updated At                 |
++----+----------------+----------------------------------+----------+---------+-------+----------------------------+
+|  3 | nova-conductor | aio1-nova-api-container-17f37a69 | internal | enabled | up    | 2021-11-17T15:05:06.000000 |
+|  4 | nova-scheduler | aio1-nova-api-container-17f37a69 | internal | enabled | up    | 2021-11-17T15:05:00.000000 |
+|  5 | nova-compute   | aio1                             | nova     | enabled | up    | 2021-11-17T15:05:00.000000 |
++----+----------------+----------------------------------+----------+---------+-------+----------------------------+
 
 
-TODO: Work in Progress...
+openstack network agent list
++--------------------------------------+--------------------+------+-------------------+-------+-------+---------------------------+
+| ID                                   | Agent Type         | Host | Availability Zone | Alive | State | Binary                    |
++--------------------------------------+--------------------+------+-------------------+-------+-------+---------------------------+
+| 51621e1c-df19-4072-bec7-03628a499fcc | DHCP agent         | aio1 | nova              | :-)   | UP    | neutron-dhcp-agent        |
+| 67bedb81-2764-4fa4-87ac-f6d09b6d1b75 | L3 agent           | aio1 | nova              | :-)   | UP    | neutron-l3-agent          |
+| 6e1bd23e-fe56-48f0-ab67-73ff4dcc112e | Linux bridge agent | aio1 | None              | :-)   | UP    | neutron-linuxbridge-agent |
+| 8bf8555b-b714-4d22-8118-fb282b6769c2 | Metering agent     | aio1 | None              | :-)   | UP    | neutron-metering-agent    |
+| bc626b1a-e41d-4366-afe6-9601dd02d342 | Metadata agent     | aio1 | None              | :-)   | UP    | neutron-metadata-agent    |
++--------------------------------------+--------------------+------+-------------------+-------+-------+---------------------------+
+
+
+openstack volume service list
++------------------+------------------------------------+------+---------+-------+----------------------------+
+| Binary           | Host                               | Zone | Status  | State | Updated At                 |
++------------------+------------------------------------+------+---------+-------+----------------------------+
+| cinder-volume    | aio1@lvm                           | nova | enabled | up    | 2021-11-17T15:06:32.000000 |
+| cinder-scheduler | aio1-cinder-api-container-b5f7b5c8 | nova | enabled | up    | 2021-11-17T15:06:36.000000 |
++------------------+------------------------------------+------+---------+-------+----------------------------+
+```
+
+## Launching our 1st instance
+
+Ensure that you are still logged to `utility` container
+as described in previous chapter.
+
+Now we will follow
+- https://docs.openstack.org/mitaka/install-guide-ubuntu/launch-instance-provider.html
+To launch our first OpenStack VM
+
+- at first we have to find available VM flavours
+  (combination of CPU, RAM and possibly local temporary disk):
+  ```bash
+  root@aio1-utility-container-671f4ded:/#
+  openstack flavor list
+
+  +-----+----------+-----+------+-----------+-------+-----------+
+  | ID  | Name     | RAM | Disk | Ephemeral | VCPUs | Is Public |
+  +-----+----------+-----+------+-----------+-------+-----------+
+  | 201 | tempest1 | 256 |    1 |         0 |     1 | True      |
+  | 202 | tempest2 | 512 |    1 |         0 |     1 | True      |
+  +-----+----------+-----+------+-----------+-------+-----------+
+  ```
+- note flavour name `tempest2`
+- now we have to find available images:
+  ```bash
+  root@aio1-utility-container-671f4ded:/#
+  openstack image list
+
+  +--------------------------------------+--------+--------+
+  | ID                                   | Name   | Status |
+  +--------------------------------------+--------+--------+
+  | 646f2a2f-fa73-4915-82ed-08c56399bb04 | cirros | active |
+  +--------------------------------------+--------+--------+
+  ```
+- note `cirros` (this is very small Linux image automatically
+  installed by OpenStack AIO)
+- now we have to find available networks:
+  ```bash
+  root@aio1-utility-container-671f4ded:/#
+  openstack network list
+  +--------------------------------------+---------+--------------------------------------+
+  | ID                                   | Name    | Subnets                              |
+  +--------------------------------------+---------+--------------------------------------+
+| 09336f60-f8af-42fe-9dba-40ca51d23842 | private | c28f9ff5-bb04-40b7-a164-e82897aed1e6 |
+| e3c5a29b-0826-407d-a010-b7b55d4642ae | public  | 61694ee8-622b-4c26-bf33-103afe78a84b |
++--------------------------------------+---------+--------------------------------------+
+  ```
+- notice `public` network
+- now we have to find our openstack `username` and `project_name`:
+  ```bash
+  echo "OS_USERNAME=$OS_USERNAME OS_PROJECT_NAME=$OS_PROJECT_NAME"
+
+  OS_USERNAME=admin OS_PROJECT_NAME=admin
+  ```
+- note username `admin` and project `admin`
+- now we have to find ID of project `admin`:
+  (this step is necessary for `admin` user only, because
+  it can see all security groups)
+  ```bash
+  openstack project show -c id -f value admin
+
+  9ff16514f2bd4346b9c0c5f50253a172
+  ```
+- note `9ff16514f2bd4346b9c0c5f50253a172` `project_id`
+- now we have to find security group in our project:
+  ```bash
+ openstack security group list --project 9ff16514f2bd4346b9c0c5f50253a172
+
++--------------------------------------+---------+------------------------+----------------------------------+------+
+| ID                                   | Name    | Description            | Project                          | Tags |
++--------------------------------------+---------+------------------------+----------------------------------+------+
+| 034ca1f9-6e15-4236-9e2f-e1fd8fe1edef | default | Default security group | 9ff16514f2bd4346b9c0c5f50253a172 | []   |
++--------------------------------------+---------+------------------------+----------------------------------+------+
+  ```
+- note `default` (or `034ca1f9-6e15-4236-9e2f-e1fd8fe1edef`)
+  as security group id
+- NOW hackish - part - allow SSH connection in default security group
+  - do NOT do this on production!
+  - from: https://docs.openstack.org/ocata/user-guide/cli-nova-configure-access-security-for-instances.html#create-and-manage-security-group-rules
+  ```bash
+  openstack security group rule \
+    create 034ca1f9-6e15-4236-9e2f-e1fd8fe1edef \
+    --protocol tcp --dst-port 22:22 --remote-ip 0.0.0.0/0
+  ```
+- finally we must list and/or create SSH keypair that will be used
+  for login:
+  ```bash
+
+  openstack keypair list
+  # oops no keypair
+  ```
+- now still in container create SSH key-pair
+  ```bash
+  ssh-keygen
+  # press ENTER to answer all questions
+  ```
+- back in `utility` container:
+  ```bash
+  # source this so you can use TAB to expand OpenStack commands
+  source /etc/bash_completion
+  # register our new keypair
+  openstack keypair create --public-key ~/.ssh/id_rsa.pub admin_kp
+  ```
+- finally we should be able to launch VM!
+  ```bash
+  openstack server create --flavor tempest2 --image cirros \
+    --nic net-id=e3c5a29b-0826-407d-a010-b7b55d4642ae \
+    --security-group 034ca1f9-6e15-4236-9e2f-e1fd8fe1edef \
+    --key-name admin_kp admin-vm1
+  ```
+- now poll command `openstack server list` until VM is `active`
+  ```bash
+  openstack server list
+
++--------------------------------------+-----------+--------+-----------------------+--------+----------+
+| ID                                   | Name      | Status | Networks              | Image  | Flavor   |
++--------------------------------------+-----------+--------+-----------------------+--------+----------+
+| 18e921c9-df58-47db-ad81-c6e00239a072 | admin-vm1 | ACTIVE | public=172.29.249.183 | cirros | tempest2 |
++--------------------------------------+-----------+--------+-----------------------+--------+----------+
+  ```
+- now you can try to login from container `utility` using:
+  ```bash
+  ssh -i ~/.ssh/id_rsa cirros@172.29.249.183
+  # you should be logged without any password using key
+  ```
+- same SSH connection should work also from your HOST, however
+  you need to copy there Private ssh key `~/.ssh/id_rsa` from
+  LXC container.
+  - in host you can find that key in path like:
+    (must be root)
+    ```
+    /var/lib/lxc/aio1_utility_container-671f4ded/rootfs/root/.ssh/id_rsa
+    ```
+
+Dirty trick to get console to VM without IP adress
+(good for diagnostics):
+- on your HOST run this command:
+  ```bash
+  sudo virsh list --all
+
+  Id   Name                State
+  -----------------------------------
+  2    instance-00000002   running
+  ```
+- connect from your host directly to console:
+  ```bash
+  sudo virsh console instance-00000002
+
+  Connected to domain instance-00000002
+  Escape character is ^]
+
+  login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.
+  admin-vm1 login: cirros
+  Password:
+  $ ip a
+  ```
+- use Ctrl-] to escape console
+
+That's it!
+
+Limitations
+- currently VMs can be accessed from Host only
+- even if you will succeed by configuring Bridge for Host's
+  `eth0` it will not help you much, because Azure (and AWS, GCE..)
+  will drop all send packets with unknown MAC address and/or IP
+  Address (and every VM in OpenStack has new MAC address and
+  IP Address). The only way to make it work is to register such
+  MAC/IP on Azure (which is tedious work), or make some kind
+  of VPN access to OpenStack Host.
 
 ## Tips
 
