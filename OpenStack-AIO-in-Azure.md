@@ -445,10 +445,10 @@ Limitations
 
 ## Troubleshooting
 
-### Golang (Juju) refues HAProxy certificate
+### Golang (Juju) refuses HAProxy certificate
 
 When you try `juju bootstrap` you will likely encounter fatal
-error that haproxy certificate does not containe SAN for its IP Address.
+error that haproxy certificate does not contain SAN for its IP Address.
 
 To fix it you have to apply following patch:
 - see https://github.com/levitte/openssl/blame/43890d7fc963d8c5ec3084dcf6c6c20b5efcaa7f/doc/man1/req.pod#L603
