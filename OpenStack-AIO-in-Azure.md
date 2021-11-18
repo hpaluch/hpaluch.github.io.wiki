@@ -443,6 +443,47 @@ Limitations
   MAC/IP on Azure (which is tedious work), or make some kind
   of VPN access to OpenStack Host.
 
+## Troubleshooting
+
+### Golang (Juju) refues HAProxy certificate
+
+When you try `juju bootstrap` you will likely encounter fatal
+error that haproxy certificate does not containe SAN for its IP Address.
+
+To fix it you have to apply following patch:
+- see https://github.com/levitte/openssl/blame/43890d7fc963d8c5ec3084dcf6c6c20b5efcaa7f/doc/man1/req.pod#L603
+```diff
+--- /etc/ansible/roles/haproxy_server/tasks/haproxy_ssl_key_create.yml.orig     2021-11-18 16:07:52.062451169 +0000
++++ /etc/ansible/roles/haproxy_server/tasks/haproxy_ssl_key_create.yml  2021-11-18 16:09:09.255140413 +0000
+@@ -30,6 +30,7 @@
+     openssl req -new -nodes -sha256 -x509 -subj
+     "{{ haproxy_ssl_self_signed_subject }}"
+     -days 3650
++    -addext "subjectAltName = IP.1:{{ external_lb_vip_address }}"
+     -keyout {{ haproxy_ssl_key }}
+     -out {{ haproxy_ssl_cert }}
+     -extensions v3_ca
+```
+
+And run as root on HOST:
+```bash
+cd /opt/openstack-ansible/playbooks
+openstack-ansible -e "haproxy_ssl_self_signed_regen=true" haproxy-install.yml
+```
+Ansible should report `changed=4` or something similar.
+To verify that HAProxy cert contains SAN try:
+```bash
+openssl x509 -in /etc/ssl/certs/haproxy.cert -text | \
+
+fgrep -A 1 'X509v3 Subject Alternative Name'
+
+            X509v3 Subject Alternative Name:
+                IP Address:10.101.0.8
+```
+Original has alternative Name only in Subject, which is not enough for Golang.
+
+
+
 ## Tips
 
 For reboot there are special instructions:
