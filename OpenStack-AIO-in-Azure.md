@@ -482,6 +482,10 @@ fgrep -A 1 'X509v3 Subject Alternative Name'
 ```
 Original has alternative Name only in Subject, which is not enough for Golang.
 
+More information available on:
+- https://bugs.launchpad.net/openstack-ansible/+bug/1783121
+- https://review.opendev.org/c/openstack/openstack-ansible-haproxy_server/+/584857/
+- https://github.com/levitte/openssl/blame/43890d7fc963d8c5ec3084dcf6c6c20b5efcaa7f/doc/man1/req.pod#L603
 
 
 ## Tips
