@@ -443,6 +443,153 @@ Limitations
   MAC/IP on Azure (which is tedious work), or make some kind
   of VPN access to OpenStack Host.
 
+## Bonus Deploying Juju to OpenStack AIO
+
+Here we will show how to Deploy Juju and its sample applications
+(called Charms) to OpenStack AIO.
+
+What is Juju? It is universal container deployer - it supports
+both Public clouds and also selected private clouds and
+bare metal (using MAAS).
+
+> WARNING! It is works in progress.
+
+We will basically follow
+- https://juju.is/docs/olm/openstack
+
+At first connect to your OpenStack AIO HOST and install juju using
+snap:
+
+```bash
+sudo snap install juju --classic
+```
+Here is my version:
+```bash
+$ snap list juju
+
+Name  Version  Rev    Tracking       Publisher   Notes
+juju  2.9.18   17625  latest/stable  canonical✓  classic
+```
+
+Now you need to find your Public API endpoint, using this command:
+```bash
+$ ip a s dev eth0 | fgrep 'inet '
+
+    inet 10.101.0.8/24 brd 10.101.0.255 scope global eth0
+```
+So my public API endpoint should be this one:
+- https://10.101.0.8:5000
+In my case I can verify it using:
+```bash
+# install jq to have fancy output of json
+sudo apt-get install jq
+curl -fsS --cacert /etc/ssl/certs/haproxy.cert https://10.101.0.8:5000/v3 | jq
+```
+Should produce something like:
+```json
+{
+  "version": {
+    "id": "v3.14",
+    "status": "stable",
+    "updated": "2020-04-07T00:00:00Z",
+    "links": [
+      {
+        "rel": "self",
+        "href": "https://10.101.0.8:5000/v3/"
+      }
+    ],
+    "media-types": [
+      {
+        "base": "application/json",
+        "type": "application/vnd.openstack.identity-v3+json"
+      }
+    ]
+  }
+}
+```
+
+Now you need to extract OpenStack admin credentials and other settings.
+The easiest way is to cat or copy as root this file:
+```
+sudo bash
+# must be root before invoking this command to '*' expansion take place
+cat /var/lib/lxc/aio1_utility_container-*/rootfs/root/openrc
+```
+Here is example snippet:
+```bash
+export OS_AUTH_URL=http://172.29.236.101:5000/v3
+export OS_USERNAME=admin
+export OS_PASSWORD=SOME_HARD_TO_GUESS_PASSWORD
+export OS_REGION_NAME=RegionOne
+```
+
+Then create Juju cloud:
+```bash
+juju add-cloud --local
+Select cloud type: openstack
+Enter a name for your openstack cloud: os-aio
+### replace 10.101.0.8 with your eth0 IP address:
+Enter the API endpoint url for the cloud []: https://10.101.0.8:5000
+### Notice this CA path - specific for OpenStack AIO!!!
+Enter a path to the CA certificate for your cloud if one is required to access it.
+     (optional) [none]: /etc/ssl/certs/haproxy.cert
+Select one or more auth types separated by commas: userpass
+Enter region name: RegionOne
+Enter the API endpoint url for the region [use cloud api url]:
+Enter another region? (y/N):
+```
+
+Now we have to create Juju credentials for our cloud `os-aio`
+```bash
+juju credentials juju add-credential os-aio
+
+Enter credential name: os-aio-creds
+Select region [any region, credential is not region specific]: RegionOne
+Using auth-type "userpass".
+Enter username: admin
+Enter password: XXXXXXXX
+Enter tenant-name (optional): admin
+Enter tenant-id (optional):
+Enter version (optional):
+Enter domain-name (optional):
+Enter project-domain-name (optional):
+Enter user-domain-name (optional):
+```
+
+Now tricky part - try bootstrap:
+```bash
+juju bootstrap os-aio
+
+ERROR cannot determine available auth versions
+   auth options fetching failed
+   caused by: request available auth options:
+   failed executing the request https://10.101.0.8:5000/
+   caused by: Get "https://10.101.0.8:5000/":
+   x509: cannot validate certificate for 10.101.0.8 because it doesn't contain any IP SANs
+```
+This is because Go language is too restrictive (it ignores CN part of self-signed
+certs and accepts SAN only - Google enjoys breaking things).
+Please see Troubleshooting section at the end of this document for solution.
+
+Then try again:
+```bash
+juju bootstrap os-aio
+
+Creating Juju controller "os-aio-regionone" on os-aio/RegionOne
+Looking for packaged Juju agent version 2.9.18 for amd64
+Located Juju agent version 2.9.18-ubuntu-amd64 at
+   https://streams.canonical.com/juju/tools/agent/2.9.18/juju-2.9.18-ubuntu-amd64.tgz
+Launching controller instance(s) on os-aio/RegionOne...
+ERROR failed to bootstrap model: cannot start bootstrap instance:
+   no metadata for "focal" images in RegionOne with arches [amd64]
+```
+
+It seems that solution is there:
+- https://discourse.charmhub.io/t/how-to-deploy-openstack-on-openstack-and-bootstrap-a-juju-env-on-top-of-it/4189
+TODO: Test it.
+
+
+
 ## Troubleshooting
 
 ### Golang (Juju) refuses HAProxy certificate
@@ -487,6 +634,28 @@ More information available on:
 - https://review.opendev.org/c/openstack/openstack-ansible-haproxy_server/+/584857/
 - https://github.com/levitte/openssl/blame/43890d7fc963d8c5ec3084dcf6c6c20b5efcaa7f/doc/man1/req.pod#L603
 
+### LXC network failes with error
+
+You will find this error in `/var/log/syslog`
+```
+Nov 21 15:37:37 aio1 dnsmasq[2906]: failed to create listening socket
+   for 10.255.255.1: Cannot assign requested address
+Nov 21 15:37:37 aio1 dnsmasq[2906]: FAILED to start up
+```
+
+The cause was surprising:
+- broken link `/etc/resolv.conf`
+It helped to restart this systemd service:
+```bash
+sudo systemctl restart systemd-resolved
+# check that /etc/resolv.conf links to file
+cat /etc/resolv.conf
+```
+And  then I rather rebuild whole AIO network with:
+```bash
+sudo bash
+/usr/local/bin/lxc-system-manage system-force-rebuild
+```
 
 ## Tips
 
