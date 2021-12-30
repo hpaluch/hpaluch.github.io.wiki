@@ -44,6 +44,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
   * [[Replacing HDD in Zyxel NSA310]]
+  * [[EDID]]
 
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
