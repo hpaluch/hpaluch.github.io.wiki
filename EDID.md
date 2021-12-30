@@ -124,6 +124,18 @@ Modeline "1440x900_60.00"  106.50  1440 1528 1672 1904  900 903 909 934 -hsync +
 You should also check Modeline outputs from `/var/log/Xorg.0.log` whose
 are altough grablled (invalid x0 suffix and 55.93 kHz....)
 
+TODO: Test hotfix from above:
 
 
+```
+# NOT YET TESTED
+cvt 1440 900
+
+# 1440x900 59.89 Hz (CVT 1.30MA) hsync: 55.93 kHz; pclk: 106.50 MHz
+Modeline "1440x900_60.00"  106.50  1440 1528 1672 1904  900 903 909 934 -hsync +vsync
+
+xrandr --newmode "1440x900_60.00"  106.50  1440 1528 1672 1904  900 903 909 934 -hsync +vsync
+xrandr --addmode eDP1 "1440x900_60.00"
+xrandr --mode "1440x900_60.00"
+```
 
