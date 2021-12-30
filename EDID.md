@@ -107,5 +107,23 @@ TODO: Overriding EDID...
 Possible solutions:
 - https://en.opensuse.org/SDB:Configuring_graphics_cards_and_monitor_settings
 
+The problem is that output from `parse-edid` is not valid
+`/etc/X11/xorg.conf.d/50-monitor.conf` although it may looks like that.
+This line:
+```
+Modeline 	"Mode 0" -hsync +vsync 
+```
+Had to be replaced with output from this command:
+```bash
+cvt 1440 900
+
+# 1440x900 59.89 Hz (CVT 1.30MA) hsync: 55.93 kHz; pclk: 106.50 MHz
+Modeline "1440x900_60.00"  106.50  1440 1528 1672 1904  900 903 909 934 -hsync +vsync
+```
+(see https://forums.linuxmint.com/viewtopic.php?t=209450)
+You should also check Modeline outputs from `/var/log/Xorg.0.log` whose
+are altough grablled (invalid x0 suffix and 55.93 kHz....)
+
+
 
 
