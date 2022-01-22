@@ -386,4 +386,37 @@ Please also see:
 
 - https://github.com/hpaluch/page-to-pdf
 
+## Apache AirFlow
+
+Work in progress - tested under Ubuntu 20:
+```bash
+sudo apt-get install docker-compose
+# ensure that you are in group 'docker' before continue
+mkdir -p ~/projects
+cd ~/projects
+git clone -b 2-2-stable https://github.com/apache/airflow.git
+cd airflow
+# test: this will generate html docs for apache-airflow only:
+./breeze build-docs -- --package-filter apache-airflow
+# look into docs/_build
+```
+
+Try this hack to build EPUB instead:
+```diff
+diff -u docs/exts/docs_build/docs_builder.py{.xxxx,}
+--- docs/exts/docs_build/docs_builder.py.xxxx	2022-01-22 15:28:04.177476693 +0000
++++ docs/exts/docs_build/docs_builder.py	2022-01-22 15:48:36.975860350 +0000
+@@ -217,7 +217,7 @@
+             "-T",  # show full traceback on exception
+             "--color",  # do emit colored output
+             "-b",  # builder to use
+-            "html",
++            "epub",
+             "-d",  # path for the cached environment and doctree files
+             self._doctree_dir,
+             "-c",
+```
+Hmm dos not work...
+
+
 
