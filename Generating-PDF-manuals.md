@@ -386,6 +386,26 @@ Please also see:
 
 - https://github.com/hpaluch/page-to-pdf
 
+## Avocado
+
+Additionally to Sphinx
+install `XeLaTeX` to support Unicode characters:
+```bash
+sudo apt-get install texlive-xetex
+```
+And now:
+```bash
+git clone --depth=5 https://github.com/avocado-framework/avocado.git
+cd avocado/docs/
+make html # pilot build
+
+# now PDF stuff
+make latexpdf LATEXMKOPTS="-xelatex"
+# if you get .svg image errors, remove them
+# from source/quickstart/index.rst
+```
+
+
 ## Apache AirFlow
 
 Work in progress - tested under Ubuntu 20:
