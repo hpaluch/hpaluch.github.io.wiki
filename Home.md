@@ -32,6 +32,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Configure basic UFW firewall on Debian]]
   * [[Configure nginx on Debian]]
   * [[Running ProdigyView examples on Debian]]
+  * [[Install Ceph Poc on Debian]]
 
 * Documentation tools
   * [[Antora Quick Start]]
