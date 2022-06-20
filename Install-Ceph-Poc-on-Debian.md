@@ -156,5 +156,10 @@ Notice this change:
 
 ## 3. Setup OSD volume
 
+We have to follow:
+- https://docs.ceph.com/en/latest/install/manual-deployment/#bluestore
+
+
+
 TODO:
 
