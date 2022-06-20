@@ -107,16 +107,54 @@ Ensure that there is running exactly 1 `mon` daemon:
 mon: 1 daemons, quorum d11-ceph (age 15m)
 ```
 
-## 2. Setting up MANager
+## 2. Setting up MGR (manager)
 
 We have to follow:
 - https://docs.ceph.com/en/latest/mgr/administrator/#mgr-administrator-guide
 
-TODO:
+```bash
+# run as root
+name=mg1
+mkdir /var/lib/ceph/mgr/ceph-$name/
+ceph auth get-or-create mgr.$name  \
+  mon 'allow profile mgr' osd 'allow *' mds 'allow *'
+
+ceph auth get mgr.$name -o /var/lib/ceph/mgr/ceph-$name/keyring
+cat /var/lib/ceph/mgr/ceph-$name/keyring
+chown -R ceph:ceph /var/lib/ceph/mgr/
+systemctl enable ceph-mgr\@$name
+systemctl start ceph-mgr\@$name
+```
+
+Here is example of `ceph -s` output:
+
+```
+  cluster:
+    id:     fb0343ca-6c73-4e7a-a5bc-a35593f1e115
+    health: HEALTH_WARN
+            OSD count 0 < osd_pool_default_size 3
+            mon is allowing insecure global_id reclaim
+            1 monitors have not enabled msgr2
+ 
+  services:
+    mon: 1 daemons, quorum d11-ceph (age 10m)
+    mgr: mg1(active, since 110s)
+    osd: 0 osds: 0 up, 0 in
+ 
+  data:
+    pools:   0 pools, 0 pgs
+    objects: 0 objects, 0 B
+    usage:   0 B used, 0 B / 0 B avail
+    pgs:     
+```
+
+Notice this change:
+
+```
+    mgr: mg1(active, since 110s)
+```
 
 ## 3. Setup OSD volume
 
 TODO:
-
-
 
