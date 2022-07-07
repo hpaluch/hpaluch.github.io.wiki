@@ -163,3 +163,65 @@ We have to follow:
 
 TODO:
 
+# Alternative: Using Puppet
+
+Actually feels like purgatory a bit:
+- tested on Debian 11
+
+DO NOT USE `puppet-module-ceph` stock package - it has broken
+dependencies (wrong versions provided by stock Debian's `puppet-module-X` packages).
+
+Trying this (not finished):
+```bash
+sudo apt-get install ruby-dev ruby-bundler libffi-dev make gcc g++ git-core jq curl
+mkdir -p ~/projects
+cd ~/projects
+git clone https://github.com/openstack/puppet-ceph.git
+cd puppet-ceph
+git tag -l
+git checkout 3.1.1
+bundle install
+jq -r '.dependencies[] | \
+         "bundle exec puppet module install " + .name + " --verbose --debug -v \"" + .version_requirement + "\""' \
+        < metadata.json > ~/run_me.sh
+```
+Curated `~/run_me.sh`:
+```bash
+set -xe
+bundle exec puppet module install puppetlabs/apt --verbose --debug -v ">=2.0.0 <3.0.0"
+bundle exec puppet module install puppetlabs/apache --verbose --debug -v ">=3.0.0"
+# must force (-f)
+bundle exec puppet module install puppetlabs/concat --verbose --debug -v ">=1.2.1 <3.0.0" -f
+bundle exec puppet module install puppetlabs/inifile --verbose --debug -v ">=2.0.0 <3.0.0"
+bundle exec puppet module install puppetlabs/stdlib --verbose --debug -v ">=5.0.0 <6.0.0"
+bundle exec puppet module install duritong/sysctl --verbose --debug -v ">=0.0.1 <1.0.0"
+# this will take forever:
+bundle exec puppet module install openstack/openstacklib --verbose --debug -v ">=9.0.0"
+bundle exec puppet module install openstack/keystone --verbose --debug -v ">=9.0.0"
+exit 0
+```
+
+If it will someday finish, we can try `puppet apply` on example from
+- https://github.com/openstack/puppet-ceph/blob/master/USECASES.md#i-want-to-try-this-module,-heard-of-ceph,-want-to-see-it-in-action
+```ruby
+class { 'ceph::repo': }
+class { 'ceph':
+      fsid                       => generate('/usr/bin/uuidgen'),
+      mon_host                   => $::ipaddress,
+      authentication_type        => 'none',
+      osd_pool_default_size      => '1',
+      osd_pool_default_min_size  => '1',
+}
+ceph_config {
+     'global/osd_journal_size': value => '100';
+}
+ceph::mon { 'a':
+      public_addr         => $::ipaddress,
+      authentication_type => 'none',
+}
+ceph::osd { '/srv/data': }
+```
+
+TODO: ...
+
+
