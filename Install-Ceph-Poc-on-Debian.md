@@ -193,13 +193,22 @@ bundle exec puppet module install puppetlabs/apache --verbose --debug -v ">=3.0.
 # must force (-f)
 bundle exec puppet module install puppetlabs/concat --verbose --debug -v ">=1.2.1 <3.0.0" -f
 bundle exec puppet module install puppetlabs/inifile --verbose --debug -v ">=2.0.0 <3.0.0"
-bundle exec puppet module install puppetlabs/stdlib --verbose --debug -v ">=5.0.0 <6.0.0"
+# this is wrong:
+# bundle exec puppet module install puppetlabs/stdlib --verbose --debug -v ">=5.0.0 <6.0.0"
+# patched:
+bundle exec puppet module install puppetlabs/stdlib --verbose --debug -v "<5.0.0" -f
 bundle exec puppet module install duritong/sysctl --verbose --debug -v ">=0.0.1 <1.0.0"
 # this will take forever:
 bundle exec puppet module install openstack/openstacklib --verbose --debug -v ">=9.0.0"
 bundle exec puppet module install openstack/keystone --verbose --debug -v ">=9.0.0"
 exit 0
 ```
+Basically after every module install one should try:
+```bash
+bundle exec puppet module list --tree
+```
+To see if there are any warnings or other problems...
+
 
 If it will someday finish, we can try `puppet apply` on example from
 - https://github.com/openstack/puppet-ceph/blob/master/USECASES.md#i-want-to-try-this-module,-heard-of-ceph,-want-to-see-it-in-action
