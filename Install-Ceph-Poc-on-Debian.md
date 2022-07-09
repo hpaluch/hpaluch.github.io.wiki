@@ -171,12 +171,134 @@ Actually feels like purgatory a bit:
 DO NOT USE `puppet-module-ceph` stock package - it has broken
 dependencies (wrong versions provided by stock Debian's `puppet-module-X` packages).
 
+## Puppet Ceph: Debian 9
+
+After lot of tweaks found working combination of modules
+under `Debian 9 Stretch` + puppet-ceph 2.5.0 (paradoxically stollen from
+Debian 10 package, because PuppetForge no longer offers 2.5.0 version).
+Here is full list of modules without conflicts:
+```bash
+sudo apt-get install puppet
+# on Debian 9 stretch
+suppet --version
+4.8.2
+
+# lot of tweaks...
+
+puppet module list --tree
+/etc/puppet/code/modules
+└─┬ openstack-ceph (v2.5.0)
+  ├─┬ puppetlabs-apt (v2.4.0)
+  │ └── puppetlabs-stdlib (v4.25.1)
+  ├─┬ puppetlabs-apache (v1.11.1)
+  │ └── puppetlabs-concat (v2.2.1)
+  ├── puppetlabs-inifile (v1.6.0)
+  ├── duritong-sysctl (v0.0.12)
+  ├─┬ openstack-openstacklib (v11.6.0)
+  │ ├─┬ puppetlabs-mysql (v3.11.0)
+  │ │ └── puppet-staging (v1.0.7)
+  │ ├── puppetlabs-rabbitmq (v5.6.0)
+  │ └── puppetlabs-postgresql (v4.9.0)
+  └─┬ openstack-keystone (v11.6.0)
+    └── openstack-oslo (v11.6.0)
+
+# crude way to get plain list of all modules:
+for i in /etc/puppet/code/modules/*/metadata.json;\
+  do jq -r '.name+" "+.version' < $i;done
+
+puppetlabs-apache 1.11.1
+puppetlabs-apt 2.4.0
+openstack-ceph 2.5.0
+puppetlabs-concat 2.2.1
+puppetlabs-inifile 1.6.0
+openstack-keystone 11.6.0
+puppetlabs-mysql 3.11.0
+openstack-openstacklib 11.6.0
+openstack-oslo 11.6.0
+puppetlabs-postgresql 4.9.0
+puppetlabs-rabbitmq 5.6.0
+puppet-staging 1.0.7
+puppetlabs-stdlib 4.25.1
+duritong-sysctl 0.0.12
+```
+
+## Puppet Ceph: Debian 10
+
+So we can use it as boilerplate for puppet-ceph 2.6.0 on Debian 10 Buster
+```bash
+# Debian 10 Buster
+sudo apt-get install puppet
+puppet --version
+5.5.10
+```
+early prototype script (does not work yet):
+```bash
+#!/bin/bash
+set -euo pipefail
+shopt -s lastpipe
+
+declare -a MODULES
+MODULES+=(duritong-sysctl:0.0.12)
+MODULES+=(puppetlabs-inifile:1.6.0)
+MODULES+=(puppetlabs-stdlib:4.25.1)
+MODULES+=(puppetlabs-concat:2.2.1)
+MODULES+=(puppet-staging:1.0.7)
+MODULES+=(puppetlabs-postgresql:4.9.0)
+MODULES+=(puppetlabs-rabbitmq:5.6.0)
+MODULES+=(puppetlabs-mysql:3.11.0)
+MODULES+=(puppetlabs-apache:1.11.1)
+MODULES+=(puppetlabs-apt:2.4.0)
+MODULES+=(openstack-oslo:11.6.0)
+MODULES+=(openstack-keystone:11.6.0)
+MODULES+=(openstack-openstacklib:11.6.0)
+MODULES+=(openstack-ceph:2.6.0)
+
+for m in ${MODULES[@]}
+do
+	echo "$m" | IFS=':' read module version
+	echo "Module: $module $version"
+	set -x
+	sudo puppet module install $module -v "$version" --verbose
+	set +x
+done
+echo "Listing all modules:"
+puppet module list --tree
+exit 0
+```
+
+Unfortunately many deps will be wrong (installed without deps):
+```
+Warning: Module 'puppetlabs-apache' (v1.11.1) fails to meet some dependencies:
+  'openstack-ceph' (v2.6.0) requires 'puppetlabs-apache' (>=3.0.0)
+Warning: Module 'puppetlabs-inifile' (v1.6.0) fails to meet some dependencies:
+  'openstack-ceph' (v2.6.0) requires 'puppetlabs-inifile' (>=2.0.0 <3.0.0)
+Warning: Module 'puppetlabs-stdlib' (v4.25.1) fails to meet some dependencies:
+  'openstack-ceph' (v2.6.0) requires 'puppetlabs-stdlib' (>=5.0.0 <6.0.0)
+/etc/puppet/code/modules
+├── duritong-sysctl (v0.0.12)
+├── openstack-ceph (v2.6.0)
+├── openstack-keystone (v11.6.0)
+├── openstack-openstacklib (v11.6.0)
+├── openstack-oslo (v11.6.0)
+├── puppet-staging (v1.0.7)
+├── puppetlabs-apache (v1.11.1)  invalid
+├── puppetlabs-apt (v2.4.0)
+├── puppetlabs-concat (v2.2.1)
+├── puppetlabs-inifile (v1.6.0)  invalid
+├── puppetlabs-mysql (v3.11.0)
+├── puppetlabs-postgresql (v4.9.0)
+├── puppetlabs-rabbitmq (v5.6.0)
+└── puppetlabs-stdlib (v4.25.1)  invalid
+```
+
+
+
 Trying this (not finished):
 ```bash
 sudo apt-get install ruby-dev ruby-bundler libffi-dev make gcc g++ git-core jq curl
 mkdir -p ~/projects
 cd ~/projects
-git clone https://github.com/openstack/puppet-ceph.git
+git clone https://opendev.org/openstack/puppet-ceph.git
 cd puppet-ceph
 git tag -l
 git checkout 3.1.1
