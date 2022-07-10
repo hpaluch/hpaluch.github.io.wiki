@@ -266,30 +266,38 @@ puppet module list --tree
 exit 0
 ```
 
-Unfortunately many deps will be wrong (installed without deps):
-```
-Warning: Module 'puppetlabs-apache' (v1.11.1) fails to meet some dependencies:
-  'openstack-ceph' (v2.6.0) requires 'puppetlabs-apache' (>=3.0.0)
-Warning: Module 'puppetlabs-inifile' (v1.6.0) fails to meet some dependencies:
-  'openstack-ceph' (v2.6.0) requires 'puppetlabs-inifile' (>=2.0.0 <3.0.0)
-Warning: Module 'puppetlabs-stdlib' (v4.25.1) fails to meet some dependencies:
-  'openstack-ceph' (v2.6.0) requires 'puppetlabs-stdlib' (>=5.0.0 <6.0.0)
+Here is best resolution I got manually:
+```bash
+sudo puppet module list --tree
+
+Warning: Module 'puppetlabs-concat' (v5.3.0) fails to meet some dependencies:
+  'openstack-ceph' (v2.6.0) requires 'puppetlabs-concat' (>=1.2.1 <3.0.0)
+Warning: Module 'puppetlabs-rabbitmq' (v5.6.0) fails to meet some dependencies:
+  'openstack-keystone' (v14.4.0) requires 'puppetlabs-rabbitmq' (>=8.4.0 <9.0.0)
+Warning: Module 'puppetlabs-stdlib' (v5.2.0) fails to meet some dependencies:
+  'puppetlabs-apt' (v2.4.0) requires 'puppetlabs-stdlib' (>= 4.13.0 < 5.0.0)
+  'puppetlabs-rabbitmq' (v5.6.0) requires 'puppetlabs-stdlib' (>=3.0.0 <5.0.0)
+
 /etc/puppet/code/modules
-├── duritong-sysctl (v0.0.12)
-├── openstack-ceph (v2.6.0)
-├── openstack-keystone (v11.6.0)
-├── openstack-openstacklib (v11.6.0)
-├── openstack-oslo (v11.6.0)
-├── puppet-staging (v1.0.7)
-├── puppetlabs-apache (v1.11.1)  invalid
-├── puppetlabs-apt (v2.4.0)
-├── puppetlabs-concat (v2.2.1)
-├── puppetlabs-inifile (v1.6.0)  invalid
-├── puppetlabs-mysql (v3.11.0)
-├── puppetlabs-postgresql (v4.9.0)
-├── puppetlabs-rabbitmq (v5.6.0)
-└── puppetlabs-stdlib (v4.25.1)  invalid
+└─┬ openstack-ceph (v2.6.0)
+  ├─┬ puppetlabs-apt (v2.4.0)
+  │ └── puppetlabs-stdlib (v5.2.0)
+  ├─┬ puppetlabs-apache (v3.5.0)
+  │ └─┬ puppetlabs-concat (v5.3.0)
+  │   └── puppetlabs-translate (v1.2.0)
+  ├── puppetlabs-inifile (v2.5.0)
+  ├── duritong-sysctl (v0.0.12)
+  ├─┬ openstack-openstacklib (v14.4.0)
+  │ ├── puppetlabs-mysql (v8.1.0)
+  │ ├─┬ puppetlabs-rabbitmq (v5.6.0)
+  │ │ └── puppet-staging (v1.0.7)
+  │ └── puppetlabs-postgresql (v5.12.1)
+  └─┬ openstack-keystone (v14.4.0)
+    └── openstack-oslo (v14.4.0)
 ```
+Please note that there are still version conflicts which
+are simply unresolvable...
+Worst of them are when some module is renamed...
 
 
 
