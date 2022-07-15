@@ -139,16 +139,16 @@ Now verify that this script really setup network:
   ```bash
   $ ip -br l | fgrep stxbr
 
-  stxbr1           UNKNOWN        76:7f:f1:6e:f0:37 <BROADCAST,MULTICAST,UP,LOWER_UP> 
-  stxbr2           UNKNOWN        e6:f2:94:07:73:9e <BROADCAST,MULTICAST,UP,LOWER_UP> 
-  stxbr3           UNKNOWN        e2:fa:74:8c:ed:95 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+  stxbr1           UNKNOWN        76:7f:f1:6e:f0:37 <BROADCAST,MULTICAST,UP,LOWER_UP>
+  stxbr2           UNKNOWN        e6:f2:94:07:73:9e <BROADCAST,MULTICAST,UP,LOWER_UP>
+  stxbr3           UNKNOWN        e2:fa:74:8c:ed:95 <BROADCAST,MULTICAST,UP,LOWER_UP>
   stxbr4           UNKNOWN        7a:cc:b7:d0:aa:87 <BROADCAST,MULTICAST,UP,LOWER_UP>
   ```
 - first bridge  `stxbr1` should have assigned hardcoded IP address:
   ```bash
   $ ip -br -4 a | fgrep stxbr
 
-  stxbr1           UNKNOWN        10.10.10.1/24 
+  stxbr1           UNKNOWN        10.10.10.1/24
   ```
 - there should be created this NAT rule that allows Internet access from above `stxbr1`:
   ```bash
@@ -219,8 +219,136 @@ I have to "fix it" (lower allocated memory)
 
 After this nested VM `simplex-controller-0` reboots we can follow
 - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id2
-That means:
+- there will be several errors, because there no network configured yet
+- login as sysadmin/sysadmin
+- you will be forced to change pasword. Unfortunately there are many
+  script rules (including dictionary check) that you must adher to change
+  password succesfully...
 
+Now we have to temporarily config network in this libvirt
+VM. As `sysadmin` look what network interface to use:
+```bash
+$ ip -br l
 
-TODO: ...
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth1000          UP             52:54:00:5a:eb:79 <BROADCAST,MULTICAST,UP,LOWER_UP>
+eth1001          UP             52:54:00:5b:68:3a <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp2s1           UP             52:54:00:28:24:a3 <BROADCAST,MULTICAST,UP,LOWER_UP>
+enp2s2           UP             52:54:00:e1:c9:34 <BROADCAST,MULTICAST,UP,LOWER_UP>
+```
+In our case the right device is `enp2s1`. If you are not sure you can
+dump network inteface assignment
+```bash
+# run on Host
+
+$ sudo virsh domiflist simplex-controller-0
+
+ Interface   Type     Source   Model    MAC
+-----------------------------------------------------------
+ vnet0       bridge   stxbr1   e1000    52:54:00:28:24:a3
+ vnet1       bridge   stxbr2   e1000    52:54:00:e1:c9:34
+ vnet2       bridge   stxbr3   virtio   52:54:00:5a:eb:79
+ vnet3       bridge   stxbr4   virtio   52:54:00:5b:68:3a
+```
+- So `stxbr1` has MAC `52:54:00:28:24:a3`
+- looking inside VM:
+  ```bash
+  ip -br l | fgrep 52:54:00:28:24:a3
+  enp2s1           UP             52:54:00:28:24:a3 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+  ```
+- NOTE: these mac addresses are hardoced in setup scripts so they should be same
+- now inside Libvirt VM create network setup script `net_setup.sh` with contents:
+  ```bash
+  MY_DEV=enp2s1
+  export CONTROLLER0_OAM_CIDR=10.10.10.3/24
+  export DEFAULT_OAM_GATEWAY=10.10.10.1
+  sudo ip address add $CONTROLLER0_OAM_CIDR dev $MY_DEV
+  sudo ip link set up dev $MY_DEV
+  sudo ip route add default via $DEFAULT_OAM_GATEWAY dev $MY_DEV
+  ```
+- and SOURCE it:
+  ```bash
+  . ./net_setup.sh
+  # can be asked for sudo password
+  ```
+- if network is correctly setup than Internet access must work
+  (however without DNS - there is empty `/etc/resolv.conf`.
+- so try in Libvirt VM
+  ```bash
+  host www.cnn.com 8.8.8.8
+  # should return addresses...
+  ```
+- now cross your fingers and run:
+  ```bash
+  sudo ansible-playbook /usr/share/ansible/stx-ansible/playbooks/bootstrap.yml
+  ```
+- if you are bored while ansible is running you can connect from your Host (Azure VM)
+  to this libvirt VM using command:
+  ```bash
+  ssh sysadmin@10.10.10.3
+  ```
+  (the IP should be same if you used above configuration)
+  - peek into `/etc/os-release`: `PRETTY_NAME="CentOS Linux 7 (Core)"`
+  - find more details about magic `system` command (without `d` suffix):
+    ```bash
+    $ rpm -qf /usr/bin/system
+
+    cgts-client-1.0-276.tis.x86_64
+
+    $ rpm -qi cgts-client | egrep '^(Summary|Packager)'
+
+    Packager    : Wind River <info@windriver.com>
+    Summary     : System Client and CLI
+    ```
+- it took very long on my VM - according to `vmstat` it was burnging CPUs
+  - there were from 4 to 20 processes in Running Queue(!)
+- it ended with messages like:
+  ```
+  bootstrap/bringup-bootstrap-applications : Check if application already exists -- 16.76s
+  common/armada-helm : Launch Armada with Helm v3 ------------------------ 16.11s
+  bootstrap/bringup-bootstrap-applications : Upload application ---------- 14.14s
+  ```
+
+- try these commands as `sysadmin`
+  ```bash
+  $ source /etc/platform/openrc
+  
+  [sysadmin@controller-0 ~(keystone_admin)]$ system host-list
+
+  +----+--------------+-------------+----------------+-------------+--------------+
+  | id | hostname     | personality | administrative | operational | availability |
+  +----+--------------+-------------+----------------+-------------+--------------+
+  | 1  | controller-0 | controller  | locked         | disabled    | online       |
+  +----+--------------+-------------+----------------+-------------+--------------+
+
+  $ system host-if-list controller-0
+
++--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
+| uuid                                 | name | class    | type    | vlan id | ports | uses i/f | used by i/f | attributes |
++--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
+| ea0b0d2c-2a12-4089-8389-b6a352254407 | lo   | platform | virtual | None    | []    | []       | []          | MTU=1500   |
++--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
+
+  # ??? is this correct???
+
+  ```
+
+- if you are lucky you can continue on:
+  - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
+TODO:
+- configure OAM Network device
+- .....
+
+= Improvements
+
+Use more beefy Azure VM (restricted to those with nested virtulization support):
+- https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/
+- current: `Standard_E2_v3`, cpu: 2, mem: 16, ssd disk: 50GB
+- better: `Standard_E4_v3`,cpu: 4,  mem: 32, ssd disk 100GB
+
+= Resources
+
+Less obvious:
+- https://wiki.openstack.org/wiki/StarlingX
+
 
