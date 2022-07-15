@@ -133,6 +133,7 @@ Here shall be published my tips manuals and tutorials.
   * [[PackStack Quick Start]]
   * [[OpenStack from Scratch]]
   * [[OpenStack AIO in Azure]]
+  * [[OpenStack StarlingX]]
   * [[OpenNebula]]
 
 * Windows related
