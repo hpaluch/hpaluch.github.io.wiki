@@ -31,13 +31,23 @@ that we will mostly follow.
 I will use Ubuntu 20.04 LTS in Azure.
 - here below is example script `create_vm_ubuntu_for_stx.sh` that will
   create such VM in Azure Bash Shell
-  - NOTE VM should support nested virtualization - for example `Standard_E2s_v3` size.
+Our Azure VM must meet 3 requirements:
+- must support _nested virtualization_: see 
+  https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/ for list os supported VMs
+- must have at least around ~20GB of RAM (nested VM require around
+  18 GB of RAM
+- must have at least 8 cores (nested VM requires 6 cores)
+- I have selected `Standard_D8s_v3`
+- WARNING! As of 2022-07-16 such VM costs around $300/month (!)
+- I strongly recommend to monitor your spending and add
+  Auto Shutdown feature.
 - you have to update at least these variables before running this script:
   - `subnet=xxxxx` to point to your Subnet in your Virtual Net (vNet)
   - `ssh_key_path=`pwd`/hp_vm2.pub` to point to your SSH public key
     that you will use to connect to VM
-- here is that Azure Bash script:
 
+Here is my Azure Bash script to setup VM `openstack-stx`
+with public IP:
 ```bash
 #!/bin/bash
 
@@ -64,7 +74,7 @@ az vm create -g $rg -l $loc \
     --subnet $subnet \
     --public-ip-address "$IP" \
     --storage-sku Premium_LRS \
-    --size Standard_E2s_v3 \
+    --size Standard_D8s_v3 \
     --os-disk-size-gb 128 \
     --ssh-key-values $ssh_key_path \
     --admin-username azureuser \
@@ -79,6 +89,20 @@ EOF
 exit 0
 ```
 Follow above instructions and login to above VM to continue.
+
+Note in text below I will call:
+- `Host` -  your parent Azure VM (`openstack-stx`)
+- `Libvirt VM` - nested VM running StarlingX controller,
+   named `controller-0`
+
+Verify that your Azure VM supports nested virtualization:
+```bash
+$ ls -l /dev/kvm
+
+crw-rw---- 1 root kvm 10, 232 Jul 16 06:42 /dev/kvm
+```
+If above device does not exist you need to use different type
+(called `Size` in Azure) of VM.
 
 Inside VM prepare system:
 ```bash
@@ -172,42 +196,24 @@ So back In VM download above ISO using:
 ```bash
 cd
 curl -fLO http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos/flock/outputs/iso/bootimage.iso
+# optional for Azure - copy ISO to SSD for better speed:
+sudo cp ~/bootimage.iso /mnt
 ```
 
 Now create and start VM `controller-0` using:
 ```bash
 cd ~/stx-tools/deployment/libvirt/
-./setup_configuration.sh -c simplex -i ~/bootimage.iso
+./setup_configuration.sh -c simplex -i /mnt/bootimage.iso
 ```
 You can safely ignore `cannot open display:` message.
 
-However in my I can't ignore error:
-```
-2022-07-15T14:37:57.743956Z qemu-system-x86_64:
- cannot set up guest memory 'pc.ram': Cannot allocate memory
-```
-I have to "fix it" (lower allocated memory)
-- run `sudo virsh edit simplex-controller-0`
-- and change (should be less than 16GB - which we use for VM in our case):
-  ```
-  <memory unit='GiB'>12</memory>
-  <currentMemory unit='GiB'>12</currentMemory>
-  ```
-- write change and ensure that there was no error:
-  ```
-  Domain simplex-controller-0 XML configuration edited.
-  ```
-- and run libvirt VM manually:
-  ```bash
-  $ sudo virsh start simplex-controller-0
-
-  Domain simplex-controller-0 started
-  ```
-- connect to serial console using:
+- Now connect to serial console using:
   ```bash
   $ sudo virsh console simplex-controller-0
   ```
-- Do *NOT* press ENTER YET!!!
+- Do *NOT* press ENTER YET!!! - because it would select
+  Wrong type of installation. If you pressed ENTER
+  accidentaly - press ESC to return to main menu.
 - to redraw menu press `Ctrl`-`L`
 - select `All-in-one Controller Configuration` -> `Serial Console`
   - as described on https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
@@ -237,7 +243,7 @@ enp2s1           UP             52:54:00:28:24:a3 <BROADCAST,MULTICAST,UP,LOWER_
 enp2s2           UP             52:54:00:e1:c9:34 <BROADCAST,MULTICAST,UP,LOWER_UP>
 ```
 In our case the right device is `enp2s1`. If you are not sure you can
-dump network inteface assignment
+dump network interface assignment
 ```bash
 # run on Host
 
@@ -313,42 +319,22 @@ $ sudo virsh domiflist simplex-controller-0
   ```bash
   $ source /etc/platform/openrc
   
-  [sysadmin@controller-0 ~(keystone_admin)]$ system host-list
-
-  +----+--------------+-------------+----------------+-------------+--------------+
-  | id | hostname     | personality | administrative | operational | availability |
-  +----+--------------+-------------+----------------+-------------+--------------+
-  | 1  | controller-0 | controller  | locked         | disabled    | online       |
-  +----+--------------+-------------+----------------+-------------+--------------+
+  $ system host-list
 
   $ system host-if-list controller-0
 
-+--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
-| uuid                                 | name | class    | type    | vlan id | ports | uses i/f | used by i/f | attributes |
-+--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
-| ea0b0d2c-2a12-4089-8389-b6a352254407 | lo   | platform | virtual | None    | []    | []       | []          | MTU=1500   |
-+--------------------------------------+------+----------+---------+---------+-------+----------+-------------+------------+
-
-  # ??? is this correct???
-
   ```
-
-- if you are lucky you can continue on:
-  - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
-TODO:
-- configure OAM Network device
-- .....
-
-= Improvements
-
-Use more beefy Azure VM (restricted to those with nested virtulization support):
-- https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/
-- current: `Standard_E2_v3`, cpu: 2, mem: 16, ssd disk: 50GB
-- better: `Standard_E4_v3`,cpu: 4,  mem: 32, ssd disk 100GB
+After ansible finished we MUST configure OAM (Administration)
+network to enable controller at all:
+- https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
+- enter shese commands in Libvirt VM.
 
 = Resources
 
-Less obvious:
+StarlingX guides hard to find (for old StarlingX but still useful):
 - https://wiki.openstack.org/wiki/StarlingX
+- https://kontron.com/products/cg2400/starlingx-cg2400-installation-guide-r1.0.pdf
 
+Azure VMs that support nested virtualization:
+- https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/
 
