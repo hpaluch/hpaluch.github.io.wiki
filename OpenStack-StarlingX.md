@@ -21,6 +21,9 @@ connection to external Cloud).
 Most parts of StarlingX are developed and supported by WindRiver. Please
 see https://www.windriver.com/studio/operator/starlingx for more information.
 
+Project homepage is on:
+- https://www.starlingx.io
+
 
 Please note that such _Production_ server(s) should have at least 32GB RAM and 500GB SSD
 disk space as can be found on:
@@ -214,7 +217,6 @@ curl -fLO http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos
 # optional for Azure - copy ISO to SSD for better speed:
 sudo cp ~/bootimage.iso /mnt
 ```
-
 Now create and start VM `controller-0` using:
 ```bash
 cd ~/stx-tools/deployment/libvirt/
@@ -588,11 +590,134 @@ kube-public       Active   109m
 kube-system       Active   109m
 ```
 
-TODO:
-- StarlingX K8s example
-- OpenStack install and Example
+## Deploying K8s application
 
-= Shutdown and reboot of Azure VM
+TODO:
+
+## Installing OpenStack
+
+Even after lot of work we have not installed
+OpenStack yet(!). We have to follow this guide
+- https://docs.starlingx.io/deploy_install_guides/r6_release/openstack/install.html
+- login to Libvirt VM as `sysadmin`
+
+First ve have to increase LV for Docker from 30GB to 60GB.
+- verify current assignments:
+  ```bash
+  $ system host-fs-list 1 | sed -r 's/.{39}//'
+
+  +---------+-------------+----------------+
+  | FS Name | Size in GiB | Logical Volume |
+  +---------+-------------+----------------+
+  | backup  | 25          | backup-lv      |
+  | docker  | 30          | docker-lv      |
+  | kubelet | 10          | kubelet-lv     |
+  | scratch | 16          | scratch-lv     |
+  +---------+-------------+----------------+
+  ```
+- theoretically  it should be easy:
+  ```bash
+  $ system host-fs-modify controller-0 docker=60
+
+  HostFs update failed: Not enough free space on cgts-vg.
+  Current free space 16 GiB, requested total increase 30 GiB
+  ```
+- it can be confirmed with this command:
+  ```bash
+  sudo vgs
+
+  VG         #PV #LV #SN Attr   VSize    VFree  
+  cgts-vg      1  12   0 wz--n- <178.97g <16.16g
+  nova-local   1   1   0 wz--n-  <34.00g      0 
+  ```
+Now we clone script that created VG nova-local and reuse it
+to create new disk partition and add it to VG cgts-vg
+Create script `resize_os_docker.sh` with these contents:
+```bash
+!/bin/bash
+set -xeuo pipefail
+export NODE=controller-0
+echo ">>> Getting root disk info"
+ROOT_DISK=$(system host-show ${NODE} | grep rootfs | awk '{print $4}')
+ROOT_DISK_UUID=$(system host-disk-list ${NODE} --nowrap | grep ${ROOT_DISK} | awk '{print $2}')
+echo "Root disk: $ROOT_DISK, UUID: $ROOT_DISK_UUID"
+
+echo ">>>> Extending VG cgts-vg +50GB"
+NOVA_SIZE=50
+NOVA_PARTITION=$(system host-disk-partition-add -t lvm_phys_vol ${NODE} ${ROOT_DISK_UUID} ${NOVA_SIZE})
+NOVA_PARTITION_UUID=$(echo ${NOVA_PARTITION} | grep -ow "| uuid | [a-z0-9\-]* |" | awk '{print $4}')
+sleep 60  # it takes time before PV is created
+system host-pv-add ${NODE} cgts-vg ${NOVA_PARTITION_UUID}
+sleep 60  # it takes time before PV is added to VG !!!
+exit 0
+```
+And run it. Unfortunately there are few timing races - so sometimes
+it is needed to recreate it manually. If above script
+was succesfull you can verify it with:
+```bash
+sudo pvs
+  PV         VG         Fmt  Attr PSize    PFree  
+  /dev/sda5  cgts-vg    lvm2 a--  <178.97g <16.16g
+  /dev/sda6  nova-local lvm2 a--   <34.00g      0 
+  /dev/sda8  cgts-vg    lvm2 a--   <49.97g <49.97g # << NEW PV
+```
+NOTE: You will likely have `/dev/sda7` as partition (I made some
+experiments before runing it).
+Aand finally VG should after a while see new free space:
+```bash
+sudo vgs
+  VG         #PV #LV #SN Attr   VSize    VFree 
+  cgts-vg      2  12   0 wz--n- <228.94g 66.12g
+  nova-local   1   1   0 wz--n-  <34.00g     0 
+```
+Notice VFree 66GB - should be enough for docker.
+
+Now you can finally resume guide on
+- https://docs.starlingx.io/deploy_install_guides/r6_release/openstack/install.html
+- and run:
+  ```bash
+  $ system host-fs-modify controller-0 docker=60
+  ...+---------+-------------+----------------+
+  ...| FS Name | Size in GiB | Logical Volume |
+  ...+---------+-------------+----------------+
+  ...| backup  | 25          | backup-lv      |
+  ...| docker  | 60          | docker-lv      |
+  ...| kubelet | 10          | kubelet-lv     |
+  ...| scratch | 16          | scratch-lv     |
+  ...+---------+-------------+----------------+
+  ```
+- now we have to find latest OpenStack application
+- go to http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos/flock/outputs/helm-charts/
+- and download to your Libvirt vm (as sysadmin) suitable package,
+  for example:
+  ```bash
+  [sysadmin@controller-0 ~(keystone_admin)]$ cd
+  curl -fLO http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos/flock/outputs/helm-charts/stx-openstack-1.0-140-centos-stable-latest.tgz
+  ls -l stx-openstack-1.0-140-centos-stable-latest.tgz 
+
+    -rw-r--r-- 1 sysadmin sys_protected 1804273 Jul 16 15:43 stx-openstack-1.0-140-centos-stable-latest.tgz
+  ```
+- if you are brave upload Application:
+  ```bash
+  $ system application-upload stx-openstack-1.0-140-centos-stable-latest.tgz
+  # now poll using command 
+  $ system application-show stx-openstack
+  # it must report progress: completed, status: uploaded
+  ```
+- and install it: 
+  ```bash
+  system application-apply stx-openstack
+  ```
+- again poll with:
+  ```bash
+  watch -n 60 system application-show stx-openstack
+  ```
+If you were lucky you can access OpenStack by following:
+- https://docs.starlingx.io/deploy_install_guides/r6_release/openstack/access.html
+
+TODO
+
+## Shutdown and reboot of Azure VM
 
 To shutdown:
 - login as `sysadmin` to Libvirt VM and run
@@ -610,15 +735,58 @@ Power Up (TODO - verify):
   cd ~/stx-tools/deployment/libvirt
   ./setup_network.sh 
   ```
+- if your user is member of `libvirt` you can omit `sudo`
+  in these two commands below:
 - run VM `sudo virsh start simplex-controller-0`
+- in my case got error:
+  ```
+   error: Failed to start domain simplex-controller-0
+   error: Cannot access storage file '/mnt/bootimage.iso':
+       No such file or directory
+  ```
+   - In such case - find offending device:
+     ```
+     $ virsh domblklist simplex-controller-0
+
+      Target   Source
+     --------------------------------------------------------------
+      sda      /var/lib/libvirt/images/simplex-controller-0-0.img
+      sdb      /var/lib/libvirt/images/simplex-controller-0-1.img
+      sdc      /var/lib/libvirt/images/simplex-controller-0-2.img
+      sdd      /mnt/bootimage.iso
+
+     $ virsh change-media simplex-controller-0 /mnt/bootimage.iso --eject
+
+     Successfully ejected media.
+
+     $ virsh domblklist simplex-controller-0
+
+     Target   Source
+    --------------------------------------------------------------
+     sda      /var/lib/libvirt/images/simplex-controller-0-0.img
+     sdb      /var/lib/libvirt/images/simplex-controller-0-1.img
+     sdc      /var/lib/libvirt/images/simplex-controller-0-2.img
+     sdd      -
+     ```
+   - problem fixed, start this VM again
+
 - run console to see progress `sudo virsh console simplex-controller-0`
+- once simplex-controller-0` shows login prompt you can login
+  on serial console or via `ssh sysadmin@10.10.10.2` (I prefer
+  this, because serial console has some quirks)
+- verify that all k8s applications are `X/X Running` or `Completed`
+  ```bash
+  kubectl get pods -A
+  ```
 
 
-= Resources
+## Resources
 
 StarlingX guides hard to find (for old StarlingX but still useful):
 - https://wiki.openstack.org/wiki/StarlingX
 - https://kontron.com/products/cg2400/starlingx-cg2400-installation-guide-r1.0.pdf
+- Training materials
+  - https://drive.google.com/drive/folders/1AvUCq3ojuhNZV6XE8YdRhp9PVxixRIeE
 
 Azure VMs that support nested virtualization:
 - https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/
