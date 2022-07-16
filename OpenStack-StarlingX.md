@@ -21,7 +21,7 @@ disk space as can be found on:
 
 However for test we may try nested VM using Libvirt.
 
-= Setup
+## Setup
 
 We will try nested VM using Libvirt. There is official
 installation guide on:
@@ -284,7 +284,15 @@ $ sudo virsh domiflist simplex-controller-0
   host www.cnn.com 8.8.8.8
   # should return addresses...
   ```
-- now cross your fingers and run:
+- NOTE: Default configuraion contains all necessary information.
+  You can copy it to HOME for reference using:
+  ```bash
+  cp /usr/share/ansible/stx-ansible/playbooks/host_vars/bootstrap/default.yml \
+     ~/
+  ```
+- now cross your fingers and run (we run playbook using sudo
+  because it sometimes wants password in the middle of
+  installation and breaks ansible):
   ```bash
   sudo ansible-playbook /usr/share/ansible/stx-ansible/playbooks/bootstrap.yml
   ```
