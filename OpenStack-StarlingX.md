@@ -1,7 +1,7 @@
 # OpenStack StarlingX
 
 StarlingX is packaged OpenStack with few additions
-(Ceph FS, Armada Package Manager and few others) designed
+(Ceph FS, Application Manager and few others) designed
 for so called "Edge Cloud".
 
 To quote https://docs.starlingx.io/
@@ -13,6 +13,14 @@ has 1 or few local servers that has
 installed fully autonomous OpenStack (and few other components) for 
 reliable and low latency computing (meaning: be independent of Internet
 connection to external Cloud).
+- one important feature is, for example, that all required repositories
+  (YUM for OS and Docker Registry) are locally mirrored. So you should
+  be able to reinstall your applications even when Internet connection
+  is broken.
+
+Most parts of StarlingX are developed and supported by WindRiver. Please
+see https://www.windriver.com/studio/operator/starlingx for more information.
+
 
 Please note that such _Production_ server(s) should have at least 32GB RAM and 500GB SSD
 disk space as can be found on:
@@ -135,6 +143,13 @@ Ubuntu 20.04 LTS no longer contains above package so we have to fix it manually:
 ```bash
 sudo apt-get install virt-manager
 ```
+Optional: you you want to run `virsh` command without
+sudo you can add yourself to `libvirt` group using:
+```bash
+sudo /usr/sbin/usermod -G libvirt -a $USER
+```
+Logout and login to Host (Azure VM) so this change take in effect.
+
 Run again:
 ```bash
 sudo ./install_packages.sh 
@@ -314,28 +329,269 @@ $ sudo virsh domiflist simplex-controller-0
     Packager    : Wind River <info@windriver.com>
     Summary     : System Client and CLI
     ```
-- it took very long on my VM - according to `vmstat` it was burnging CPUs
-  - there were from 4 to 20 processes in Running Queue(!)
-- it ended with messages like:
+Ansible installation ended with messages like:
   ```
   bootstrap/bringup-bootstrap-applications : Check if application already exists -- 16.76s
   common/armada-helm : Launch Armada with Helm v3 ------------------------ 16.11s
   bootstrap/bringup-bootstrap-applications : Upload application ---------- 14.14s
   ```
 
-- try these commands as `sysadmin`
-  ```bash
-  $ source /etc/platform/openrc
-  
-  $ system host-list
-
-  $ system host-if-list controller-0
-
-  ```
 After ansible finished we MUST configure OAM (Administration)
 network to enable controller at all:
 - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
-- enter shese commands in Libvirt VM.
+- scroll down to section `Configure controller-0` on above web page
+- enter shese commands in Libvirt VM (user `sysadmin`):
+- find OAM Interface:
+  ```bash
+  $ ip -br -4 a | fgrep 10.10.10.
+
+  enp2s1           UP             10.10.10.3/24 
+  ```
+- configure `enp2s1` as OAM Interface
+  ```bash
+  $ source /etc/platform/openrc
+
+  $ OAM_IF=enp2s1
+
+  $ system host-list            
+
+  +----+--------------+-------------+----------------+-------------+--------------+
+  | id | hostname     | personality | administrative | operational | availability |
+  +----+--------------+-------------+----------------+-------------+--------------+
+  | 1  | controller-0 | controller  | locked         | disabled    | online       |
+  +----+--------------+-------------+----------------+-------------+--------------+
+
+  $ system host-if-list 1
+
+  +--------------------------------------+------+----------+---------+------+-------+------+------+------------+
+  | uuid                                 | name | class    | type    | vlan | ports | uses | used | attributes |
+  |                                      |      |          |         | id   |       | i/f  | by   |            |
+  |                                      |      |          |         |      |       |      | i/f  |            |
+  +--------------------------------------+------+----------+---------+------+-------+------+------+------------+
+  | 8d66dac8-ba2c-499d-98aa-c76ca540af5c | lo   | platform | virtual | None | []    | []   | []   | MTU=1500   |
+  +--------------------------------------+------+----------+---------+------+-------+------+------+------------+
+
+  # we have to replace loopback with our Admin interface (OAM):
+
+  $ system host-if-modify controller-0 $OAM_IF -c platform
+
+  $ system interface-network-assign controller-0 $OAM_IF oam
+
+  # verify setting:
+
+  $ system host-if-list 1
+
+  +--------------------------------------+--------+----------+----------+---------+-------------+----------+-------------+------------+
+  | uuid                                 | name   | class    | type     | vlan id | ports       | uses i/f | used by i/f | attributes |
+  +--------------------------------------+--------+----------+----------+---------+-------------+----------+-------------+------------+
+  | 43adf65d-1579-4770-afb1-923f095be6a2 | enp2s1 | platform | ethernet | None    | [u'enp2s1'] | []       | []          | MTU=1500   |
+  | 8d66dac8-ba2c-499d-98aa-c76ca540af5c | lo     | platform | virtual  | None    | []          | []       | []          | MTU=1500   |
+  +--------------------------------------+--------+----------+----------+---------+-------------+----------+-------------+------------+
+  ```
+Unfortunately we need still lot of thing to configure. Try again this command:
+```bash
+$ system host-list
+
++----+--------------+-------------+----------------+-------------+--------------+
+| id | hostname     | personality | administrative | operational | availability |
++----+--------------+-------------+----------------+-------------+--------------+
+| 1  | controller-0 | controller  | locked         | disabled    | online       |
++----+--------------+-------------+----------------+-------------+--------------+
+```
+
+Notice `locked` and `disabled`. It means that our controller is not yet able to service.
+Practically all Kubernetes applicatins require persistent storage. It is called:
+- PV - Persitent Volume - configured by administrator
+- PVC - Persistent Volume Claim - ks8 application request presistent storaget using these request
+
+So we must configure Ceph 
+- https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#configure-controller-0
+- chapter `Optionally, initialize a Ceph-based Persistent Storage Backend`
+There are two options
+
+1. host base Ceph
+1. K8s based Ceph (Rook)
+
+I always prefer Host over containers so try it:
+```bash
+$ system storage-backend-list
+
+Empty output...not good
+
+$ system storage-backend-add ceph --confirmed
+
+ystem configuration has changed.
+Please follow the administrator guide to complete configuring the system.
+
++--------------------------------------+------------+---------+------------+------+----------+----------------+
+| uuid                                 | name       | backend | state      | task | services | capabilities   |
++--------------------------------------+------------+---------+------------+------+----------+----------------+
+| 960f7afc-c309-47d6-bc0f-78afe530c5b1 | ceph-store | ceph    | configured | None | None     | min_replicatio |
+|                                      |            |         |            |      |          | n: 1           |
+|                                      |            |         |            |      |          | replication: 1 |
+|                                      |            |         |            |      |          |                |
++--------------------------------------+------------+---------+------------+------+----------+----------------+
+
+$ $ system host-disk-list 1                 
++--------------------------------------+-------------+------------+-------------+----------+---------------+-...
+| uuid                                 | device_node | device_num | device_type | size_gib | available_gib | ...
++--------------------------------------+-------------+------------+-------------+----------+---------------+-...
+| a205e8e0-c5aa-41f8-92bb-daec6381fab1 | /dev/sda    | 2048       | HDD         | 600.0    | 371.679       | ...
+| 4880a1d2-e629-4513-baf2-399dfb064410 | /dev/sdb    | 2064       | HDD         | 200.0    | 199.997       | ...
+| 1fdeb451-6d6f-4950-9d99-d8215c10ed47 | /dev/sdc    | 2080       | HDD         | 200.0    | 199.997       | ...
++--------------------------------------+-------------+------------+-------------+----------+---------------+ ...
+
+# note UUID for /dev/sdb:
+# 4880a1d2-e629-4513-baf2-399dfb064410 
+
+$ system host-stor-add 1 4880a1d2-e629-4513-baf2-399dfb064410
+
+$ system host-stor-list 1           
+
++--------------------------------------+----------+-------+-----------------------+-...
+| uuid                                 | function | osdid | state                 | ...
++--------------------------------------+----------+-------+-----------------------+-...
+| 292ae029-f652-4e6c-b046-18daacd80a76 | osd      | 0     | configuring-on-unlock | ...
++--------------------------------------+----------+-------+-----------------------+-...
+```
+Notice `configuring-on-unlock`
+
+We want to use openstack so we have to follow `For OpenStack only:`
+Create script `setup_os.sh` with contents:
+```bash
+#!/bin/bash
+set -xeuo pipefail
+DATA0IF=eth1000
+DATA1IF=eth1001
+export NODE=controller-0
+PHYSNET0='physnet0'
+PHYSNET1='physnet1'
+SPL=/tmp/tmp-system-port-list
+SPIL=/tmp/tmp-system-host-if-list
+system host-port-list ${NODE} --nowrap > ${SPL}
+system host-if-list -a ${NODE} --nowrap > ${SPIL}
+DATA0PCIADDR=$(cat $SPL | grep $DATA0IF |awk '{print $8}')
+DATA1PCIADDR=$(cat $SPL | grep $DATA1IF |awk '{print $8}')
+DATA0PORTUUID=$(cat $SPL | grep ${DATA0PCIADDR} | awk '{print $2}')
+DATA1PORTUUID=$(cat $SPL | grep ${DATA1PCIADDR} | awk '{print $2}')
+DATA0PORTNAME=$(cat $SPL | grep ${DATA0PCIADDR} | awk '{print $4}')
+DATA1PORTNAME=$(cat  $SPL | grep ${DATA1PCIADDR} | awk '{print $4}')
+DATA0IFUUID=$(cat $SPIL | awk -v DATA0PORTNAME=$DATA0PORTNAME '($12 ~ DATA0PORTNAME) {print $2}')
+DATA1IFUUID=$(cat $SPIL | awk -v DATA1PORTNAME=$DATA1PORTNAME '($12 ~ DATA1PORTNAME) {print $2}')
+system datanetwork-add ${PHYSNET0} vlan
+system datanetwork-add ${PHYSNET1} vlan
+system host-if-modify -m 1500 -n data0 -c data ${NODE} ${DATA0IFUUID}
+system host-if-modify -m 1500 -n data1 -c data ${NODE} ${DATA1IFUUID}
+system interface-datanetwork-assign ${NODE} ${DATA0IFUUID} ${PHYSNET0}
+system interface-datanetwork-assign ${NODE} ${DATA1IFUUID} ${PHYSNET1}
+exit 0
+```
+And run it.
+Now we have to follow `OpenStack-specific host configuration`:
+```bash
+system host-label-assign controller-0 openstack-control-plane=enabled
+system host-label-assign controller-0 openstack-compute-node=enabled
+system host-label-assign controller-0 openvswitch=enabled
+```
+Now we have to folow `For OpenStack Only: Set up disk partition for nova-local volume group, which is needed for stx-openstack nova ephemeral disks.`:
+Create script `setup_os_storage.sh`
+```bash
+#!/bin/bash
+set -xeuo pipefail
+export NODE=controller-0
+echo ">>> Getting root disk info"
+ROOT_DISK=$(system host-show ${NODE} | grep rootfs | awk '{print $4}')
+ROOT_DISK_UUID=$(system host-disk-list ${NODE} --nowrap | grep ${ROOT_DISK} | awk '{print $2}')
+echo "Root disk: $ROOT_DISK, UUID: $ROOT_DISK_UUID"
+
+echo ">>>> Configuring nova-local"
+NOVA_SIZE=34
+NOVA_PARTITION=$(system host-disk-partition-add -t lvm_phys_vol ${NODE} ${ROOT_DISK_UUID} ${NOVA_SIZE})
+NOVA_PARTITION_UUID=$(echo ${NOVA_PARTITION} | grep -ow "| uuid | [a-z0-9\-]* |" | awk '{print $4}')
+system host-lvg-add ${NODE} nova-local
+system host-pv-add ${NODE} nova-local ${NOVA_PARTITION_UUID}
+sleep 2
+exit 0
+```
+And run it.
+
+
+Now moment of truth - Unlocking controller - this time we wil see if all components
+really work:
+```bash
+$ system host-unlock controller-0
+
+# WARNING! Restart will follow....
+```
+NOTE: In my case network startup took around 3 minutes. Don't know why...
+
+After reboot the main IP of Libvirt Vm changed, you now have to use:
+```bash
+ssh sysadmin@10.10.10.2
+```
+To connect to Libvirt VM.
+
+
+After reboot, login as sysadmin and verify host status:
+```bash
+$ source /etc/platform/openrc
+$ system host-list
+
++----+--------------+-------------+----------------+-------------+--------------+
+| id | hostname     | personality | administrative | operational | availability |
++----+--------------+-------------+----------------+-------------+--------------+
+| 1  | controller-0 | controller  | unlocked       | enabled     | available    |
++----+--------------+-------------+----------------+-------------+--------------+
+```
+It must be in state `unlocked` and `enabled` and `available`
+Also try:
+```bash
+$ system application-list | sed -r 's/(.{75}).*/\1.../'
+
++--------------------------+---------+-----------------------------------+-...
+| application              | version | manifest name                     | ...
++--------------------------+---------+-----------------------------------+-...
+| cert-manager             | 1.0-26  | cert-manager-manifest             | ...
+| nginx-ingress-controller | 1.1-18  | nginx-ingress-controller-manifest | ...
+| oidc-auth-apps           | 1.0-61  | oidc-auth-manifest                | ...
+| platform-integ-apps      | 1.0-44  | platform-integration-manifest     | ...
+| rook-ceph-apps           | 1.0-14  | rook-ceph-manifest                | ...
++--------------------------+---------+-----------------------------------+-...
+
+$ ceph -s
+
+  cluster:
+    id:     d993e564-bd99-4a4d-946c-a3aa090da4f9
+    health: HEALTH_OK
+ 
+  services:
+    mon: 1 daemons, quorum controller-0 (age 23m)
+    mgr: controller-0(active, since 21m)
+    mds: kube-cephfs:1 {0=controller-0=up:active}
+    osd: 1 osds: 1 up (since 20m), 1 in (since 20m)
+ 
+  data:
+    pools:   3 pools, 192 pgs
+    objects: 22 objects, 2.2 KiB
+    usage:   107 MiB used, 199 GiB / 199 GiB avail
+    pgs:     192 active+clean
+
+$ kubectl get ns
+
+NAME              STATUS   AGE
+armada            Active   108m
+cert-manager      Active   102m
+default           Active   109m
+deployment        Active   102m
+kube-node-lease   Active   109m
+kube-public       Active   109m
+kube-system       Active   109m
+```
+
+TODO:
+- StarlingX K8s example
+- OpenStack install and Example
+
 
 = Resources
 
