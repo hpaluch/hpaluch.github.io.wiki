@@ -592,6 +592,27 @@ TODO:
 - StarlingX K8s example
 - OpenStack install and Example
 
+= Shutdown and reboot of Azure VM
+
+To shutdown:
+- login as `sysadmin` to Libvirt VM and run
+  ```bash
+   sudo init 0
+   ```
+- now `Stop` Azure VM from portal. Remember that if you just shutdown 
+  Azure VM internally (using `sudo init 0` it will _NOT stop billing!_
+
+Power Up (TODO - verify):
+- start Azure VM
+- login to Azure VM
+- run 
+  ```bash
+  cd ~/stx-tools/deployment/libvirt
+  ./setup_network.sh 
+  ```
+- run VM `sudo virsh start simplex-controller-0`
+- run console to see progress `sudo virsh console simplex-controller-0`
+
 
 = Resources
 
