@@ -523,6 +523,53 @@ exit 0
 ```
 And run it.
 
+Problem: No tenant network for open stack (why???)
+- https://docs.starlingx.io/datanet/openstack/configuring-data-interfaces.html
+
+```bash
+source /etc/platform/openrc
+NODE=controller-0
+system host-port-list --nowrap $NODE | sed -r 's/.{39}/.../'
+
+...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
+...| name    | type     | pci address  | device | processor | accelerated | device type                                |
+...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
+...| enp2s1  | ethernet | 0000:02:01.0 | 0      | -1        | False       | 82540EM Gigabit Ethernet Controller [100e] |
+...| enp2s2  | ethernet | 0000:02:02.0 | 0      | -1        | False       | 82540EM Gigabit Ethernet Controller [100e] |
+...| eth1000 | ethernet | 0000:03:00.0 | 0      | -1        | True        | Virtio network device [1000]               |
+...| eth1001 | ethernet | 0000:04:00.0 | 0      | -1        | True        | Virtio network device [1000]               |
+...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
+
+system host-if-list -a $NODE | sed -r 's/.{39}/.../'
+
+...+--------+----------+----------+------+--------------+------+------+----------------+
+...| name   | class    | type     | vlan | ports        | uses | used | attributes     |
+...|        |          |          | id   |              | i/f  | by   |                |
+...|        |          |          |      |              |      | i/f  |                |
+...+--------+----------+----------+------+--------------+------+------+----------------+
+...| enp2s2 | None     | ethernet | None | [u'enp2s2']  | []   | []   | MTU=1500       |
+...| data0  | data     | ethernet | None | [u'eth1000'] | []   | []   | MTU=1500,      |
+...|        |          |          |      |              |      |      | accelerated=   |
+...|        |          |          |      |              |      |      | True           |
+...|        |          |          |      |              |      |      |                |
+...| data1  | data     | ethernet | None | [u'eth1001'] | []   | []   | MTU=1500,      |
+...|        |          |          |      |              |      |      | accelerated=   |
+...|        |          |          |      |              |      |      | True           |
+...|        |          |          |      |              |      |      |                |
+...| enp2s1 | platform | ethernet | None | [u'enp2s1']  | []   | []   | MTU=1500       |
+...| lo     | platform | virtual  | None | []           | []   | []   | MTU=1500       |
+...+--------+----------+----------+------+--------------+------+------+----------------+
+
+system interface-datanetwork-list $NODE
+
++--------------+--------------------------------------+--------+------------------+
+| hostname     | uuid                                 | ifname | datanetwork_name |
++--------------+--------------------------------------+--------+------------------+
+| controller-0 | 669d91d0-9a99-4361-922a-4f5b781ca441 | data1  | physnet1         |
+| controller-0 | 77878de7-99c8-4e1e-940b-36ea39231a2c | data0  | physnet0         |
++--------------+--------------------------------------+--------+------------------+
+```
+
 
 Now moment of truth - Unlocking controller - this
 time we shall see if all components really work:
@@ -721,7 +768,205 @@ Now we have to find latest OpenStack application
 If you were lucky you can access OpenStack by following:
 - https://docs.starlingx.io/deploy_install_guides/r6_release/openstack/access.html
 
-TODO
+> WARNING!
+>
+> When I rebooted machine with installed OpenStack, I saw
+> these grave messages on console
+> > rbd: lost write
+> It means that there were active RBD (Remote Block Device) - networked
+> disk device connected to ceph.
+>
+> I suspect that systemd terminates services in wrong order, thus
+> risking data loss to any containers using PV from Ceph (!!!)
+
+To access OpenStack at all we have to create different
+context file, by following docs run:
+```bash
+sed '/export OS_AUTH_URL/c\export OS_AUTH_URL=http://keystone.openstack.svc.cluster.local/v3' /etc/platform/openrc > ~/openrc.os
+
+```
+Now you have to remember:
+- to access OpenStack run:
+  ```bash
+  source ~/openrc.os
+  ```
+- to access Starlingx (`system` command , etc.), run
+  ```bash
+  source /etc/platform/openrc
+  ```
+These commands should work:
+```bash
+source ~/openrc.os
+openstack flavor list
+openstack image list
+```
+
+WARNING! In my case OpenStack is excssively hungry:
+```bash
+$ uptime
+
+ 07:36:40 up 46 min,  2 users,  load average: 18.09, 24.35, 19.93
+
+$ vmstat 1
+
+procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
+15  0      0 3326296 242220 4103136    0    0   332   158 2115 1180 42 15 40  4  0
+36  1      0 3295668 242304 4103532    0    0    72   668 11102 18076 52 12 32  4  0
+34  1      0 3295984 242372 4103664    0    0     0  1320 9557 14930 54  8 36  2  0
+46  0      0 3274756 242496 4103976    0    0    96  1032 13529 22478 58 13 28  0  0
+```
+You can see that 1st column (number of processes in Run Queue - processed that need CPU but
+has to wait for it) is sometimes up to 50...
+
+It is also confirmed by alarms:
+```bash
+source /etc/platform/openrc
+fm alarm-list
+# if you want to see details run
+fm alarm-list --uuid
+# and pass uuid to: fm alarm-show
+```
+So I'm not sure - how can be that used for _low latency_ edge computing...
+
+
+> Another problem:
+
+But - after reboot I had no luck:
+```bash
+openstack flavor list
+Failed to discover available identity versions when contacting http://keystone.openstack.svc.cluster.local/v3. Attempting to parse version from URL.
+Service Unavailable (HTTP 503)
+```
+To see all openstack components in Kubernetes we can use this command
+```bash
+kubectl get pod -n openstack
+```
+There are 111 pods in my case(!).
+
+To quickly find problematic pods we can try:
+```bash
+$ kubectl get pod -n openstack | fgrep Running | fgrep '0/'
+mariadb-ingress-847cdb5dfb-4zgd6 0/1 Running 1  15h
+mariadb-server-0                 0/1 Running 2  15h
+```
+Running 0 out of 1 is definitely problem...
+Trying:
+```bash
+kubectl logs mariadb-server-0 -n openstack
+# nothing suspicious
+```
+But:
+```bash
+kubectl describe pod/mariadb-server-0 -n openstack
+# Hmm
+  Normal   Killing                 11m                kubelet                  Container mariadb failed startup probe, will be restarted
+Warning  Unhealthy  8m46s (x12 over 20m)  kubelet  Startup probe failed:
+```
+To get terminal in container:
+```bash
+kubectl exec -it mariadb-server-0 -n openstack sh
+# use exit to exit container
+```
+Also:
+```bash
+source /etc/platform/openrc 
+fm alarm-list
+
++-------+----------------------------+---------------+----------+-------------+
+| Alarm | Reason Text                | Entity ID     | Severity | Time Stamp  |
+| ID    |                            |               |          |             |
++-------+----------------------------+---------------+----------+-------------+
+| 270.  | Host controller-0 compute  | host=         | critical | 2022-07-17T |
+| 001   | services failure           | controller-0. |          | 07:26:01.   |
+|       |                            | services=     |          | 637858      |
+|       |                            | compute       |          |             |
+|       |                            |               |          |             |
+...
+```
+However you need `fm alarm-list  --uuid` to get
+UUID for `fm alarm-show` (ooohhhh).
+
+> NOTE: After around 30 minutes this error resolved....
+
+So I can now see flavours:
+```bash
+$ openstack flavor list | sed -r 's/.{39}/.../;s/.{12}$/.../'
+
+...+-----------+-------+------+-----------+-------+...
+...| Name      |   RAM | Disk | Ephemeral | VCPUs |...
+...+-----------+-------+------+-----------+-------+...
+...| m1.small  |  2048 |   20 |         0 |     1 |...
+...| m1.large  |  8192 |   80 |         0 |     4 |...
+...| m1.medium |  4096 |   40 |         0 |     2 |...
+...| m1.xlarge | 16384 |  160 |         0 |     8 |...
+...| m1.tiny   |   512 |    1 |         0 |     1 |...
+...+-----------+-------+------+-----------+-------+...
+```
+Hmm:
+```bash
+openstack image list
+# no image...
+```
+
+Fortunately I alredy wrote guide on [[OpenStack-from-Scratch]]. So try:
+```bash
+source ~/openrc.os
+cd
+curl -OLf http://download.cirros-cloud.net/0.5.1/cirros-0.5.1-x86_64-disk.img
+openstack image create --public --container-format bare \
+   --disk-format qcow2 --file cirros-0.5.1-x86_64-disk.img cirros
+openstack image list
+
++--------------------------------------+--------+--------+
+| ID                                   | Name   | Status |
++--------------------------------------+--------+--------+
+| 22958ef4-05f1-4a9f-b1e9-1ca9eb1f5ebf | cirros | active |
++--------------------------------------+--------+--------+
+```
+
+Now we can follow another my guide: [[OpenStack AIO in Azure]].
+We need some network:
+
+```bash
+openstack network list
+# Hmm, empty output...
+```
+
+Maybe this:
+- https://bugs.launchpad.net/starlingx/+bug/1844223
+```
+TODO: Verify an modify
+#Check the neutron OVS agents are initialized correctly
+kubectl -n openstack get pod | grep neutron
+
+#Create a vlan network connected to the vlan datanetwork.
+export OS_CLOUD=openstack_helm
+ADMINID=`openstack project list | grep admin | awk '{print $2}'`
+
+openstack network create --project ${ADMINID} --provider-network-type=vlan --provider-physical-network=${Your vlan datanetwork name} netvlan
+
+openstack subnet create --project ${ADMINID} netvlan-subnet --network netvlan --subnet-range 192.168.103.0/24
+``
+And this: https://docs.openstack.org/install-guide/launch-instance-networks-provider.html
+
+
+Summary: To run VM in openstack we need:
+* Flavor (done)
+* Image (done) - follow [[OpenStack AIO in Azure]].
+* Network (TODO)
+* Security Group (TODO) - follow [[OpenStack AIO in Azure]].
+* Key pair (TODO) - follow [[OpenStack AIO in Azure]].
+
+This guide could be helpful:
+- https://wiki.openstack.org/wiki/StarlingX/Testing_Guide
+```bash
+openstack network create network.one
+
+```
+
+Then we can finally issue `openstack server create`
+
 
 ## Shutdown and reboot of Azure VM
 
@@ -784,7 +1029,11 @@ Power Up:
   ```bash
   kubectl get pods -A
   ```
-
+- important - wait until Ceph cluster is in `HEALTH_OK` state
+  using:
+  ```bash
+  ceph -s
+  ```
 
 ## Resources
 
