@@ -1,8 +1,8 @@
 # OpenStack StarlingX
 
 StarlingX is packaged Kubernetes and (optionally) OpenStack with few additions
-(Ceph FS, Application Manager and few others) designed
-for so called "Edge Cloud".
+(Ceph FS, multiple Helm application Manager - [AirshipArmada](https://github.com/airshipit/armada)
+or in future FluxCD) for so called "Edge Cloud".
 
 To quote https://docs.starlingx.io/
 > StarlingX is a fully integrated edge cloud software stack
