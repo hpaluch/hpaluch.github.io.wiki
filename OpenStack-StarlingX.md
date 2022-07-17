@@ -570,6 +570,39 @@ system interface-datanetwork-list $NODE
 +--------------+--------------------------------------+--------+------------------+
 ```
 
+Here are important examples:
+- https://wiki.openstack.org/wiki/StarlingX/Networking
+
+Something like: TODO: ...
+```
+system host-lock ${COMPUTE} 
+
+#If the interface has been bound to other datanetwork, need to remove the binding.
+system interface-datanetwork-list ${COMPUTE}
+system interface-datanetwork-remove ${PHYSNETDATA0UUID}
+
+#Create a flat datanetwork and bind it to the interface.
+system datanetwork-add phy-flat flat 
+system host-if-modify -m 1500 -n data0 -c data ${COMPUTE} ${DATA0IFUUID} 
+system interface-datanetwork-assign ${COMPUTE} ${DATA0IFUUID} phy-flat 
+system host-unlock ${COMPUTE}
+
+#Check if the application has been re-applied successfully. 
+system application-list 
+
+#Check pod are initialized correctly
+kubectl -n openstack get pod | grep -v Running | grep -v Complete
+
+#Create a flat network connected to the phy-flat datanetwork. 
+export OS_CLOUD=openstack_helm
+ADMINID=`openstack project list | grep admin | awk '{print $2}'`
+openstack network create --project ${ADMINID} --provider-network-type=flat --provider-physical-network=phy-flat netflat 
+openstack subnet create --project ${ADMINID} netflat-subnet --network netflat --subnet-range 192.168.103.0/24 
+
+#Create a server and ping to check the network is set up correctly if needed.
+openstack server create --image cirros --flavor m1.tiny --network netflat vm1
+```
+
 
 Now moment of truth - Unlocking controller - this
 time we shall see if all components really work:
@@ -1040,6 +1073,11 @@ Power Up:
 StarlingX guides hard to find (for old StarlingX but still useful):
 - https://wiki.openstack.org/wiki/StarlingX
 - https://kontron.com/products/cg2400/starlingx-cg2400-installation-guide-r1.0.pdf
+- Important network setup examples
+  - https://wiki.openstack.org/wiki/StarlingX/Networking
+- How to setup cirros image and basic network:
+  - [[OpenStack-from-Scratch]].
+  - [[OpenStack AIO in Azure]]
 - Training materials
   - https://drive.google.com/drive/folders/1AvUCq3ojuhNZV6XE8YdRhp9PVxixRIeE
 
