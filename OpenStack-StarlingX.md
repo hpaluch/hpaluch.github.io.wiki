@@ -965,40 +965,112 @@ We need some network:
 openstack network list
 # Hmm, empty output...
 ```
+We have to follow (sort of) guide from:
+- https://wiki.openstack.org/wiki/StarlingX/Networking
 
-Maybe this:
-- https://bugs.launchpad.net/starlingx/+bug/1844223
-```
-TODO: Verify an modify
-#Check the neutron OVS agents are initialized correctly
-kubectl -n openstack get pod | grep neutron
-
-#Create a vlan network connected to the vlan datanetwork.
-export OS_CLOUD=openstack_helm
-ADMINID=`openstack project list | grep admin | awk '{print $2}'`
-
-openstack network create --project ${ADMINID} --provider-network-type=vlan --provider-physical-network=${Your vlan datanetwork name} netvlan
-
-openstack subnet create --project ${ADMINID} netvlan-subnet --network netvlan --subnet-range 192.168.103.0/24
-``
-And this: https://docs.openstack.org/install-guide/launch-instance-networks-provider.html
-
-
-Summary: To run VM in openstack we need:
-* Flavor (done)
-* Image (done) - follow [[OpenStack AIO in Azure]].
-* Network (TODO)
-* Security Group (TODO) - follow [[OpenStack AIO in Azure]].
-* Key pair (TODO) - follow [[OpenStack AIO in Azure]].
-
-This guide could be helpful:
-- https://wiki.openstack.org/wiki/StarlingX/Testing_Guide
+First we must know data network type using this command:
 ```bash
-openstack network create network.one
+$ system datanetwork-list  
 
++--------------------------------------+----------+--------------+------+
+| uuid                                 | name     | network_type | mtu  |
++--------------------------------------+----------+--------------+------+
+| a4b7cc2e-68fe-47ad-b0ff-67dd147d85b0 | physnet0 | vlan         | 1500 |
+| 2bba400c-4a2d-4111-8247-4db251b6ad31 | physnet1 | vlan         | 1500 |
++--------------------------------------+----------+--------------+------+
+```
+So we know which snippet from above wiki to use - this one:
+Create script `setup_os_net.sh` with contents
+```bash
+#!/bin/bash
+set -euo pipefail
+set -x
+ADMINID=$(openstack project show -f value -c id admin)
+[[ $ADMINID =~ ^[a-f0-9]{32}$ ]] || {
+	echo "Unable to get ID for project 'admin'" >&2
+	exit 1
+}
+
+PHYSNET0='physnet0'
+PHYSNET1='physnet1'
+PUBLICNET0='public-net0'
+PUBLICNET1='public-net1'
+PUBLICSUBNET0='public-subnet0'
+PUBLICSUBNET1='public-subnet1'
+openstack network segment range create ${PHYSNET0}-a \
+  --network-type vlan --physical-network ${PHYSNET0} \
+  --minimum 400 --maximum 499 --private --project ${ADMINID}
+openstack network segment range create ${PHYSNET1}-a \
+  --network-type vlan --physical-network ${PHYSNET1} \
+  --minimum 500 --maximum 599 --private --project ${ADMINID}
+openstack network create --project ${ADMINID} \
+  --provider-network-type=vlan --provider-physical-network=${PHYSNET0} \
+  --provider-segment=400 ${PUBLICNET0}
+openstack network create --project ${ADMINID} \
+  --provider-network-type=vlan --provider-physical-network=${PHYSNET1} \
+  --provider-segment=500 ${PUBLICNET1}
+openstack subnet create --project ${ADMINID} ${PUBLICSUBNET0} \
+  --network ${PUBLICNET0} --subnet-range 192.168.101.0/24
+openstack subnet create --project ${ADMINID} ${PUBLICSUBNET1} \
+  --network ${PUBLICNET1} --subnet-range 192.168.102.0/24
+exit 0
+```
+And run it that way
+```bash
+source ~/openrc.os
+chmod +x ~/setup_os_net.sh
+~/setup_os_net.sh
+```
+Now list available networks using:
+```bash
+$ openstack network list
+
++--------------------------------------+-------------+--------------------------------------+
+| ID                                   | Name        | Subnets                              |
++--------------------------------------+-------------+--------------------------------------+
+| c9160a9d-4f4f-424f-b205-f17e2fbfadc6 | public-net0 | 46a911af-5a12-428e-82bc-10b26a344a81 |
+| fa016989-93ac-41f6-9d70-dd3c690a433f | public-net1 | 6f8eeffd-78c4-4501-977e-7b8d23a96521 |
++--------------------------------------+-------------+--------------------------------------+
 ```
 
-Then we can finally issue `openstack server create`
+And finally try to run VM:
+```bash
+openstack server create --flavor m1.tiny --image cirros \
+    --nic net-id=c9160a9d-4f4f-424f-b205-f17e2fbfadc6 \
+    test-cirros
+```
+Hmm, nearly done:
+```
+Unknown Error (HTTP 504)
+```
+But it seems that it just needs a bit of time:
+```bash
+$ openstack server list
+
++--------------------------------------+-------------+--------+----------+--------+---------+
+| ID                                   | Name        | Status | Networks | Image  | Flavor  |
++--------------------------------------+-------------+--------+----------+--------+---------+
+| 5490d592-f594-496c-9573-6b0922041f29 | test-cirros | BUILD  |          | cirros | m1.tiny |
++--------------------------------------+-------------+--------+----------+--------+---------+
+```
+Few minutes later
+```
+$ openstack server list
+
++--------------------------------------+-------------+--------+----------------------------+--------+---------+
+| ID                                   | Name        | Status | Networks                   | Image  | Flavor  |
++--------------------------------------+-------------+--------+----------------------------+--------+---------+
+| 5490d592-f594-496c-9573-6b0922041f29 | test-cirros | ACTIVE | public-net0=192.168.101.70 | cirros | m1.tiny |
++--------------------------------------+-------------+--------+----------------------------+--------+---------+
+# ACTIVE - umm in my case the system was critically overloaded...
+# if you are lucky
+openstack console log show test-cirros
+openstack console url show test-cirros
+```
+
+WARNING! That VLAN network is not much usefull (no DHCP etc...)
+Not sure if FLAT is still supported - was in older docs:
+- https://wiki.openstack.org/wiki/StarlingX/Networking
 
 
 ## Shutdown and reboot of Azure VM
