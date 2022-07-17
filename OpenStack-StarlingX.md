@@ -1,6 +1,6 @@
 # OpenStack StarlingX
 
-StarlingX is packaged OpenStack with few additions
+StarlingX is packaged Kubernetes and (optionally) OpenStack with few additions
 (Ceph FS, Application Manager and few others) designed
 for so called "Edge Cloud".
 
@@ -34,30 +34,31 @@ However for test we may try nested VM using Libvirt.
 
 ## Setup
 
-We will try nested VM using Libvirt. There is official
+We will use nested VM using Libvirt. There is official
 installation guide on:
-- https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex.html
-that we will mostly follow.
+https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex.html that we will mostly follow.
 
-I will use Ubuntu 20.04 LTS in Azure.
-- here below is example script `create_vm_ubuntu_for_stx.sh` that will
-  create such VM in Azure Bash Shell
+I will use Ubuntu 20.04 LTS VM in Azure as "Host PC".
+
 Our Azure VM must meet 3 requirements:
 - must support _nested virtualization_: see 
   https://azure.microsoft.com/en-us/blog/introducing-the-new-dv3-and-ev3-vm-sizes/ for list os supported VMs
-- must have at least around ~20GB of RAM (nested VM require around
-  18 GB of RAM
+- must have at least around ~20GB of RAM (nested VM requires around
+  18 GB of RAM)
 - must have at least 8 cores (nested VM requires 6 cores)
 - I have selected `Standard_D8s_v3`
 - WARNING! As of 2022-07-16 such VM costs around $300/month (!)
 - I strongly recommend to monitor your spending and add
-  Auto Shutdown feature.
-- you have to update at least these variables before running this script:
+  Auto Shutdown feature (omitted in script!)
+
+You have to update at least these variables before running the script
+below:
   - `subnet=xxxxx` to point to your Subnet in your Virtual Net (vNet)
   - `ssh_key_path=`pwd`/hp_vm2.pub` to point to your SSH public key
     that you will use to connect to VM
 
-Here is my Azure Bash script to setup VM `openstack-stx`
+Here is my `create_vm_ubuntu_for_stx.sh` script to setup VM `openstack-stx`.
+Run it in `Azure Bash` in Azure portal:
 with public IP:
 ```bash
 #!/bin/bash
@@ -101,10 +102,12 @@ exit 0
 ```
 Follow above instructions and login to above VM to continue.
 
-Note in text below I will call:
-- `Host` -  your parent Azure VM (`openstack-stx`)
+Note: in text below I will call:
+- `Host` -  parent Azure VM (`openstack-stx`)
 - `Libvirt VM` - nested VM running StarlingX controller,
-   named `controller-0`
+   with libvirt machine name (called domain - from Xen times)
+   `simplex-controller-0`. Once this nested VM is insatalled
+   it wil have hostname `controller-0`
 
 Verify that your Azure VM supports nested virtualization:
 ```bash
@@ -129,7 +132,7 @@ echo $SHELL
 /bin/bash
 ```
 
-Now we will get source:
+Now we will get source and install required packages:
 ```bash
 sudo apt-get install git
 cd
@@ -146,8 +149,8 @@ Ubuntu 20.04 LTS no longer contains above package so we have to fix it manually:
 ```bash
 sudo apt-get install virt-manager
 ```
-Optional: you you want to run `virsh` command without
-sudo you can add yourself to `libvirt` group using:
+Optional: if you want to run `virsh` command without
+`sudo` you can add yourself to `libvirt` group using:
 ```bash
 sudo /usr/sbin/usermod -G libvirt -a $USER
 ```
@@ -162,7 +165,7 @@ right service:
 ```bash
 sudo systemctl restart libvirtd
 ```
-Now we will follow guide:
+And again follow guide:
 ```bash
 sudo apt install -y apparmor-profiles
 sudo apt-get install -y ufw
@@ -175,7 +178,7 @@ Now run `setup_network.sh`:
 ```bash
 ./setup_network.sh
 ```
-Now verify that this script really setup network:
+Verify that this script really setup network:
 - it should created 4 bridges:
 
   ```bash
@@ -228,24 +231,24 @@ You can safely ignore `cannot open display:` message.
   ```bash
   $ sudo virsh console simplex-controller-0
   ```
-- Do *NOT* press ENTER YET!!! - because it would select
-  Wrong type of installation. If you pressed ENTER
+- Do *NOT* press ENTER yet!!! - Because it would select
+  Wrong type of installation. If you already pressed ENTER
   accidentaly - press ESC to return to main menu.
 - to redraw menu press `Ctrl`-`L`
 - select `All-in-one Controller Configuration` -> `Serial Console`
   - as described on https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
-- now there should proceed complete KickStart (Anaconda installation)
+- now there will proceed complete KickStart (Anaconda installation)
 - in my case it installs `1206 packages`
 - NOTE: you can any time disconnect from serial console using `Ctrl`-`]`
 - and later reconnect with same `virsh console` command (sometimes
   `--force` is needed if your connection was canceled abruptly...
 
-After this nested VM `simplex-controller-0` reboots we can follow
+After this nested VM `simplex-controller-0` reboots, we can follow
 - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id2
 - there will be several errors, because there no network configured yet
 - login as sysadmin/sysadmin
 - you will be forced to change pasword. Unfortunately there are many
-  script rules (including dictionary check) that you must adher to change
+  strict rules (including dictionary check) that you must adher to change
   password succesfully...
 
 Now we have to temporarily config network in this libvirt
@@ -292,17 +295,18 @@ $ sudo virsh domiflist simplex-controller-0
 - and SOURCE it:
   ```bash
   . ./net_setup.sh
-  # can be asked for sudo password
+  # can be asked by sudo for password
+  # - enter sysadmin's password to proceed
   ```
 - if network is correctly setup than Internet access must work
-  (however without DNS - there is empty `/etc/resolv.conf`.
+  (however without DNS because there is empty `/etc/resolv.conf`.
 - so try in Libvirt VM
   ```bash
   host www.cnn.com 8.8.8.8
   # should return addresses...
   ```
-- NOTE: Default configuraion contains all necessary information.
-  You can copy it to HOME for reference using:
+- NOTE: Default Ansible configuraion contains all necessary information.
+  You can just copy it to HOME for reference using:
   ```bash
   cp /usr/share/ansible/stx-ansible/playbooks/host_vars/bootstrap/default.yml \
      ~/
@@ -317,8 +321,9 @@ $ sudo virsh domiflist simplex-controller-0
   to this libvirt VM using command:
   ```bash
   ssh sysadmin@10.10.10.3
+  # WARNING! After another reboot shi address will change
+  # to 10.10.10.2 !!!
   ```
-  (the IP should be same if you used above configuration)
   - peek into `/etc/os-release`: `PRETTY_NAME="CentOS Linux 7 (Core)"`
   - find more details about magic `system` command (without `d` suffix):
     ```bash
@@ -331,18 +336,18 @@ $ sudo virsh domiflist simplex-controller-0
     Packager    : Wind River <info@windriver.com>
     Summary     : System Client and CLI
     ```
-Ansible installation ended with messages like:
-  ```
-  bootstrap/bringup-bootstrap-applications : Check if application already exists -- 16.76s
-  common/armada-helm : Launch Armada with Helm v3 ------------------------ 16.11s
-  bootstrap/bringup-bootstrap-applications : Upload application ---------- 14.14s
-  ```
+Ansible installation should end with messages like:
+```
+bootstrap/bringup-bootstrap-applications : Check if application already exists -- 16.76s
+common/armada-helm : Launch Armada with Helm v3 ------------------------ 16.11s
+bootstrap/bringup-bootstrap-applications : Upload application ---------- 14.14s
+```
 
 After ansible finished we MUST configure OAM (Administration)
 network to enable controller at all:
 - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
 - scroll down to section `Configure controller-0` on above web page
-- enter shese commands in Libvirt VM (user `sysadmin`):
+- enter these commands in Libvirt VM (user `sysadmin`):
 - find OAM Interface:
   ```bash
   $ ip -br -4 a | fgrep 10.10.10.
@@ -402,8 +407,8 @@ $ system host-list
 ```
 
 Notice `locked` and `disabled`. It means that our controller is not yet able to service.
-Practically all Kubernetes applicatins require persistent storage. It is called:
-- PV - Persitent Volume - configured by administrator
+Many Kubernetes applicatins require persistent storage. It is called:
+- PV - Persistent Volume - configured by administrator
 - PVC - Persistent Volume Claim - ks8 application request presistent storaget using these request
 
 So we must configure Ceph 
@@ -411,14 +416,14 @@ So we must configure Ceph
 - chapter `Optionally, initialize a Ceph-based Persistent Storage Backend`
 There are two options
 
-1. host base Ceph
+1. Host base Ceph
 1. K8s based Ceph (Rook)
 
-I always prefer Host over containers so try it:
+I always prefer Host over Containers so try it:
 ```bash
 $ system storage-backend-list
 
-Empty output...not good
+Empty output...
 
 $ system storage-backend-add ceph --confirmed
 
@@ -434,7 +439,7 @@ Please follow the administrator guide to complete configuring the system.
 |                                      |            |         |            |      |          |                |
 +--------------------------------------+------------+---------+------------+------+----------+----------------+
 
-$ $ system host-disk-list 1                 
+$ system host-disk-list 1                 
 +--------------------------------------+-------------+------------+-------------+----------+---------------+-...
 | uuid                                 | device_node | device_num | device_type | size_gib | available_gib | ...
 +--------------------------------------+-------------+------------+-------------+----------+---------------+-...
@@ -456,9 +461,10 @@ $ system host-stor-list 1
 | 292ae029-f652-4e6c-b046-18daacd80a76 | osd      | 0     | configuring-on-unlock | ...
 +--------------------------------------+----------+-------+-----------------------+-...
 ```
-Notice `configuring-on-unlock`
+Notice `configuring-on-unlock` in column `state`
 
 We want to use openstack so we have to follow `For OpenStack only:`
+section in guide.
 Create script `setup_os.sh` with contents:
 ```bash
 #!/bin/bash
@@ -518,8 +524,8 @@ exit 0
 And run it.
 
 
-Now moment of truth - Unlocking controller - this time we wil see if all components
-really work:
+Now moment of truth - Unlocking controller - this
+time we shall see if all components really work:
 ```bash
 $ system host-unlock controller-0
 
@@ -594,7 +600,7 @@ kube-system       Active   109m
 
 TODO:
 
-## Installing OpenStack
+## Optional: Installing OpenStack
 
 Even after lot of work we have not installed
 OpenStack yet(!). We have to follow this guide
@@ -686,7 +692,7 @@ Now you can finally resume guide on
   ...| scratch | 16          | scratch-lv     |
   ...+---------+-------------+----------------+
   ```
-- now we have to find latest OpenStack application
+Now we have to find latest OpenStack application
 - go to http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos/flock/outputs/helm-charts/
 - and download to your Libvirt vm (as sysadmin) suitable package,
   for example:
@@ -727,8 +733,8 @@ To shutdown:
 - now `Stop` Azure VM from portal. Remember that if you just shutdown 
   Azure VM internally (using `sudo init 0` it will _NOT stop billing!_
 
-Power Up (TODO - verify):
-- start Azure VM
+Power Up:
+- start Azure VM `openstack-stx`
 - login to Azure VM
 - run 
   ```bash
