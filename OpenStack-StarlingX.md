@@ -343,8 +343,10 @@ common/armada-helm : Launch Armada with Helm v3 ------------------------ 16.11s
 bootstrap/bringup-bootstrap-applications : Upload application ---------- 14.14s
 ```
 
-After ansible finished we MUST configure OAM (Administration)
-network to enable controller at all:
+After ansible finished we must configure
+OAM (Operations, Administration and Management) network
+(network, where all StarlingX APIs and services are exposed)
+to enable controller at all:
 - https://docs.starlingx.io/deploy_install_guides/r6_release/virtual/aio_simplex_install_kubernetes.html#id1
 - scroll down to section `Configure controller-0` on above web page
 - enter these commands in Libvirt VM (user `sysadmin`):
@@ -811,6 +813,15 @@ If you were lucky you can access OpenStack by following:
 >
 > I suspect that systemd terminates services in wrong order, thus
 > risking data loss to any containers using PV from Ceph (!!!)
+
+Kernel messages:
+```
+EXT4-fs error (device rbd0): __ext4_find_entry:1536: inode #2: comm start.py: reading directory lblock 0
+libceph: connect (1)192.168.204.2:6789 error -101
+libceph: connect (1)192.168.204.2:6789 error -101
+```
+
+
 
 To access OpenStack at all we have to create different
 context file, by following docs run:
