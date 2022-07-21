@@ -17,8 +17,13 @@ connection to external Cloud).
   (YUM for OS and Docker Registry) are locally mirrored. So you should
   be able to reinstall your applications even when Internet connection
   is broken.
+- another important feature is `sysinv` (System Inventory) - all resources
+  (including CPus, Memory, Disk Partitions LVM (LVs, VGs, PVs), network interfaces, Ceph,...)
+  are managed using `system` command (which is
+  just client to [API](https://docs.starlingx.io/api-ref/config/api-ref-sysinv-v1-config.html) server) and it
+  enforces known system state using Puppet provisioning tool.
 
-Most parts of StarlingX are developed and supported by WindRiver. Please
+Many parts of StarlingX are developed and supported by WindRiver. Please
 see https://www.windriver.com/studio/operator/starlingx for more information.
 
 Project homepage is on:
@@ -220,6 +225,36 @@ curl -fLO http://mirror.starlingx.cengn.ca/mirror/starlingx/release/6.0.0/centos
 # optional for Azure - copy ISO to SSD for better speed:
 sudo cp ~/bootimage.iso /mnt
 ```
+
+Before creating VM I recommend to up memory and CPUs.
+In my case I made these changes
+```diff
+diff --git a/deployment/libvirt/controller_allinone.xml b/deployment/libvirt/controller_allinone.xml
+index 6f7272e..ec209a1 100644
+--- a/deployment/libvirt/controller_allinone.xml
++++ b/deployment/libvirt/controller_allinone.xml
+@@ -1,8 +1,8 @@
+ <domain type='kvm' id='164'>
+   <name>NAME</name>
+-  <memory unit='GiB'>18</memory>
+-  <currentMemory unit='GiB'>18</currentMemory>
+-  <vcpu placement='static'>6</vcpu>
++  <memory unit='GiB'>26</memory>
++  <currentMemory unit='GiB'>26</currentMemory>
++  <vcpu placement='static'>7</vcpu>
+   <resource>
+     <partition>/machine</partition>
+   </resource>
+@@ -16,7 +16,7 @@
+   </features>
+   <cpu match='exact'>
+     <model fallback='forbid'>Nehalem</model>
+-    <topology sockets='1' cores='6' threads='1'/>
++    <topology sockets='1' cores='7' threads='1'/>
+     <feature policy='optional' name='vmx'/>
+```
+(My Azure VM has 32GB RAM and 8 vCPUs - so it should be safe).
+
 Now create and start VM `controller-0` using:
 ```bash
 cd ~/stx-tools/deployment/libvirt/
@@ -362,7 +397,7 @@ to enable controller at all:
 
   $ OAM_IF=enp2s1
 
-  $ system host-list            
+  $ system host-list
 
   +----+--------------+-------------+----------------+-------------+--------------+
   | id | hostname     | personality | administrative | operational | availability |
@@ -519,92 +554,12 @@ NOVA_SIZE=34
 NOVA_PARTITION=$(system host-disk-partition-add -t lvm_phys_vol ${NODE} ${ROOT_DISK_UUID} ${NOVA_SIZE})
 NOVA_PARTITION_UUID=$(echo ${NOVA_PARTITION} | grep -ow "| uuid | [a-z0-9\-]* |" | awk '{print $4}')
 system host-lvg-add ${NODE} nova-local
+sleep 60
 system host-pv-add ${NODE} nova-local ${NOVA_PARTITION_UUID}
-sleep 2
+sleep 60
 exit 0
 ```
 And run it.
-
-Problem: No tenant network for open stack (why???)
-- https://docs.starlingx.io/datanet/openstack/configuring-data-interfaces.html
-
-```bash
-source /etc/platform/openrc
-NODE=controller-0
-system host-port-list --nowrap $NODE | sed -r 's/.{39}/.../'
-
-...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
-...| name    | type     | pci address  | device | processor | accelerated | device type                                |
-...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
-...| enp2s1  | ethernet | 0000:02:01.0 | 0      | -1        | False       | 82540EM Gigabit Ethernet Controller [100e] |
-...| enp2s2  | ethernet | 0000:02:02.0 | 0      | -1        | False       | 82540EM Gigabit Ethernet Controller [100e] |
-...| eth1000 | ethernet | 0000:03:00.0 | 0      | -1        | True        | Virtio network device [1000]               |
-...| eth1001 | ethernet | 0000:04:00.0 | 0      | -1        | True        | Virtio network device [1000]               |
-...+---------+----------+--------------+--------+-----------+-------------+--------------------------------------------+
-
-system host-if-list -a $NODE | sed -r 's/.{39}/.../'
-
-...+--------+----------+----------+------+--------------+------+------+----------------+
-...| name   | class    | type     | vlan | ports        | uses | used | attributes     |
-...|        |          |          | id   |              | i/f  | by   |                |
-...|        |          |          |      |              |      | i/f  |                |
-...+--------+----------+----------+------+--------------+------+------+----------------+
-...| enp2s2 | None     | ethernet | None | [u'enp2s2']  | []   | []   | MTU=1500       |
-...| data0  | data     | ethernet | None | [u'eth1000'] | []   | []   | MTU=1500,      |
-...|        |          |          |      |              |      |      | accelerated=   |
-...|        |          |          |      |              |      |      | True           |
-...|        |          |          |      |              |      |      |                |
-...| data1  | data     | ethernet | None | [u'eth1001'] | []   | []   | MTU=1500,      |
-...|        |          |          |      |              |      |      | accelerated=   |
-...|        |          |          |      |              |      |      | True           |
-...|        |          |          |      |              |      |      |                |
-...| enp2s1 | platform | ethernet | None | [u'enp2s1']  | []   | []   | MTU=1500       |
-...| lo     | platform | virtual  | None | []           | []   | []   | MTU=1500       |
-...+--------+----------+----------+------+--------------+------+------+----------------+
-
-system interface-datanetwork-list $NODE
-
-+--------------+--------------------------------------+--------+------------------+
-| hostname     | uuid                                 | ifname | datanetwork_name |
-+--------------+--------------------------------------+--------+------------------+
-| controller-0 | 669d91d0-9a99-4361-922a-4f5b781ca441 | data1  | physnet1         |
-| controller-0 | 77878de7-99c8-4e1e-940b-36ea39231a2c | data0  | physnet0         |
-+--------------+--------------------------------------+--------+------------------+
-```
-
-Here are important examples:
-- https://wiki.openstack.org/wiki/StarlingX/Networking
-
-Something like: TODO: ...
-```
-system host-lock ${COMPUTE} 
-
-#If the interface has been bound to other datanetwork, need to remove the binding.
-system interface-datanetwork-list ${COMPUTE}
-system interface-datanetwork-remove ${PHYSNETDATA0UUID}
-
-#Create a flat datanetwork and bind it to the interface.
-system datanetwork-add phy-flat flat 
-system host-if-modify -m 1500 -n data0 -c data ${COMPUTE} ${DATA0IFUUID} 
-system interface-datanetwork-assign ${COMPUTE} ${DATA0IFUUID} phy-flat 
-system host-unlock ${COMPUTE}
-
-#Check if the application has been re-applied successfully. 
-system application-list 
-
-#Check pod are initialized correctly
-kubectl -n openstack get pod | grep -v Running | grep -v Complete
-
-#Create a flat network connected to the phy-flat datanetwork. 
-export OS_CLOUD=openstack_helm
-ADMINID=`openstack project list | grep admin | awk '{print $2}'`
-openstack network create --project ${ADMINID} --provider-network-type=flat --provider-physical-network=phy-flat netflat 
-openstack subnet create --project ${ADMINID} netflat-subnet --network netflat --subnet-range 192.168.103.0/24 
-
-#Create a server and ping to check the network is set up correctly if needed.
-openstack server create --image cirros --flavor m1.tiny --network netflat vm1
-```
-
 
 Now moment of truth - Unlocking controller - this
 time we shall see if all components really work:
@@ -677,6 +632,13 @@ kube-node-lease   Active   109m
 kube-public       Active   109m
 kube-system       Active   109m
 ```
+
+## Avoding Lost write to Ceph
+
+At least when using Host based Ceph (my case) there was observerd
+improper shutdown - where kernel RBD client reported lost-write to Ceph
+(which was already shut).
+
 
 ## Deploying K8s application
 
