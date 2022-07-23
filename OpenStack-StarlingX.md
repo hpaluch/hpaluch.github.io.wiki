@@ -1112,6 +1112,25 @@ Power Up:
   ```bash
   ceph -s
   ```
+## Source
+
+There is an official guide how to rebuild StarlingX by yourself:
+- https://docs.starlingx.io/developer_resources/build_guide.html
+I did not try it yet (at least 32GB RAM and 500GB disk required), but there are
+few noteworthy things:
+- https://opendev.org/starlingx/manifest/src/branch/master/default.xml list of git repositories
+  - processed by Android's `repo` tool (see below)
+- https://opendev.org/starlingx/tools (you already know this project)
+
+Interesting is `Dockerfile`:
+- https://opendev.org/starlingx/tools/src/branch/master/Dockerfile
+You can see there
+- how hard it is today to pin to exact CentOS 7 and EPEL 7 versions.
+- how to get go version of Android repo tool (to fetch repos from `/manifest/default.xml`
+  ```bash
+  curl https://storage.googleapis.com/git-repo-downloads/repo > /usr/local/bin/repo && \
+  chmod a+x /usr/local/bin/repo
+  ```
 
 ## Resources
 
