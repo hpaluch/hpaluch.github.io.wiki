@@ -1131,6 +1131,21 @@ You can see there
   curl https://storage.googleapis.com/git-repo-downloads/repo > /usr/local/bin/repo && \
   chmod a+x /usr/local/bin/repo
   ```
+## Glossary
+
+* `STX` - StarlingX
+* `DC`  - Distributed Cloud
+* `WR`  - WindRiver (key contributor to StarlingX project)
+* `CGCS` - original project name `Wind River Carrier Grade Communications Server`, renamed to StarlingX,
+   see https://opendev.org/starlingx/config/commit/d9f2aea0fb228ed69eb9c9262e29041eedabc15d
+   You can see `cgcs-X` as prefix in various RPM packacges
+* `CGTS` - original project name `Wind River Carrier Grade Telecom (or Titanium???) Server (???)`,
+   renamed to StarlingX You can see `cgts-X` in prefix in various RPM packacges
+* `TIS`  - original project name `Wind River Titanium Server platform`, renamed to StarlingX,
+   see https://opendev.org/starlingx/config/commit/d9f2aea0fb228ed69eb9c9262e29041eedabc15d
+   You can still see `tis` as Vendor tag in StarlingX RPM packages.
+* `sysinv` - System Inventory - accessed with famous `system` command in StarlingX
+
 
 ## Resources
 
