@@ -123,6 +123,21 @@ crw-rw---- 1 root kvm 10, 232 Jul 16 06:42 /dev/kvm
 If above device does not exist you need to use different type
 (called `Size` in Azure) of VM.
 
+
+> NOTE!
+>
+> Just recently found great article `Deploy a virtual StarlingX Simplex node`
+> on
+> - https://ericho.github.io/2019-09-12-deploy-virtual-starlingx/
+> where author use this StarlingX test project:
+> ```bash
+> git clone https://opendev.org/starlingx/test.git
+> ```
+> It seems to be even even more comfortable (just specifying
+> which python test suite to run).
+>
+> However I did not try it yet.
+
 Inside VM prepare system:
 ```bash
 sudo apt-get update
@@ -1148,6 +1163,10 @@ You can see there
 
 
 ## Resources
+
+Alternative way to quickly install StarlingX in nested
+VM by Erich Cordoba (I did not try it yet):
+- https://ericho.github.io/2019-09-12-deploy-virtual-starlingx/
 
 StarlingX guides hard to find (for old StarlingX but still useful):
 - https://wiki.openstack.org/wiki/StarlingX
