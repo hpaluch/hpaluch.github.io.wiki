@@ -129,9 +129,11 @@ If above device does not exist you need to use different type
 > Just recently found great article `Deploy a virtual StarlingX Simplex node`
 > on
 > - https://ericho.github.io/2019-09-12-deploy-virtual-starlingx/
+> - https://opendev.org/starlingx/test/src/branch/master/automated-robot-suite/README.rst
 > where author use this StarlingX test project:
 > ```bash
 > git clone https://opendev.org/starlingx/test.git
+> cd automated-robot-suite
 > ```
 > It seems to be even even more comfortable (just specifying
 > which python test suite to run).
@@ -1167,6 +1169,7 @@ You can see there
 Alternative way to quickly install StarlingX in nested
 VM by Erich Cordoba (I did not try it yet):
 - https://ericho.github.io/2019-09-12-deploy-virtual-starlingx/
+- https://opendev.org/starlingx/test/src/branch/master/automated-robot-suite/README.rst
 
 StarlingX guides hard to find (for old StarlingX but still useful):
 - https://wiki.openstack.org/wiki/StarlingX
