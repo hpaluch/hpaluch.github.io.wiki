@@ -5,6 +5,8 @@
 > DevSTack is very demanding - it installs everything from source,
 > which costs lot of download bandwidth and time.
 >
+> But on PLUS side it does not use Containers !!! (which is Plauge of this century).
+>
 > Also if the `stack.sh` script crashes (typically on network configuration) there
 > is no short way to fix problem and to resume installation from that point.
 > You just can run `stack.sh` which will again install everything from source,
