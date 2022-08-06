@@ -1,12 +1,8 @@
 # DevStack Quick start
 
-> WARNING! Work in progress. Use Ubuntu 18 if you can to avoid troubles.
-> Also GIT repositories at opendev.org are very slow and have very short connection timeouts.
-> So I have trouble to execute DevStack installation at all...
-
 > WARNING!
 >
-> I found that DevStack is simply not for me - it installs everything from source,
+> DevSTack is very demanding - it installs everything from source,
 > which costs lot of download bandwidth and time.
 >
 > Also if the `stack.sh` script crashes (typically on network configuration) there
@@ -14,8 +10,9 @@
 > You just can run `stack.sh` which will again install everything from source,
 > recreate and configure database - which is very time consuming...
 >
-> Thus I currently strongly recommend PackStack (also knowns as RDO) with CentOS 7
-> (but NOT CentOS 8!)  - see [[PackStack Quick Start]] 
+> Thus I currently strongly recommend to use Disposable cloud (example provided
+> for Azure) where network bandwidth and CPU usage is not constrainted).
+> Or use binary distribution - see [[PackStack Quick Start]] 
 
 [DevStack][devstack-docs] is set of scripts that quickly installs
 [OpenStack][openstack] in single VM - which is perfect for evaluation
@@ -25,130 +22,102 @@ attempts to mimic AWS EC2 and other services where possible).
 
 # Setup
 
-At first look at available stable OpenStack releases
-on [OpenStack Releases][openstack-rels] pages. In my case latest stable
-release is called `Victoria`.
+In this world everything is in flux, so we can simply try latest and greatest
+by following: https://docs.openstack.org/devstack/latest/
 
-So we will try to follow [Victoria DevStack Guide][devstack-docs-victoria].
-At first you should have VM running one of supported operating systems, to quote:
-
-> Start with a clean and minimal install of a Linux system.
-> DevStack attempts to support the two latest LTS releases of Ubuntu,
-> the latest/current Fedora version, CentOS/RHEL 8 and OpenSUSE.
->
-> If you do not have a preference, Ubuntu 18.04 (Bionic Beaver) is the most tested,
-> and will probably go the smoothest.
-
-To be sure that your OS is really supported you can look at line 224 of script `stack.sh`
-for example:
-- URL: https://github.com/openstack/devstack/blob/stable/victoria/stack.sh#L224
-- says: `if [[ ! ${DISTRO} =~ (bionic|focal|f31|f32|opensuse-15.2|opensuse-tumbleweed|rhel8) ]]; then`
-
-## Setup under Ubuntu18
-
-After I failed installing devstack under CentOS 8 I decided to use Ubuntu18.04 which is recommended.
-
-I downloaded and installed Ubuntu server from:
-- http://ftp.linux.cz/pub/linux/ubuntu-releases/18.04/ubuntu-18.04.5-live-server-amd64.iso
-
-I installed it  on ** bare metal dedicated server**:
-
-* 1 x CPU AMD X2 (2 cores)
-* 8GB RAM
-* 480GB of disk space
-
-WARNING! Do not use production server or your workstation for DevStack install!!!
-It makes lot of substantinal changes to system!
-
-Optional: I have created additionaly volume-group called
-`stack-vg` - it will be used for block service `Cinder` (there will be
-disk volumes attached to VM - like EBS on Amazon AWS).
-
-
-
-If you have swap partition you can remove swap file (uuggh!):
+Because OpenDev (that is backing OpenStack) uses mostly Ubuntu for their infrastructure
+and development I strongly recommend to use also Ubuntu for DevStack. If you are
+adventurous you can look for supported distros in `stack.sh` script using:
 ```bash
-sudo swapoff /swap.img
-sudo rm /swap.img
-sudo sed  -i.bak -e 's@^\(/swap.img\)@#\1@' /etc/fstab
+$ fgrep SUPPORTED_DISTROS= stack.sh 
+
+SUPPORTED_DISTROS="bullseye|focal|jammy|f35|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9"
 ```
 
-Disable resume - why Ubuntu **server** uses Resume??? - from https://unix.stackexchange.com/a/583574:
+Because of lot of downloads and CPU demand I strongly recommend to test DevStack in 
+disposable Public Cloud, where network Ingress is (mostly) free unless you are hooked
+by "improper" Ubuntu setup in AWS (where repository is often in different AZ than your VM and
+thus Jeff will happily bill your package downloads as intra-AZ network traffic).
 
+Here is example script `create_vm_for_devstack.sh` that
+I use to spin Azure VM using `Azure Bash` Web shell. You need to customize at least:
+- `subnet=....` - replace with your Virtual Net and Subnet (setting up it is beyond scope of this
+  article)
+- `ssh_key_path=...` - path to your SSH Key Pair
+- `shutdown_email=...` - automatic shutdown e-mail notification
+- NOTE: VM definitely should support nested virtualization (`/dev/kvm` device must exist inside VM).
 ```bash
-echo 'RESUME=none' | sudo tee /etc/initramfs-tools/conf.d/resume
-sudo update-initramfs -u
+#!/bin/bash
+set -euo pipefail
+# Your SubNet ID
+subnet=/subscriptions/xxxx/resourceGroups/VpnGatewayRG101/providers/Microsoft.Network/virtualNetworks/VNet101/subnets/FrontEnd 
+ssh_key_path=`pwd`/hp_vm2.pub 
+shutdown_email='your-email@example.com'
+
+rg=DevStackRG
+loc=germanywestcentral
+vm=hp-devstack
+IP=$vm-ip
+opts="-o table"
+# URN from command:
+# az vm image list --all -l germanywestcentral -f 0001-com-ubuntu-server-focal -p canonical -s 20_04-lts-gen2 -o table 
+image=Canonical:0001-com-ubuntu-server-focal:20_04-lts-gen2:latest
+
+set -x
+az group create -l $loc -n $rg $opts
+az network public-ip create -g $rg -l $loc --name $IP --sku Basic $opts
+az vm create -g $rg -l $loc \
+    --image $image  \
+    --nsg-rule NONE \
+    --subnet $subnet \
+    --public-ip-address "$IP" --public-ip-sku Basic \
+    --storage-sku Premium_LRS \
+    --size Standard_D8s_v3 \
+    --os-disk-size-gb 128 \
+    --ssh-key-values $ssh_key_path \
+    --admin-username azureuser \
+    -n $vm $opts
+az vm auto-shutdown -g $rg -n $vm --time 2100 --email "$shutdown_email" $opts
+set +x
+cat <<EOF
+You may access this VM in 2 ways:
+1. using Azure VPN Gateway 
+2. Using Public IP - in such case you need to add appropriate
+   SSH allow in rule to NSG rules of this created VM
+EOF
+exit 0
 ```
 
-Disable OS prober for Grub:
+Once you spinup above VM you can login as SSH user `azureuser` with specified private
+key and continue using:
+- https://docs.openstack.org/devstack/latest/
 
-```bash
-sudo chmod a-x /etc/grub.d/30_os-prober
-sudo update-grub2
-```
-
-I had removed some bloats:
-
-```bash
-# OPTIONAL: Disable/Remove some bloat from Ubuntu18
-sudo apt-get remove --purge unattended-upgrades ureadahead irqbalance \
-             bcache-tools open-iscsi open-vm-tools snapd \
-             accountsservice ubuntu-release-upgrader-core apport \
-             plymouth liblxc-common libx11-6
-
-sudo apt-get autoremove --purge
-sudo apt-mark hold snapd
-sudo systemctl disable apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
-sudo systemctl mask apt-daily.timer motd-news.timer apt-daily-upgrade.timer fstrim.timer
-```
-
-Remove sluggish and noisy dynamic motd:
-
-```bash
-sed -i.bak -e 's/^\(session.*motd\.dynamic\)/#\1/' /etc/pam.d/login /etc/pam.d/sshd
-```
-
-Install updates - but DO NOT USE `dist-upgrade` - it would upgrade distribution
-from `18.04` to `20.x` !!!
-```bash
-sudo apt-get update
-sudo apt-get upgrade
-```
-
-WARNING! On your **client** machine (from which you connect using SSH)
-comment out all `SendEnv` directives in `/etc/ssh/ssh_config` - 
-otherwise very bad surprise may occur!
-
-
-And then installed DevStack:
+Here is brief overview:
 
 * at first install git (should be there):
 
   ```bash
-  sudo apt-get install git
+  sudo apt-get install git tmux
   ```
-* clone Openstack project - I use GitHub mirror, because I have troubles using opendev.org GIT repo
-  (slow download and often closed connection after GIT object transfer):
-
+* clone Openstack project 
   ```bash
   mkdir ~/projects
   cd ~/projects
-  git clone -b stable/victoria https://github.com/openstack/devstack.git
+  git clone https://opendev.org/openstack/devstack
   cd devstack
   ```
 * now create custom `local.conf` (in `~/projects/devstack` directory) with contents:
 
   ```ini
   [[local|localrc]]
-  ADMIN_PASSWORD=secret321
-  DATABASE_PASSWORD=secret321
-  RABBIT_PASSWORD=secret321
-  SERVICE_PASSWORD=secret321
-  GIT_BASE=https://github.com
-  GIT_DEPTH=1
+  ADMIN_PASSWORD=Secret123
+  DATABASE_PASSWORD=$ADMIN_PASSWORD
+  RABBIT_PASSWORD=$ADMIN_PASSWORD
+  SERVICE_PASSWORD=$ADMIN_PASSWORD
+  VERBOSE=true
   ```
-  - I use `https://github.com` GIT mirror instead of `https://opendev.org` for all repositories.
-  - The `GIT_DEPTH=1` clones GIT repo without history which is significantly faster.
+* now I strongly recommend to run `tmux` session so the installation will
+  not be interrupted if your SSH connection to VM suddenly drops...
 
 * and finally run:
 
@@ -156,120 +125,169 @@ And then installed DevStack:
   ./stack.sh
   ```
 
-TODO ...
+In my case (Azure VM) everything went smoothly and saw output like:
+```
+This is your host IP address: 10.101.0.5 # this is IP of Azure VM in my vNET/Subnet
+This is your host IPv6 address: ::1 # don't touch IPv6 ;-)
+Horizon is now available at http://10.101.0.5/dashboard
+Keystone is serving at http://10.101.0.5/identity
+The default users are: admin and demo
+The password: PASSWD_FROM_YOUR_LOCAL_RC
+Services are running under systemd unit files.
+For more information see:
+https://docs.openstack.org/devstack/latest/systemd.html
 
+DevStack Version: zed
+Change: d9e2d10d28ebc70129ed90ac9afe11591e7bb7d3 Merge "Neutron: Do not set removed allow_overlapping_ips" 2022-08-03 12:13:54 +0000
+OS Version: Ubuntu 20.04 focal
 
-## Setup under CentOS 8
+2022-08-06 14:21:09.213 | stack.sh completed in 1319 seconds.
+```
 
-Failed. Also please note that CentOS (as RHEL alternative) is gone:
-- https://www.theregister.com/2020/12/09/centos_red_hat/
-
-NOTE: You need to run these commands as non-privileged user that has right to run `sudo`
-without password.
-
+To test it - try admin user:
 ```bash
-# keep system up-to-date
-sudo  dnf makecache
-sudo  dnf update
-# install git so we can checkout DevStack
-sudo  dnf install git-core
-# these are required by DevStack/victoria but not installed
-sudo dnf install systemd-devel gcc make wget
+$ source openrc admin
 
-mkdir ~/projects
-cd ~/projects
-# NOTE: I use GitHub instead of devstack.org (I had troubles accesing it from slow Internet ISP)
-# NOTE: I checkout branch "stable/victoria" - official docs use "master"
-git clone -b stable/victoria https://github.com/openstack/devstack.git
-cd devstack
+$ openstack project list
+
+# several python warnings...
+
++----------------------------------+--------------------+
+| ID                               | Name               |
++----------------------------------+--------------------+
+| 0789d2f8f7514b2f8f5db4659876a842 | demo               |
+| 1facb73b5f1742bf9a31fbcf94f1e426 | alt_demo           |
+| 65dbc6ab5ca34ad6913aed8b46679b57 | admin              |
+| 6bd1a6b364c642a2a3accf90bafd3f22 | service            |
+| caf616090e134ddfb891c7615e17bf51 | invisible_to_admin |
++----------------------------------+--------------------+
+
+$ openstack user list
+
++----------------------------------+--------------------+
+| ID                               | Name               |
++----------------------------------+--------------------+
+| 0789d2f8f7514b2f8f5db4659876a842 | demo               |
+| 1facb73b5f1742bf9a31fbcf94f1e426 | alt_demo           |
+| 65dbc6ab5ca34ad6913aed8b46679b57 | admin              |
+| 6bd1a6b364c642a2a3accf90bafd3f22 | service            |
+| caf616090e134ddfb891c7615e17bf51 | invisible_to_admin |
++----------------------------------+--------------------+
 ```
-Setup `local.conf` (in `~/projects/devstack` directory) with contents:
-```ini
-[[local|localrc]]
-ADMIN_PASSWORD=secret
-DATABASE_PASSWORD=$ADMIN_PASSWORD
-RABBIT_PASSWORD=$ADMIN_PASSWORD
-SERVICE_PASSWORD=$ADMIN_PASSWORD
-```
 
-Now it is best time to shutdown your VM create disk Snapshot and Power On such VM again.
+## How to run 1st VM
 
-Then start installation using:
+To run VM we need at least:
+* Disk Image
+* Flavor
+* SSH KeyPair (recommended)
+* Network (recommended to be useful)
+* Network Security Group (recommended)
 
+We will try it as `demo` user and `demo` tenant (project).
+At first setup credentials using:
 ```bash
-cd ~/projects/devstack
-./stack.sh
+source ~/projects/devstack/openrc demo demo
 ```
 
-A bit unexpectly you will be asked for several passwords, for example:
-
-```
-################################################################################
-ENTER A SERVICE_PASSWORD TO USE FOR THE SERVICE AUTHENTICATION.
-################################################################################
-This value will be written to /home/ansible/projects/devstack/.localrc.password file so you don't have to enter it 
-again.  Use only alphanumeric characters.
-If you leave this blank, a random default value will be used.
-Enter a password now:
-```
-I always pressed ENTER to have generated random password
-
-....
-
-And try again;
+Let's verify that there is suitable network/subnet:
 ```bash
-./stack.sh
+$ openstack subnet list
+
++--------------------------------------+---------------------+--------------------------------------+---------------------+
+| ID                                   | Name                | Network                              | Subnet              |
++--------------------------------------+---------------------+--------------------------------------+---------------------+
+| 0e800296-052a-411f-a59e-8ce51a374be5 | private-subnet      | d0656418-73bb-4274-bcf7-b24c13f2c209 | 10.0.0.0/26         |
+| 299dcd82-6c3d-4922-91f6-08393a7c05c3 | ipv6-private-subnet | d0656418-73bb-4274-bcf7-b24c13f2c209 | fd72:663c:a233::/64 |
+| ef9788ec-b64a-4bce-9120-9fc5718be87d | shared-subnet       | a83fca15-c6f6-4e03-acc9-2dc3727df832 | 192.168.233.0/24    |
++--------------------------------------+---------------------+--------------------------------------+---------------------+
 ```
 
-Go this error:
-```
-   <command-line>: error: missing binary operator before token "("
-    systemd/_reader.c:41:5: note: in expansion of macro ‘LIBSYSTEMD_VERSION’
-     #if LIBSYSTEMD_VERSION >= 229
-         ^~~~~~~~~~~~~~~~~~
-```
-Possible explanation here: https://bugzilla.redhat.com/show_bug.cgi?id=1862714
-It is caused by this define passed to gcc line:
-
-```
--DLIBSYSTEMD_VERSION=239 (239-41.el8_3)
-```
-So we must replace `239 (239-41.el8_3)` (which is not valid `int` at all) with plain `239`
-Apply this patch as workaround:
-
-```diff
-diff -u /usr/lib64/pkgconfig/libsystemd.pc{.orig,}
---- /usr/lib64/pkgconfig/libsystemd.pc.orig	2020-12-09 09:05:42.726000000 +0100
-+++ /usr/lib64/pkgconfig/libsystemd.pc	2020-12-09 09:05:51.831000000 +0100
-@@ -15,6 +15,6 @@
- Name: systemd
- Description: systemd Library
- URL: https://www.freedesktop.org/wiki/Software/systemd
--Version: 239 (239-41.el8_3)
-+Version: 239
- Libs: -L${libdir} -lsystemd
- Cflags: -I${includedir}
-```
-
-And run `./stack.sh` again.
-
-Now encountered this error:
-- https://ask.openstack.org/en/question/128955/centos-8-stream-minimal-broute-incompatible-use-nft/
-
-
-TBD...
-
-## Poking around
-
-To query configuration you need to do something like:
-
+Now we need at least one disk image:
 ```bash
-$ source ~/projects/devstack/openrc admin
-$ openstack service list
-$ openstack  subnet pool list
+$ openstack image list
+
++--------------------------------------+--------------------------+--------+
+| ID                                   | Name                     | Status |
++--------------------------------------+--------------------------+--------+
+| 18de23e3-e3da-43cd-8e11-8c908084f09d | cirros-0.5.2-x86_64-disk | active |
++--------------------------------------+--------------------------+--------+
+```
+
+Now we need at least 1 flavor:
+```bash
+$ openstack flavor list
+
++----+-----------+-------+------+-----------+-------+-----------+
+| ID | Name      |   RAM | Disk | Ephemeral | VCPUs | Is Public |
++----+-----------+-------+------+-----------+-------+-----------+
+| 1  | m1.tiny   |   512 |    1 |         0 |     1 | True      |
+| 2  | m1.small  |  2048 |   20 |         0 |     1 | True      |
+| 3  | m1.medium |  4096 |   40 |         0 |     2 | True      |
+| 4  | m1.large  |  8192 |   80 |         0 |     4 | True      |
+| 42 | m1.nano   |   128 |    1 |         0 |     1 | True      |
+| 5  | m1.xlarge | 16384 |  160 |         0 |     8 | True      |
+| 84 | m1.micro  |   192 |    1 |         0 |     1 | True      |
+| c1 | cirros256 |   256 |    1 |         0 |     1 | True      |
+| d1 | ds512M    |   512 |    5 |         0 |     1 | True      |
+| d2 | ds1G      |  1024 |   10 |         0 |     1 | True      |
+| d3 | ds2G      |  2048 |   10 |         0 |     2 | True      |
+| d4 | ds4G      |  4096 |   20 |         0 |     4 | True      |
++----+-----------+-------+------+-----------+-------+-----------+
+```
+Normally we need SSH keypair to log to VM, but such VM must support
+`cloud-init` to setup target user and add public key to it. If I remember
+correctly - this is not case of `cirros` OS that has hardcoded login.
+
+So now we will create our first OpenStack VM with cirros image, let's try:
+```bash
+openstack server create --flavor cirros256 --image cirros-0.5.2-x86_64-disk \
+    --nic net-id=a83fca15-c6f6-4e03-acc9-2dc3727df832 \
+    cirros-1
+```
+
+Wait until VM is in status ACTIVE
+```bash
+$ openstack server list
+
++--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
+| ID                                   | Name     | Status | Networks               | Image                    | Flavor    |
++--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
+| fef74c7c-b71b-4699-98b5-758bb234d691 | cirros-1 | ACTIVE | shared=192.168.233.173 | cirros-0.5.2-x86_64-disk | cirros256 |
++--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
+```
+
+To view console messages try:
+```bash
+$ openstack console log show cirros-1
+
+
 ...
+############ debug end   ##############
+  ____               ____  ____
+ / __/ __ ____ ____ / __ \/ __/
+/ /__ / // __// __// /_/ /\ \ 
+\___//_//_/  /_/   \____/___/ 
+   http://cirros-cloud.net
+
+
+login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.
+cirros-1 login: 
 ```
 
+To login via console you can show vnc URL:
+```bash
+$ openstack console url show cirros-1
+
++----------+-------------------------------------------------------------------------------------------+
+| Field    | Value                                                                                     |
++----------+-------------------------------------------------------------------------------------------+
+| protocol | vnc                                                                                       |
+| type     | novnc                                                                                     |
+| url      | http://10.101.0.5:6080/vnc_lite.html?path=%3Ftoken%3Df5650d01-4cd9-4aa2-8e37-29a61899f70a |
++----------+-------------------------------------------------------------------------------------------+
+```
+The URL should work in any modern browser as long as that target IP is reachable
 
 ## Resources
 
