@@ -53,6 +53,9 @@ Here shall be published my tips manuals and tutorials.
   * [Connecting TLC5916 to 2-digit 7-segment LED display](https://github.com/hpaluch/tlc5916-two-digit-display)
   * [[Using Amphenol cables to wire devices together]]
 
+* Languages
+  * [[Haskell]]
+
 * Lattice CPLD
 
   > WARNING!
