@@ -33,6 +33,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Configure nginx on Debian]]
   * [[Running ProdigyView examples on Debian]]
   * [[Install Ceph Poc on Debian]]
+  * [[Skip Xen Partitions in Grub OS Prober]]
 
 * Documentation tools
   * [[Antora Quick Start]]
