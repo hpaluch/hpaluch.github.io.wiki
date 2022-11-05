@@ -24,6 +24,7 @@ hit with random files corruptions - even just reboot was enough to corrupt some 
 files. It seems to be known issue with FreeBSD and NVidia MCP55 chipset as can be seen
 on:
 - https://lists.freebsd.org/pipermail/freebsd-stable/2008-July/043427.html
+- https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?revision=198479&view=markup
 And because this chipset is obsolete it is unlikely that it will be resolved.
 
 However out of curiosity I can try other SATA controller (I have somewhere 
