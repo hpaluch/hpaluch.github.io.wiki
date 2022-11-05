@@ -25,6 +25,9 @@ Here shall be published my tips manuals and tutorials.
   * [HashiCorp's Terraform examples for AWS](https://github.com/hpaluch/terraform-examples):
     * [Create S3 static website with logging](https://github.com/hpaluch/terraform-examples/tree/master/s3-website-w-logging)
 
+* BSD
+  * [[FreeBSD]]
+
 * Cloud
   * [How to publish serverless app on CloudFlare using Wrangler](https://github.com/hpaluch/wrangler-hello)
 
