@@ -2,9 +2,9 @@
 
 I have complex setup where I want to keep GRUB's OS prober (to see
 other systems - like FreeBSD), but to skip XEN Guest partitions - in
-my case they are no Volume Group VG called `xen_vg`.
+my case there is Volume Group VG called `xen_vg`.
 
-To skip `xen_vg` from `os-prober` list I just updated `/etc/grub.d/30_os-prober` this way
+To skip `xen_vg` Volume Group from `os-prober` list I just updated `/etc/grub.d/30_os-prober` this way
 
 ```diff
 diff -u /root/30_os-prober.old /etc/grub.d/30_os-prober 
@@ -24,7 +24,7 @@ diff -u /root/30_os-prober.old /etc/grub.d/30_os-prober
        echo "Skipped ${LONGNAME} on ${DEVICE} by user request." >&2
 ```
 
-And run `update-grub` (on Debian flavours of Linux - in my case Debian with XEN support).
+And run `update-grub` (on Debian flavours of Linux - in my case Debian 11 with XEN support).
 
 
 
