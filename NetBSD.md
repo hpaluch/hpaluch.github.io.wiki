@@ -28,6 +28,8 @@ it is not set or if it is `localhost`.
 The instructions on https://www.netbsd.org/docs/pkgsrc/using.html#finding-binary-packages
 are a bit incomplete - it is rather template.
 
+> Later find proper script on: https://www.netbsd.org/docs/misc/index.html#pkgin
+
 Here is script `install_pkg.sh` that I use:
 ```shell
 #!/bin/sh
