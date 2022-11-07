@@ -58,4 +58,40 @@ pkgin search vim
 pkgin install vim
 ```
 
+# Keeping system up-to-date
+
+Expecting that you have installed `doas` package (`sudo` replacement)
+
+
+Optional: speedup with journaling:
+```bash
+doas mount -u -o log,noatime /
+```
+
+As non-privileged user (using `/bin/sh`):
+```shell
+cd 
+rm -rf src
+# follow netbsd-9 (stable branch with updates)
+cvs -d anoncvs@anoncvs.netbsd.org:/cvsroot -z1 co -r netbsd-9 -P src
+# recommended - backup:
+tar cvzf src-netbsd-9-`date +'%Y%m%d'`.tar.gz ./src
+# to see what changed between netbsd-9 (latest) and netbsd-9-3 (current system):
+( cd ~/src &&  cvs diff -r netbsd-9-3-RELEASE -u ) | tee ~/netbsd-9.diff
+# NOTE: I had not luck running /usr/src/build.sh - weird host-mkdep not found
+# it will take time ! Preferably run inside tmux or screen
+rm -rf ~/obj
+cd ~/src
+./build.sh -u -U -O ~/obj tools
+
+# TODO:
+# GENERIC is here: /usr/src/sys/arch/amd64/compile/GENERIC
+./build.sh -u -U -O ~/obj kernel=GENERIC
+./build.sh -u -U -O ~/obj release
+# NOW BACKUP YOUR SYSTEM !!! and then..
+./build.sh -u -U -O ~/obj releasekernel=GENERIC
+./build.sh -u -U -O ~/obj install
+# reboot
+```
+
 
