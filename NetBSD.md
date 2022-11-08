@@ -2,6 +2,13 @@
 
 Here are random notes on NetBSD OS - tested 9.3/amd64
 
+NetBSD is BSD Unix where main priority is portability.
+To avoid delaying release on popular platforms caused
+by less active platforms - they use tiered release
+management:
+- https://wiki.netbsd.org/ports/
+
+
 ## Security
 
 I disable both Postfix and Inetd. Append to `/etc/rc.conf`:
@@ -68,7 +75,15 @@ Optional: speedup with journaling:
 doas mount -u -o log,noatime /
 ```
 
-As non-privileged user (using `/bin/sh`):
+Note there too distinct guides on NetBSD manual:
+1. [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) - when binaries will be installed
+   to other target machine.
+1. [Chapter 35. Updating an existing system from sources](https://www.netbsd.org/docs/guide/en/chap-updating.html) - to update system where
+   we build.
+
+We will follow later option.
+
+As non-privileged user (using `/bin/sh`) prepare sources:
 ```shell
 cd 
 rm -rf src
@@ -78,20 +93,51 @@ cvs -d anoncvs@anoncvs.netbsd.org:/cvsroot -z1 co -r netbsd-9 -P src
 tar cvzf src-netbsd-9-`date +'%Y%m%d'`.tar.gz ./src
 # to see what changed between netbsd-9 (latest) and netbsd-9-3 (current system):
 ( cd ~/src &&  cvs diff -r netbsd-9-3-RELEASE -u ) | tee ~/netbsd-9.diff
-# NOTE: I had not luck running /usr/src/build.sh - weird host-mkdep not found
-# it will take time ! Preferably run inside tmux or screen
-rm -rf ~/obj
-cd ~/src
-./build.sh -u -U -O ~/obj tools
 
-# TODO:
-# GENERIC is here: /usr/src/sys/arch/amd64/compile/GENERIC
-./build.sh -u -U -O ~/obj kernel=GENERIC
-./build.sh -u -U -O ~/obj release
-# NOW BACKUP YOUR SYSTEM !!! and then..
-./build.sh -u -U -O ~/obj releasekernel=GENERIC
-./build.sh -u -U -O ~/obj install
-# reboot
+# be careful!
+doas rm -rf /usr/src
+doas mv ~/src /usr
+cd /usr/src
+# not documented but needed
+doas mkdir /usr/obj /usr/tools
+doas chown $USER:wsrc /usr/obj /usr/tools
 ```
 
+Now we will follow guide:
+1. Build userland:
+   ```shell
+   ./build.sh -O ../obj -T ../tools -U distribution
+   ```
+TODO:
 
+1. Build kernel
+   ```shell
+   ./build.sh -O ../obj -T ../tools -U kernel=GENERIC
+   ```
+1. Install kernel
+   ```shell
+   doas mv /netbsd /netbsd.old
+   doas  mv /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd /
+   # Alert! Booting new kernel
+   doas reboot
+   ```
+1. install userland (binaries, libraries)
+   ```shell
+   doas ./build.sh -O ../obj -T ../tools -U install=/
+   ```
+1. updating configuration files
+   ```shell
+   doas /usr/sbin/postinstall -s /usr/src check
+   doas /usr/sbin/postinstall -s /usr/src fix
+   doas /usr/sbin/etcupdate -s /usr/src
+   ```
+1. final reboot
+   ```shell
+   reboot
+   ```
+
+
+# Resources
+
+How to install packages (both binary and source):
+- https://www.pkgsrc.org/
