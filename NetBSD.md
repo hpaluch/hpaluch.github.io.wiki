@@ -118,16 +118,18 @@ TODO:
    ```shell
    doas mv /netbsd /netbsd.old
    doas  mv /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd /
-   # Alert! Booting new kernel
+   # ALERT! Booting new kernel
    doas reboot
    ```
 1. install userland (binaries, libraries)
    ```shell
+   # ALERT! Overwriting / system !
    doas ./build.sh -O ../obj -T ../tools -U install=/
    ```
 1. updating configuration files
    ```shell
    doas /usr/sbin/postinstall -s /usr/src check
+   # ALERT! Updating configuration files including /etc/
    doas /usr/sbin/postinstall -s /usr/src fix
    doas /usr/sbin/etcupdate -s /usr/src
    ```
