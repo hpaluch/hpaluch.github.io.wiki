@@ -75,7 +75,7 @@ Optional: speedup with journaling:
 doas mount -u -o log,noatime /
 ```
 
-Note there too distinct guides on NetBSD manual:
+Note that there are too distinct guides in NetBSD manual:
 1. [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) - when binaries will be installed
    to other target machine.
 1. [Chapter 35. Updating an existing system from sources](https://www.netbsd.org/docs/guide/en/chap-updating.html) - to update system where
@@ -94,7 +94,7 @@ tar cvzf src-netbsd-9-`date +'%Y%m%d'`.tar.gz ./src
 # to see what changed between netbsd-9 (latest) and netbsd-9-3 (current system):
 ( cd ~/src &&  cvs diff -r netbsd-9-3-RELEASE -u ) | tee ~/netbsd-9.diff
 
-# be careful!
+# ALERT! Removing original (old) source
 doas rm -rf /usr/src
 doas mv ~/src /usr
 cd /usr/src
