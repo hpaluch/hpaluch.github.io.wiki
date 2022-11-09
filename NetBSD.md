@@ -8,6 +8,26 @@ by less active platforms - they use tiered release
 management:
 - https://wiki.netbsd.org/ports/
 
+## Commands for Linux users
+
+History command in Bourne shell:
+```shell
+# verify that you are using Bourne shell (/bin/sh)
+$ echo $SHELL
+
+/bin/sh
+
+$ fc -l
+
+# will dump your command history
+```
+
+Listing pci devices (like `lspci` in Linux):
+```shell
+# must be root or in group 'wheel' to access /dev/pci
+pcictl pci0 list
+```
+
 
 ## Security
 
