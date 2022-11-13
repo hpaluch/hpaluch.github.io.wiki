@@ -283,3 +283,43 @@ Here is step by step guide:
 - reboot your computer using `init 6` and
   watch your SPICE console (using `virt-viewer` associated to `*.vv` extension)  
 
+# Enable os-prober
+
+I share my Proxmox installation with other Linux distributions and
+therefore I need `os-prober` to automatically add those in Grub menu.
+
+However in Proxmox `os-prober` is disabled and not installed, to avoid
+errors caused by scanning LVM (where are VM installed - `lvm-thin` storage).
+
+To enable it we need to:
+1. install `os-prober` using (obvious):
+   ```bash
+   apt-get install os-prober
+   ```
+1. Now we have to edit `os-prober` script to disable scanning LVM
+   (my foerign - Gentoo Linux is installed in normal primary partition):
+   ```diff
+   --- /usr/bin/os-prober.orig	2022-11-13 08:50:14.873216283 +0100
+   +++ /usr/bin/os-prober	2022-11-13 08:51:45.234407275 +0100
+   @@ -70,10 +70,10 @@
+    	fi
+    
+    	# Also detect OSes on LVM volumes (assumes LVM is active)
+   -	if type lvs >/dev/null 2>&1; then
+   -		echo "$(LVM_SUPPRESS_FD_WARNINGS=1 log_output lvs --noheadings --separator : -o vg_name,lv_name |
+   -			sed "s|-|--|g;s|^[[:space:]]*\(.*\):\(.*\)$|/dev/mapper/\1-\2|")"
+   -	fi
+   +	#if type lvs >/dev/null 2>&1; then
+   +	#	echo "$(LVM_SUPPRESS_FD_WARNINGS=1 log_output lvs --noheadings --separator : -o vg_name,lv_name |
+   +	#		sed "s|-|--|g;s|^[[:space:]]*\(.*\):\(.*\)$|/dev/mapper/\1-\2|")"
+   +	#fi
+    }
+   ```
+1. Finally we have to enable `os-prober` by changing line
+   in `/etc/default/grub.d/proxmox-ve.cfg` to:
+   ```bash
+   GRUB_DISABLE_OS_PROBER=false
+   ```
+1. And run `update-grub` - now you should have detected other OSes installed.
+
+
