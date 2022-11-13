@@ -56,4 +56,91 @@ If your system is still enough usable you can even copy or extract somewhere
 installation `*.txz` archives from DVD's '/usr/freebsd-dist/` folder
 
 
+# FreeBSD firewall
+
+Unlike other BSD systems (where `pf` is used), FreeBSD uses `ipfw`
+as default - see https://docs.freebsd.org/en/books/handbook/firewalls/
+
+Here is simple snippet, that I use in `/etc/rc.conf` to allow only
+SSH access from single IP address:
+```shell
+# https://docs.freebsd.org/en/books/handbook/firewalls/
+firewall_enable="YES"
+firewall_type="workstation"
+firewall_myservices="22/tcp"
+# replace "192.168.0.X" with your allowed client address
+firewall_allowservices="192.168.0.X"
+# see /var/log/security for firewall log
+firewall_logdeny=YES
+```
+To see current rules you can try `ipfw list`
+
+To see what is happening under hood and how are rules constructed
+please look direclty into `/etc/rc.firewall` script.
+
+# Downloading sources
+
+To download sources using git, see https://docs.freebsd.org/en/books/handbook/mirrors/#git
+Please note, that git will transfer around 1.5GB of files (tested on Nov 2022)
+
+# Example disk layout
+
+I have installed FreeBSD 13.1 under Proxmox VE 7.2-11 (KVM) using:
+- CPU: 1x `kvm64` (not recommended but good for portability - if you plan
+  to use same VM on different servers.
+- 2GB RAM
+- VirtioBlk disk, 16GB
+- VirtioNet network card
+
+Here is partitioning as seen by fdisk:
+```
+fdisk vtbd0
+
+******* Working on device /dev/vtbd0 *******
+parameters extracted from in-core disklabel are:
+cylinders=33288 heads=16 sectors/track=63 (1008 blks/cyl)
+
+Figures below won't work with BIOS for partitions not in cyl 1
+parameters to be used for BIOS calculations are:
+cylinders=33288 heads=16 sectors/track=63 (1008 blks/cyl)
+
+Media sector size is 512
+Warning: BIOS sector numbering starts with sector 1
+Information from DOS bootblock is:
+The data for partition 1 is:
+sysid 165 (0xa5),(FreeBSD/NetBSD/386BSD)
+    start 64, size 33554368 (16383 Meg), flag 80 (active)
+	beg: cyl 0/ head 1/ sector 2;
+	end: cyl 1023/ head 255/ sector 63
+The data for partition 2 is:
+<UNUSED>
+The data for partition 3 is:
+<UNUSED>
+The data for partition 4 is:
+<UNUSED>
+```
+And disklabel with root filesystem and swap:
+```
+disklabel vtbd0s1
+# /dev/vtbd0s1:
+8 partitions:
+#          size     offset    fstype   [fsize bsize bps/cpg]
+  a:   29360128          0    4.2BSD        0     0     0
+  b:    4194240   29360128      swap                    
+  c:   33554368          0    unused        0     0     # "raw" part, don't edit
+```
+
+# How to see listening sockets
+
+In FreeBSD only `sockstat` command provides information which process
+is listening on which port (`netstat` can show sockets but not processes. For example:
+```shell
+$ sockstat -l -P tcp,udp
+
+USER     COMMAND    PID   FD PROTO  LOCAL ADDRESS         FOREIGN ADDRESS      
+root     sshd       832   3  tcp6   *:22                  *:*
+root     sshd       832   4  tcp4   *:22   
+```
+
+
 
