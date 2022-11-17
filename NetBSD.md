@@ -52,37 +52,39 @@ it is not set or if it is `localhost`.
 
 ## Installing binary packages
 
-The instructions on https://www.netbsd.org/docs/pkgsrc/using.html#finding-binary-packages
-are a bit incomplete - it is rather template.
-
-> Later find proper script on: https://www.netbsd.org/docs/misc/index.html#pkgin
-
-Here is script `install_pkg.sh` that I use:
+At first copy and paste this uncommented
+line from `/root/.profile` (as root):
 ```shell
-#!/bin/sh
-
-set -eu
-
-[ $# -gt 0 ] || {
-        echo "Usage: $0 pkg_to_install1 ..." >&2
-        exit 1
-}
-
-set -x
-PKG_PATH="https://cdn.NetBSD.org/pub/pkgsrc/packages"
-PKG_PATH="$PKG_PATH/`uname -s`/`uname -m`/`uname -r`/All/"
-export PATH PKG_PATH
-pkg_add "$@"
-exit 0
+export PKG_PATH="http://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$(uname -p)/$(uname -r|cut -f '1 2' -d.|cut -f 1 -d_)/All"
 ```
-Now you can follow guide and install `pkgin` tool first:
+
+Then install `pkgin` using:
 ```shell
-./install_pkg.sh pkgin
+pkg_add pkgin
 ```
 Then you can use these commands to search and install vim:
 ```shell
 pkgin search vim
 pkgin install vim
+```
+Typically I install those packages using `pkgin install ...`:
+- `curl`
+- `doas` (sudo alternative)
+- `git`
+- `mc` Midnight Commander
+- `mercurial` alternative to Git - can be used to fetch
+   NetBSD repository using command `hg`
+- `tmux` - virtual terminal - you can detach any time (using `Ctrl`-`b` and `d`)
+   and attach even from multiple clients at same time (using `tmux attach` command).
+   Often I run one tmux on local console and another one remotely - so it is easily visible
+   what is going on.
+- `vim` best editor ever
+
+Also we have to install trusted CA list (empty after NetBSD install):
+```shell
+# as root
+pkgin install mozilla-rootcerts
+pkgin install mozilla-rootcerts-openssl
 ```
 
 # Keeping system up-to-date
@@ -104,11 +106,35 @@ Note that there are too distinct guides in NetBSD manual:
 We will follow later option.
 
 As non-privileged user (using `/bin/sh`) prepare sources:
+a) using CVS repository:
+   ```shell
+   cd
+   cvs -d anoncvs@anoncvs.netbsd.org:/cvsroot -z1 co -r netbsd-9 -P src
+   ```
+   Advantage is that it is compact, but nearly every command has to contact CVS
+   server (for example `cvs annotate` etc), because there is no history stored on local disk.
+
+b) using Mercurial (`hg` command), see https://www.netbsd.org/developers/mercurial/
+   ```shell
+   doas pkgin install mercurial
+   cd
+   hg clone -b netbsd-9 https://anonhg.NetBSD.org/src
+   ```
+   WANING! Above clone takes around 1 hour(!) - I gave up.
+
+c) you can use read-only mirror on GitHub, for example:
+   ```shell
+   git clone -b netbsd-9 https://github.com/NetBSD/src.git
+   ```
+   Downloads complete history - around 2.5GB in Nov 2022
+
+So if you just want to have latest stable source for build the
+CVS is still best option (which can be a bit surprising - after so
+much hype on SVN, Mercurial, Git,... ;-)
+
+
 ```shell
-cd 
-rm -rf src
 # follow netbsd-9 (stable branch with updates)
-cvs -d anoncvs@anoncvs.netbsd.org:/cvsroot -z1 co -r netbsd-9 -P src
 # recommended - backup:
 tar cvzf src-netbsd-9-`date +'%Y%m%d'`.tar.gz ./src
 # to see what changed between netbsd-9 (latest) and netbsd-9-3 (current system):
@@ -128,8 +154,6 @@ Now we will follow guide:
    ```shell
    ./build.sh -O ../obj -T ../tools -U distribution
    ```
-TODO:
-
 1. Build kernel
    ```shell
    ./build.sh -O ../obj -T ../tools -U kernel=GENERIC
@@ -157,7 +181,19 @@ TODO:
    ```shell
    reboot
    ```
+# Various commands
 
+To list all listening processes on TCP and UDP, use this command:
+```shell
+$ sockstat -l46
+
+USER     COMMAND    PID   FD PROTO  LOCAL ADDRESS         FOREIGN ADDRESS
+root     dhcpcd     325   10 24/58  *.*                   *.*
+root     dhcpcd     325   11 udp6   *.dhcpv6-client       *.*
+root     dhcpcd     325   12 udp    *.bootpc              *.*
+root     sshd       500    3 tcp6   *.ssh                 *.*
+root     sshd       500    4 tcp    *.ssh                 *.*
+```
 
 # Resources
 
