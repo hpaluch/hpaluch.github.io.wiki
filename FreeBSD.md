@@ -34,6 +34,19 @@ However out of curiosity I can try other SATA controller (I have somewhere
 PCI SATA Controller made by Silicon Image (SII) - so I can try it and
 rule out if MCP55 is cause of corruption or not.
 
+## Workaround: Using PCI SATA controller
+
+Now confirmed - when I attach disk to this antique PCI SATA
+controller - then FreeBSD can be installed without any issue:
+
+```
+atapci4: <SiI 3112 SATA150 controller>
+  port 0xdc00-0xdc07,0xd880-0xd883,0xd800-0xd807,0xd480-0xd483,0xd400-0xd40f
+  mem 0xfcfffc00-0xfcfffdff
+  irq 16 at device 1.0 on pci1
+```
+No longer FS corruption observed.
+
 # How to detect FS corruption
 
 In my case it started simply with crashing some programs (Signal 11) on boot including SSHd (which
@@ -142,5 +155,7 @@ root     sshd       832   3  tcp6   *:22                  *:*
 root     sshd       832   4  tcp4   *:22   
 ```
 
+NOTE: Other BSD systems use `fstat` to show both open files and
+sockets including listening.
 
 
