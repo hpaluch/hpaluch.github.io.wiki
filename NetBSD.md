@@ -149,14 +149,31 @@ doas mkdir /usr/obj /usr/tools
 doas chown $USER:wsrc /usr/obj /usr/tools
 ```
 
+If you want to update existing `/usr/src` tree on
+exiting branch (called "sticky tag") using CVS
+you can follow [32.4.2. Fetching a NetBSD stable branch](https://www.netbsd.org/docs/guide/en/chap-fetch.html#chap-fetch-cvs-netbsd-stable) using:
+```shell
+cd /usr/src
+cvs -z3 update -dP
+```
+To see what changed you need to have some TAG from history
+or use DATE (CVS does not have Commit-ID because each file has
+independent revision sequence):
+```shell
+cd /usr/src
+cvs -z3 -q diff -u  -D 2022-11-12 -D today | \
+  tee ~/netbsd-2022-11-12-`date '+%Y-%m-%d'`.diff
+```
+
 Now we will follow guide:
-1. Build userland:
+1. Build userland (if you have more than 2 cores you can
+   adjust `-j 2` parameter for your environment):
    ```shell
-   ./build.sh -O ../obj -T ../tools -U distribution
+   ./build.sh -O ../obj -T ../tools -U -j 2 distribution
    ```
 1. Build kernel
    ```shell
-   ./build.sh -O ../obj -T ../tools -U kernel=GENERIC
+   ./build.sh -O ../obj -T ../tools -U -j 2 kernel=GENERIC
    ```
 1. Install kernel
    ```shell
