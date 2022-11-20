@@ -164,6 +164,10 @@ cd /usr/src
 cvs -z3 -q diff -u  -D 2022-11-12 -D today | \
   tee ~/netbsd-2022-11-12-`date '+%Y-%m-%d'`.diff
 ```
+If you want to see what's going on CVS source of NetBSD
+you can watch:
+- https://mail-index.netbsd.org/source-changes/index.html 
+
 
 Now we will follow guide:
 1. Build userland (if you have more than 2 cores you can
