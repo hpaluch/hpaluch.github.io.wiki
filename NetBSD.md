@@ -8,6 +8,15 @@ by less active platforms - they use tiered release
 management:
 - https://wiki.netbsd.org/ports/
 
+Unique NetBSD Features:
+- cross-building not just for other architecture, but even
+  from other Host system (say Linux) to NetBSD (!).
+  See [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
+- RUMP kernel - selected kernel components can be build
+  also as user-level libraries - so these components can
+  be tested and evaluated entirely in user-space.
+  See https://github.com/rumpkernel/wiki/wiki/Tutorial:-Getting-Started
+
 ## Commands for Linux users
 
 History command in Bourne shell:
@@ -214,6 +223,29 @@ root     dhcpcd     325   11 udp6   *.dhcpv6-client       *.*
 root     dhcpcd     325   12 udp    *.bootpc              *.*
 root     sshd       500    3 tcp6   *.ssh                 *.*
 root     sshd       500    4 tcp    *.ssh                 *.*
+```
+
+# Cross-building from Linux
+
+Experiment: cross-build NetBSD/amd64 on Debian 11 Linux,
+following [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
+
+On your (Debian 11) Linux try:
+```shell
+sudo apt-get install cvs build-essential zlib1g-dev
+mkdir ~/netbsd-9-stable
+cd ~/netbsd-9-stable
+# will take 10 minutes or so even on 1Gbit link
+cvs -z3 -d 'anoncvs@anoncvs.NetBSD.org:/cvsroot' checkout -r netbsd-9 -P src
+cd src
+./build.sh list-arch | fgrep amd64
+# will take lot of time
+./build.sh -U -O ~/obj -j2 -m amd64 -a x86_64 tools
+# TODO: 
+# kernel:
+./build.sh -U -u -j2 -O ~/obj -m amd64 -a x86_64 kernel=GENERIC
+# building system (userland)
+./build.sh -U -u -j2 -O ~/obj -m amd64 -a x86_64 release
 ```
 
 # Resources
