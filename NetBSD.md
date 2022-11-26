@@ -16,6 +16,7 @@ Unique NetBSD Features:
   also as user-level libraries - so these components can
   be tested and evaluated entirely in user-space.
   See https://github.com/rumpkernel/wiki/wiki/Tutorial:-Getting-Started
+  and also PDF intro: https://web.archive.org/web/20160305110026if_/http://rumpkernel.org/misc/usenix-login-2014/login_1410_03_kantee.pdf
 
 ## Commands for Linux users
 
