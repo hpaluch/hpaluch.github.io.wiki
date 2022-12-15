@@ -85,9 +85,11 @@ Here shall be published my tips manuals and tutorials.
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
 * PIC MCUs
+  * [ADC and PWM on PIC16F88](https://github.com/hpaluch/pic16f88-adc-pwm) - NEW!
   * [PIC16F88 Demo in ASM](https://bitbucket.org/hpaluch/pic16f88-demo.x) and
     [PIC16F88 Demo in C](https://bitbucket.org/hpaluch/pic16f88-c-demo.x) - LED driven from USB serial port.
     Both ASM and C code provided for comparison
+  * [PIC16F88 Comparator and CCP demo](https://github.com/hpaluch/pic16f88-comp-ccp-ex.X)
   * [PIC USB Serial](https://bitbucket.org/hpaluch/pic-usb-serial) - software UART implementation 
     (transmit only) using PIC10F206
   * [PIC16F630 Temperature meter](https://bitbucket.org/hpaluch/temp_meter_16f630) with DS18B20 temperature sensor
@@ -97,9 +99,15 @@ Here shall be published my tips manuals and tutorials.
     project with PIC10F206 - heavily inspired by [Gooligum PIC tutorials - intro to baseline PIC & MPASM](http://www.gooligum.com.au/tutorials.html)
   * [[Microstick II board notes]]
   * Microstick II projects:
+    - [USB CDC (Virtual COM port) demo](https://github.com/hpaluch/pic24fj-usb-cdc-mcc.X)
+      - virtual COM port on USB using PIC24FJ64GB002
     - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
     - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
+  * dsPIC33CH (Dual Core) Curiosity board projects:
+    - [dsPIC33CH Curiosity demos](https://github.com/hpaluch/dsPIC33CH-Curiosity) - including ADC, PWM,...
+    - old Demos: https://github.com/hpaluch-pil/dsPIC33CH-Curiosity-Demo
+    - Q15 math demo: https://github.com/hpaluch-pil/dspic-q15-demo.X
 
 * QNX Neutrino RTOS 7
   * [Demonstrate flock(2) pitfalls on some QNX RTOS 7 filesystems](https://github.com/hpaluch/flock_demo)
