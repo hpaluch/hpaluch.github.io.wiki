@@ -97,6 +97,11 @@ Here shall be published my tips manuals and tutorials.
     PWM on PIC10F206
   * [Sound 10F206](https://bitbucket.org/hpaluch/sound10f206.x) simple sound and blinking LEDs - introductory
     project with PIC10F206 - heavily inspired by [Gooligum PIC tutorials - intro to baseline PIC & MPASM](http://www.gooligum.com.au/tutorials.html)
+  * Debugging support for PIC10F206 - you have to look at this page:
+    - https://www.microchip.com/wwwproducts/DevTool/PIC10F206
+    - this PIC has no ICD (In-Circuit Debugger) so you have to use so
+      called "AC Header board" - in this example AC162059. However
+      you also need right debugger tool (today only ICD4)....
   * [[Microstick II board notes]]
   * Microstick II projects:
     - [USB CDC (Virtual COM port) demo](https://github.com/hpaluch/pic24fj-usb-cdc-mcc.X)
