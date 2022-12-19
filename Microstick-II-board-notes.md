@@ -53,16 +53,22 @@ The project is available here: https://github.com/hpaluch/pic32mx-blink
 
 # MPLAB® Code Configurator
 
-[MPLAB Code Configurator][MPLAB Code Configurator] (also known as shortuct `MCC`) is official wizard like tool that can be used to generate C templates with
+[MPLAB Code Configurator][MPLAB Code Configurator] (also known as shortcut `MCC`) is official wizard like tool that can be used to generate C templates with
 code for hardware configuration and support functions. It can be installed as Plugin to `MPLAB X IDE`.
 
 
-The number of supported MCUs (mostly PIC24, dsPIC33) is limited.
-Current list is available from http://ww1.microchip.com/downloads/en/DeviceDoc/release_notes_3_15.pdf
+Official list of PICs includes with Microstick II is on:
+- https://www.microchip.com/en-us/development-tool/dm330013-2
 
-Problem: The `PIC24HJ` series (the `PIC24HJ128GP502` is included with [Microstick II][PIC Microstick II]) is NOT supported
-by MCC.
+Here is my list with tool support:
 
+* ~PIC24FJ64GA002~ - not included in my case
+* I got [PIC24FJ64GB002](https://www.microchip.com/en-us/product/PIC24FJ64GB002) instead - this
+  one is really cool, because it has USB OTG and is also supported by MCC Tool,
+  tested on [USB CDC (Virtual COM port) project](https://github.com/hpaluch/pic24fj-usb-cdc-mcc.X)
+* PIC24HJ128GP502 - no MCC tool support
+* DsPIC33FJ128MC802 - no MCC tool support
+* PIC32MX250F128B - supported with Harmony tool
 
 [Harmony]: https://www.microchip.com/mplab/mplab-harmony
 [MPLAB Code Configurator]: https://www.microchip.com/mplab/mplab-code-configurator
