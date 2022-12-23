@@ -23,6 +23,19 @@ After a while Windows 10 installed all required drivers and
 reported (in _Action Center_ - that bubble icon on right down corner)
 that _HP LaserJet 1100 (MS)_ driver was successfully installed.
 
+> WARNING!
+>
+> As of 2022-12 Microsoft REMOVED `HP LaserJet 1100 (MS)` driver from
+> official Windows distribution (that's really great "innovation"!).
+> However if you are lucky
+> you can still find it here:
+> - page: https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=1531e198-ae36-4fe9-8409-9db6481d83f5#Overview
+> - download: https://catalog.s.download.windowsupdate.com/msdownload/update/driver/drvs/2009/07/4188_bacd1413e93b4a6362d9a2ca653c869f1c02f6f7.cab
+>
+> To install it - unpack downloaded CAB (for example,  using Total Commander) file and when asked for driver
+> use `Have Disk...` and point it to unpacked directory
+> This fixed it for me :-)
+
 Tested printing PDFs in [PDF-XChange Viewer](https://www.tracker-software.com/product/pdf-xchange-viewer)
 version 2.5 FREE. Even printing speed matched speed of my older PC with parallel port.
 
