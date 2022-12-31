@@ -106,6 +106,9 @@ Here shall be published my tips manuals and tutorials.
   * Microstick II projects:
     - [USB CDC (Virtual COM port) demo](https://github.com/hpaluch/pic24fj-usb-cdc-mcc.X)
       - virtual COM port on USB using PIC24FJ64GB002
+    - [PIC24FJ Thermometer with DS18B20 and 4-digit LED](https://github.com/hpaluch/microstick2-projects#project-pic24fj-thermometer)
+    - [PIC24FJ with SPI Olimex LCD3310 display demo](https://github.com/hpaluch/microstick2-projects#project-pic24fj-with-lcd3310)
+    - [Intro blinking LED projecs for PIC24FJ and PIC24HJ](https://github.com/hpaluch/microstick2-projects#trivial-projects)
     - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
     - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
