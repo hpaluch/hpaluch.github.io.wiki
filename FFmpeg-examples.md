@@ -52,8 +52,7 @@ Handling Mono input:
 
 Full example:
 ```cmd
-\apps\ffmpeg-5.0.1-full_build\bin\ffmpeg.exe ^
-   -f concat -i files.txt ^
+ffmpeg.exe -f concat -i files.txt ^
    -vf yadif -af "pan=mono|c0=FL" ^
    output.mp4
 ```
