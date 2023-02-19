@@ -173,6 +173,9 @@ Here shall be published my tips manuals and tutorials.
   * [[gVim printing in Fixedsys font]]
   * [[Active Directory tips]]   
    
+* Video
+  * [[FFmpeg examples]]
+
 * Xilinx projects
   * [Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro)
 
