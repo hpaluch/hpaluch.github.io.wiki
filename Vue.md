@@ -67,5 +67,40 @@ Tip: you can find all supported npm commands (`npm run COMMAND`) in `package.jso
 (Please note that GitLab does not use nodejs, but Ruby on Rails, however it is useful to start with simple
 example).
 
+# Ruby on Rails
+
+To also install rails on same machine you can try:
+```bash
+sudo apt-get install ruby-dev libsqlite3-dev
+# version took from GitLab's Gemfile.lock
+sudo gem install rails -v 6.1.6.1
+# yarn required by command "rails new"
+npm install --global yarn
+```
+
+Now you can create empty app:
+```bash
+cd ~/projects
+rails new hello-rails
+```
+To run example project:
+```bash
+cd hello-rails/
+bin/rails s
+```
+And follow instructions...
+
+To further simulate GitLab we can install [Hamlit](https://github.com/k0kubun/hamlit) - faster implementation of [Haml](https://haml.info/docs/yardoc/file.REFERENCE.html#using_haml)
+
+Add to your `Gemfile`:
+```ruby
+# From GitLab v15.6.8-ee
+# HAML
+gem 'hamlit', '~> 2.15.0'
+```
+And run `bundle2.7 update`
+
+TODO: Convert erb to haml
+
 
 
