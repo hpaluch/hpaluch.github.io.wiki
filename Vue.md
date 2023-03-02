@@ -38,7 +38,7 @@ single HTML page, hosted on any static website. Here is
 </html>
 ```
 
-For Vue 2.x (current version is see)
+For Vue 2.x (current version is 3)
 - https://v2.vuejs.org/v2/guide/
 - examples: https://github.com/vuejs/v2.vuejs.org/tree/master/src/v2/examples
 
