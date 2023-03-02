@@ -8,7 +8,44 @@ Goal: to understand how Vue works to understand GitLab. Therefore I use:
 
 Please note that Vue creators recommend their Vite over Webpack so you should use it.
 
+# Standalone App
+
+Because Vue is Client (browser) side framework you can start as simple as with
+single HTML page, hosted on any static website. Here is
+`index.html` example from:  https://github.com/vuejs/v2.vuejs.org/blob/master/src/v2/examples/vue-20-hello-world/index.html
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My first Vue app</title>
+  <script src="https://unpkg.com/vue@2"></script>
+</head>
+<body>
+  <div id="app">
+    {{ message }}
+  </div>
+
+  <script>
+    var app = new Vue({
+      el: '#app',
+      data: {
+        message: 'Hello Vue!'
+      }
+    })
+  </script>
+</body>
+</html>
+```
+
+For Vue 2.x (current version is see)
+- https://v2.vuejs.org/v2/guide/
+- examples: https://github.com/vuejs/v2.vuejs.org/tree/master/src/v2/examples
+
 # Setup
+
+For official development you need node.js (which will be used to concat and optimize
+assets etc.).
 
 Tested on Debian 11. Following instructions on https://cli.vuejs.org/guide/installation
 
