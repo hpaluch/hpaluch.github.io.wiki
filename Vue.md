@@ -139,5 +139,27 @@ And run `bundle2.7 update`
 
 TODO: Convert erb to haml
 
+= Resources
 
+It is not easy to understand when using Vue in [SFC](https://vuejs.org/guide/scaling-up/sfc.html) (Single File Component) mode (example generated with VUE CLI),
+where whole component is in `*.vue` file. It is not as trivial as it looks, because
+the `*.vue` has to be compiled into 3 separated parts (output files):
+- `<template/>` - template that will be build into virtual DOM tree (basically custom JavaScript generator)
+- `<script/>` - more or less JavaScript code that will be output to `.js` file
+- `<style/>` - CSS styles - typically output to `.css`
+
+This task of processing `*.vue` to those 3 target is done
+with so called `Vue Loader` - you can find very quick intro on:
+- https://vue-loader.vuejs.org/guide/
+
+However we have to understand well both JavaScript, node.js and also WebPack.
+
+I'm currently studying this ToDo list example:
+- https://blog.logrocket.com/vue-loader-tutorial/
+And also:
+- https://www.freecodecamp.org/news/how-to-create-a-vue-js-app-using-single-file-components-without-the-cli-7e73e5b8244f/
+- https://web.archive.org/web/20200813202205/https://vuejs-course.com/blog/webpack-for-vuejs-3-from-scratch
+
+To understand Vue Loader we have to understand also WebPack from:
+- https://webpack.js.org/
 
