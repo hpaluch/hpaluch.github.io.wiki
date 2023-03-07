@@ -56,12 +56,12 @@ sudo apt-get install build-essential
 sudo apt-get install npm yarnpkg
 ```
 
-Now hack because npm in global mode uses system directories (not sure if there exists global using `~/.local/` mode):
+Now we will follow https://stackoverflow.com/questions/18088372/how-to-npm-install-global-not-as-root
+how to install NPM modules and CLI commands without root privileges:
 ```bash
-sudo mkdir /usr/local/lib/node_modules
-sudo chown $USER /usr/local/lib/node_modules
-sudo chgrp $USER /usr/local/bin/
-sudo chmod g+w /usr/local/bin/
+npm config set prefix '~/.local/'
+echo 'export PATH=~/.local/bin/:$PATH' >> ~/.bashrc
+source ~/.bashrc
 ```
 
 Finally we can proceed with installation of `vue` command using:
