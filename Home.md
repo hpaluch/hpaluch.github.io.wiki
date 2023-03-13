@@ -162,6 +162,7 @@ Here shall be published my tips manuals and tutorials.
   * [[OpenNebula]]
 
 * Webapps
+  * [[Ruby on Rails]]
   * [[Vue]]
 
 * Windows related
