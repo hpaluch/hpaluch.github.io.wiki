@@ -154,11 +154,14 @@ Here shall be published my tips manuals and tutorials.
   * [[Hyper-V Server 2016 setup]]
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
-  * [[DevStack Quick Start]]
-  * [[PackStack Quick Start]]
-  * [[OpenStack from Scratch]]
-  * [[OpenStack AIO in Azure]]
-  * [[OpenStack StarlingX]]
+  * OpenStack
+    * please see lot of presentations on:
+      * https://docs.openstack.org/infra/publications/
+    * [[DevStack Quick Start]]
+    * [[PackStack Quick Start]]
+    * [[OpenStack from Scratch]]
+    * [[OpenStack AIO in Azure]]
+    * [[OpenStack StarlingX]]
   * [[OpenNebula]]
 
 * Webapps
