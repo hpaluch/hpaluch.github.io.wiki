@@ -33,7 +33,8 @@ adventurous you can look for supported distros in `stack.sh` script using:
 ```bash
 $ fgrep SUPPORTED_DISTROS= stack.sh 
 
-SUPPORTED_DISTROS="bullseye|focal|jammy|f35|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9"
+#was: SUPPORTED_DISTROS="bullseye|focal|jammy|f35|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9"
+#now: SUPPORTED_DISTROS="bullseye|focal|jammy|f36|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9|openEuler-22.03"
 ```
 
 Because of lot of downloads and CPU demand I strongly recommend to test DevStack in 
@@ -62,8 +63,8 @@ vm=hp-devstack
 IP=$vm-ip
 opts="-o table"
 # URN from command:
-# az vm image list --all -l germanywestcentral -f 0001-com-ubuntu-server-focal -p canonical -s 20_04-lts-gen2 -o table 
-image=Canonical:0001-com-ubuntu-server-focal:20_04-lts-gen2:latest
+# az vm image list --all -l germanywestcentral -f 0001-com-ubuntu-server-jammy -p canonical -s 22_04-lts-gen2 -o table
+image=Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:latest
 
 set -x
 az group create -l $loc -n $rg $opts
@@ -107,6 +108,12 @@ Here is brief overview:
   cd ~/projects
   git clone https://opendev.org/openstack/devstack
   cd devstack
+  ```
+* here is version I tested:
+  ```bash
+  $ git branch -v
+  
+  * master 4dfb67a8 Merge "Update DEVSTACK_SERIES to 2023.2"
   ```
 * now create custom `local.conf` (in `~/projects/devstack` directory) with contents:
 
@@ -290,6 +297,28 @@ $ openstack console url show cirros-1
 +----------+-------------------------------------------------------------------------------------------+
 ```
 The URL should work in any modern browser as long as that target IP is reachable
+
+If that network is not reachable (Azure VM without VPN) you can add right tunnel to your SSH config:
+```
+# ~/.ssh/config for tunneling web VNC:
+Host az-devstack
+     HostName PUBLIC_IP_OF_AZURE_VM
+     HostKeyAlias az-devstack
+     User azureuser
+     IdentityFile ~/.ssh/keys/hp2_key
+     IdentitiesOnly yes
+     # VNC console - use IP and port from `console show url`
+     LocalForward 6080 10.101.0.5:6080
+```
+Then SSH to your remote VM and paste above `url` to browser, however change
+IP address in URL (here `10.101.0.5`) to `127.0.0.1`, for example:
+```
+http://127.0.0.1:6080/vnc_lite.html?path=%3Ftoken%3Df5650d01-4cd9-4aa2-8e37-29a61899f70a
+```
+
+NOTE: TO access VM over IP you have to define permissible security Group. TODO
+
+
 
 ## Resources
 
