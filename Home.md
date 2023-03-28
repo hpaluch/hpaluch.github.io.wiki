@@ -162,6 +162,7 @@ Here shall be published my tips manuals and tutorials.
     * [[OpenStack from Scratch]]
     * [[OpenStack AIO in Azure]]
     * [[OpenStack StarlingX]]
+    * [[Microstack]]
   * [[OpenNebula]]
 
 * Webapps
