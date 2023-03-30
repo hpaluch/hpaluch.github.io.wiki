@@ -76,6 +76,29 @@ Theoretically the installation is very simple - by following https://microstack.
 
 # Troubleshooting
 
+## Error: no mutual signature supported
+
+When you finished setup and trying to connect to VM
+you will get error like:
+```
+sign_and_send_pubkey: no mutual signature supported
+```
+
+RSA key was ditched from Ubuntu 22.04.2 LTS. You can verify it with:
+```bash
+$ file ~/snap/microstack/common/.ssh/id_microstack
+
+  ~/snap/microstack/common/.ssh/id_microstack: PEM RSA private key
+```
+
+Workaround: accept RSA keys again:
+```
+ssh -o 'PubkeyAcceptedKeyTypes=+ssh-rsa' \
+   -i ~/snap/microstack/common/.ssh/id_microstack \
+   cirros@VM_IP
+```
+
+
 ## Setup error on Neutron
 
 On bare-metal machine (2 cores, 8GB RAM, 100GB disk) I got this error
