@@ -224,6 +224,63 @@ $ openstack hypervisor list
 +--------------------------------------+-------------------------+-----------------+--------------+-------+
 ```
 
+To see network list with details try
+- command:
+  ```bash
+  openstack network list --long -f yaml
+  ```
+- output:
+  ```yaml
+  - Availability Zones: []
+    ID: 957a08d8-023d-4a82-a69a-f4c54e6b0b95
+    Name: private
+    Network Type: geneve
+    Project: 399bbd9b3faa48a7946077cc03b9dd44
+    Router Type: false
+    Shared: false
+    State: true
+    Status: ACTIVE
+    Subnets:
+    - 31f77e76-4aa9-4046-bfcd-568f95948028
+    - f9e0647b-00b3-448e-98db-6e1da71ca691
+    Tags: []
+  - Availability Zones: []
+    ID: a7cadd8b-a0de-43db-a92a-e85fb2e36865
+    Name: public
+    Network Type: flat
+    Project: 510ba5460e7e46cda47eb8129defc4da
+    Router Type: true
+    Shared: false
+    State: true
+    Status: ACTIVE
+    Subnets:
+    - c0943a8e-4df4-4384-a2ed-df2b2bf7e9fb
+    - fbbaab90-e12a-4730-883d-b754bc47e04b
+    Tags: []
+  - Availability Zones: []
+    ID: c9debcc0-60ec-4e9d-b75b-1eef7b4ca542
+    Name: shared
+    Network Type: geneve
+    Project: 510ba5460e7e46cda47eb8129defc4da
+    Router Type: false
+    Shared: true
+    State: true
+    Status: ACTIVE
+    Subnets:
+    - 087a08b1-0d88-4aa4-b817-a4836168d7bf
+    Tags: []
+  ```
+- we can see 3 networks of 2 types:
+  1. name `private`, type of `geneve` (Overlay for VMs, they see flat network
+     over all hypervisors, even when those hypervisors run on different nodes)
+  1. name `public` of type `flat` (normally "real" network but not in my case)
+  1. name `shared` of type `geneve` (again Overlay for VMs)
+- normally you can assign only `geneve` network to VMs (trying to assign
+  `public` network will cause error on VM creation):
+   ```
+   aborted: Failed to allocate the network(s), not rescheduling
+   ```
+
 ## How to run 1st VM
 
 To run VM we need at least:
@@ -232,6 +289,12 @@ To run VM we need at least:
 * SSH KeyPair (recommended)
 * Network (recommended to be useful)
 * Network Security Group (recommended)
+
+> WARNING! 
+>
+> The steps outline below are a bit hackish. You can rather try this tutorial
+> for latest DevSteck with OVN layer:
+> - https://docs.openstack.org/neutron/latest/contributor/testing/ml2_ovn_devstack.html
 
 We will try it as `demo` user and `demo` tenant (project).
 At first setup credentials using:
@@ -376,6 +439,156 @@ WARNING! So far I found no way to access Internet from those VMs.
   Build of instance cd025a9c-5066-4878-b699-1ae46e057d52 aborted: Failed
       to allocate the network(s), not rescheduling.
   ```
+## Trying to understand OVN
+
+OpenStack network is subject of change so it is difficult to learn:
+
+- first there was only `flat` network directly provided by Nova (hypervisor) layer,
+  later known as "Nova/legacy network".
+- later there was created Quantum then renamed to Neutron with its own network and agents
+- Neutron started to use OVS (Open Virtual Switch)
+- however now Neutron is redesigned to use OVN as top layer over OVS.
+
+Please see wiki page [[OVN]] dedicated for OVN. Here are just few random commands:
+
+Useful resources
+- Next steps after devstack setup - please note that some things
+  are already setup by Tempest component in OS layer:
+  - https://docs.openstack.org/neutron/latest/contributor/testing/ml2_ovn_devstack.html
+
+So start as `demo` project in `demo` tenant as `admin` user (create by Tempest):
+```bash
+source ~/projects/devstack/openrc
+```
+
+List networks with:
+```bash
+$ openstack network list --fit-width
+
++--------------------------------------+---------+----------------------------------------------+
+| ID                                   | Name    | Subnets                                      |
++--------------------------------------+---------+----------------------------------------------+
+| 957a08d8-023d-4a82-a69a-f4c54e6b0b95 | private | 31f77e76-4aa9-4046-bfcd-568f95948028,        |
+|                                      |         | f9e0647b-00b3-448e-98db-6e1da71ca691         |
+| a7cadd8b-a0de-43db-a92a-e85fb2e36865 | public  | c0943a8e-4df4-4384-a2ed-df2b2bf7e9fb,        |
+|                                      |         | fbbaab90-e12a-4730-883d-b754bc47e04b         |
+| c9debcc0-60ec-4e9d-b75b-1eef7b4ca542 | shared  | 087a08b1-0d88-4aa4-b817-a4836168d7bf         |
++--------------------------------------+---------+----------------------------------------------+
+```
+NOTE: unlike above guide there is additional `shared` network.
+
+Now list logical (=Software) switches (LS) using:
+```bash
+$sudo ovn-nbctl ls-list 
+
+847ee08c-7eac-48ff-b954-e1019fd34c52 (neutron-957a08d8-023d-4a82-a69a-f4c54e6b0b95)
+2bfd05a1-2977-45fe-953d-924fec142f9e (neutron-a7cadd8b-a0de-43db-a92a-e85fb2e36865)
+5ea7de91-eacd-45b1-978b-b26494ea4d27 (neutron-c9debcc0-60ec-4e9d-b75b-1eef7b4ca542)
+```
+
+Now list ports for specified switch:
+- for `private` switch:
+  ```bash
+  $ sudo ovn-nbctl show 847ee08c-7eac-48ff-b954-e1019fd34c52 
+
+  switch 847ee08c-7eac-48ff-b954-e1019fd34c52 (neutron-957a08d8-023d-4a82-a69a-f4c54e6b0b95) (aka private)
+      port 94d25465-e565-42a1-b460-f6f76e25ac5d
+          type: router
+          router-port: lrp-94d25465-e565-42a1-b460-f6f76e25ac5d
+      port 90b1e1e7-97ba-4f25-b409-86859f01d55f
+          type: localport
+          addresses: ["fa:16:3e:7e:40:f8 10.0.0.2 fd4f:31da:92a0:0:f816:3eff:fe7e:40f8"]
+      port 6791c631-89a6-41e0-b1d0-446fc53b58ce
+          type: router
+          router-port: lrp-6791c631-89a6-41e0-b1d0-446fc53b58ce
+      port 41d70e44-9cef-4d6c-add3-8d27a9ad783d
+          addresses: ["fa:16:3e:ce:ec:1a 10.0.0.13 fd4f:31da:92a0:0:f816:3eff:fece:ec1a"]
+  ```
+- for `public` switch:
+  ```bash
+  $ sudo ovn-nbctl show 2bfd05a1-2977-45fe-953d-924fec142f9e
+
+  switch 2bfd05a1-2977-45fe-953d-924fec142f9e (neutron-a7cadd8b-a0de-43db-a92a-e85fb2e36865) (aka public)
+      port provnet-e24e5763-afaf-4bd4-ac95-33cadac75623
+          type: localnet
+          addresses: ["unknown"]
+      port 73882136-9ead-473d-82f9-392937ef72e9
+          type: router
+          router-port: lrp-73882136-9ead-473d-82f9-392937ef72e9
+      port 8bf6518c-c3bb-4289-978b-830c9a60d844
+          type: localport
+          addresses: ["fa:16:3e:2f:04:c0"]
+  ```
+- for `shared` switch:
+  ```bash
+  $ sudo ovn-nbctl show 5ea7de91-eacd-45b1-978b-b26494ea4d27
+
+  switch 5ea7de91-eacd-45b1-978b-b26494ea4d27 (neutron-c9debcc0-60ec-4e9d-b75b-1eef7b4ca542) (aka shared)
+      port 12f86248-e2cf-4ac8-9dbb-b0a34120a60c
+          addresses: ["fa:16:3e:fd:62:00 192.168.233.161"]
+      port 7b6880b6-8bb4-4022-b4d7-ecd6b43335c5
+          type: localport
+          addresses: ["fa:16:3e:08:1c:17 192.168.233.2"]
+  ```
+
+Now list Logical Routers (LR):
+```bash
+$ sudo ovn-nbctl lr-list
+
+95aef87d-9352-4452-9b71-3601c72068c4 (neutron-d4593f5b-d70b-4ad6-8620-3aa6925e24e5)
+```
+- to see detail of above logical router you can try:
+  ```bash
+  $ sudo ovn-nbctl show 95aef87d-9352-4452-9b71-3601c72068c4
+
+  router 95aef87d-9352-4452-9b71-3601c72068c4 (neutron-d4593f5b-d70b-4ad6-8620-3aa6925e24e5) (aka router1)
+      port lrp-94d25465-e565-42a1-b460-f6f76e25ac5d
+          mac: "fa:16:3e:bb:00:95"
+          networks: ["10.0.0.1/26"]
+      port lrp-6791c631-89a6-41e0-b1d0-446fc53b58ce
+          mac: "fa:16:3e:b3:36:59"
+          networks: ["fd4f:31da:92a0::1/64"]
+      port lrp-73882136-9ead-473d-82f9-392937ef72e9
+          mac: "fa:16:3e:f3:bb:04"
+          networks: ["172.24.4.26/24", "2001:db8::1/64"]
+          gateway chassis: [fd24ec5d-c0dd-4bd7-a342-14d2ef021cae]
+      nat c134523d-3d34-4aef-8860-ec8093c539f7
+          external ip: "172.24.4.26"
+          logical ip: "10.0.0.0/26"
+          type: "snat"
+  ```
+
+Seeing ports of started VM.
+- now start some VM, in my case I can already start:
+  ```bash
+  $ openstack server list  --fit-width
+  
+  +---------------------+---------------+---------+---------------------+---------------------+-----------+
+  | ID                  | Name          | Status  | Networks            | Image               | Flavor    |
+  +---------------------+---------------+---------+---------------------+---------------------+-----------+
+  | cd025a9c-5066-4878- | cirros-public | ERROR   |                     | cirros-0.5.2-       | cirros256 |
+  | b699-1ae46e057d52   |               |         |                     | x86_64-disk         |           |
+  | 8abc8093-ab39-48aa- | cirros-shared | SHUTOFF | shared=192.168.233. | cirros-0.5.2-       | cirros256 |
+  | 8206-cb7427d8e38b   |               |         | 161                 | x86_64-disk         |           |
+  | e2aa2e8b-d7c2-49cf- | cirros-1      | SHUTOFF | private=10.0.0.13,  | cirros-0.5.2-       | cirros256 |
+  | a159-311a44e397a3   |               |         | fd4f:31da:92a0:0:f8 | x86_64-disk         |           |
+  |                     |               |         | 16:3eff:fece:ec1a   |                     |           |
+  +---------------------+---------------+---------+---------------------+---------------------+-----------+
+  
+  $ openstack server start cirros-1
+  ```
+- wait until VM starts (for exmaple by polling `openstack server list` command
+- and let's look - there should be new port in `private` switch:
+  ```bash
+  $ sudo ovn-nbctl show 847ee08c-7eac-48ff-b954-e1019fd34c52
+
+  ...
+  switch 847ee08c-7eac-48ff-b954-e1019fd34c52 (neutron-957a08d8-023d-4a82-a69a-f4c54e6b0b95) (aka private)
+     port 41d70e44-9cef-4d6c-add3-8d27a9ad783d
+          addresses: ["fa:16:3e:ce:ec:1a 10.0.0.13 fd4f:31da:92a0:0:f816:3eff:fece:ec1a"]
+  ```
+- notice new port with assigned MAC addres and both IPv4 and IPv6 address.
+
 
 ## Resources
 
