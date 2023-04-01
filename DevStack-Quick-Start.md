@@ -5,7 +5,16 @@
 > DevSTack is very demanding - it installs everything from source,
 > which costs lot of download bandwidth and time.
 >
-> But on PLUS side it does not use Containers !!! (which is Plauge of this century).
+> > Additionally (2023) default setup requires CPU Nehalem or better
+> > with `ssse3` and other stuff:
+> > - https://lists.openstack.org/pipermail/openstack-discuss/2020-September/017269.html
+> > see text below (variables `LIBVIRT_CPU_MODEL` and `LIBVIRT_CPU_MODE`
+> > for workaround)
+> > See this commit: https://opendev.org/openstack/devstack/commit/e06d954229fc4fca827105f5bb0809a19075d590
+> > That change of default setting was caused by RedHat - building core libraries for
+> > new CPUs to boost Server sales and increase e-waste production...
+>
+> But on PLUS side it does not use Containers !!! (which is plague of this century).
 >
 > Also if the `stack.sh` script crashes (typically on network configuration) there
 > is no short way to fix problem and to resume installation from that point.
@@ -13,7 +22,7 @@
 > recreate and configure database - which is very time consuming...
 >
 > Thus I currently strongly recommend to use Disposable cloud (example provided
-> for Azure) where network bandwidth and CPU usage is not constrainted).
+> for Azure) where network bandwidth and CPU usage is not constrained).
 > Or use binary distribution - see [[PackStack Quick Start]] 
 
 [DevStack][devstack-docs] is set of scripts that quickly installs
@@ -113,7 +122,7 @@ Here is brief overview:
   ```bash
   $ git branch -v
   
-  * master 4dfb67a8 Merge "Update DEVSTACK_SERIES to 2023.2"
+  * master b10c0602 Merge "Add config options for cinder nfs backend"
   ```
 * now create custom `local.conf` (in `~/projects/devstack` directory) with contents:
 
@@ -125,6 +134,19 @@ Here is brief overview:
   SERVICE_PASSWORD=$ADMIN_PASSWORD
   VERBOSE=true
   ```
+* If you have old CPU (older then "Nehalem") you need to override
+  CPU type, otherwise Nova will refuse to use this host for
+  virtualization and DevStack setup will fail. Append to `local.conf`:
+  ```ini
+  LIBVIRT_CPU_MODE=custom
+  LIBVIRT_CPU_MODEL=kvm64
+  ```
+  See https://wiki.openstack.org/wiki/LibvirtXMLCPUModel for details.
+  You can find required CPU capabilities under 
+  `/usr/share/libvirt/cpu_map/` (under Ubuntu 22.04 host). Look into
+  `/usr/share/libvirt/cpu_map/x86_Nehalem.xml` for defautl `Nehalem` CPU
+  model
+
 * now I strongly recommend to run `tmux` session so the installation will
   not be interrupted if your SSH connection to VM suddenly drops...
 
@@ -134,54 +156,72 @@ Here is brief overview:
   ./stack.sh
   ```
 
-In my case (Azure VM) everything went smoothly and saw output like:
+In my case (both Azure VM and old bare metal AMD 2 core machine) everything went smoothly and saw output like:
 ```
-This is your host IP address: 10.101.0.5 # this is IP of Azure VM in my vNET/Subnet
-This is your host IPv6 address: ::1 # don't touch IPv6 ;-)
-Horizon is now available at http://10.101.0.5/dashboard
-Keystone is serving at http://10.101.0.5/identity
+his is your host IP address: 192.168.0.51
+This is your host IPv6 address: 2a02:d8a0:a:1c29:6250:40ff:fe30:2010
+Horizon is now available at http://192.168.0.51/dashboard
+Keystone is serving at http://192.168.0.51/identity/
 The default users are: admin and demo
-The password: PASSWD_FROM_YOUR_LOCAL_RC
+The password: Secret123
+
 Services are running under systemd unit files.
-For more information see:
+For more information see: 
 https://docs.openstack.org/devstack/latest/systemd.html
 
-DevStack Version: zed
-Change: d9e2d10d28ebc70129ed90ac9afe11591e7bb7d3 Merge "Neutron: Do not set removed allow_overlapping_ips" 2022-08-03 12:13:54 +0000
-OS Version: Ubuntu 20.04 focal
+DevStack Version: 2023.2
+Change: b10c06027273d125f2b8cd14d4b19737dfb94b94 Merge "Add config options for cinder nfs backend" 2023-03-27 14:20:04 +0000
+OS Version: Ubuntu 22.04 jammy
 
-2022-08-06 14:21:09.213 | stack.sh completed in 1319 seconds.
+2023-04-01 08:20:47.487 | stack.sh completed in 3411 seconds.
+
+# This time is for old AMD 2 core machine on Btrfs:
+real    56m51.918s
 ```
 
 To test it - try admin user:
 ```bash
 $ source openrc admin
 
+WARNING: setting legacy OS_TENANT_NAME to support cli tools.
+
 $ openstack project list
 
-# several python warnings...
-
 +----------------------------------+--------------------+
-| ID                               | Name               |
-+----------------------------------+--------------------+
-| 0789d2f8f7514b2f8f5db4659876a842 | demo               |
-| 1facb73b5f1742bf9a31fbcf94f1e426 | alt_demo           |
-| 65dbc6ab5ca34ad6913aed8b46679b57 | admin              |
-| 6bd1a6b364c642a2a3accf90bafd3f22 | service            |
-| caf616090e134ddfb891c7615e17bf51 | invisible_to_admin |
+| 2659ce1726e5421590678823c176d9d6 | service            |
+| 399bbd9b3faa48a7946077cc03b9dd44 | demo               |
+| 510ba5460e7e46cda47eb8129defc4da | admin              |
+| 69e652e5921f4ca4a80ce9235bc1957b | alt_demo           |
+| 6ac85cd5bf964dd99e282a9203355d1b | invisible_to_admin |
 +----------------------------------+--------------------+
 
 $ openstack user list
 
-+----------------------------------+--------------------+
-| ID                               | Name               |
-+----------------------------------+--------------------+
-| 0789d2f8f7514b2f8f5db4659876a842 | demo               |
-| 1facb73b5f1742bf9a31fbcf94f1e426 | alt_demo           |
-| 65dbc6ab5ca34ad6913aed8b46679b57 | admin              |
-| 6bd1a6b364c642a2a3accf90bafd3f22 | service            |
-| caf616090e134ddfb891c7615e17bf51 | invisible_to_admin |
-+----------------------------------+--------------------+
++----------------------------------+-----------------+
+| ID                               | Name            |
++----------------------------------+-----------------+
+| 3753443c8620420b8581606c11800906 | admin           |
+| 9102b5cabe3e47958eccf96fa27c2008 | demo            |
+| 1a2fc3dbd71641a381ac30115a3bc820 | demo_reader     |
+| 853e3c5a6d79431387a57b0667f7318b | alt_demo        |
+| 45c2ea8ef2224a558ba216a3d1ac93f5 | alt_demo_member |
+| c3ba3adcb4a84c4589973e995e80352a | alt_demo_reader |
+| 0cf42a048a054d20a75e346d0dd1b3f9 | system_member   |
+| dee0578f456a4090b03a799303b74bb4 | system_reader   |
+| c2b26c086a884e72aceb2aa37c519b99 | nova            |
+| 8bf6a427691d42b598acda57b13c7139 | glance          |
+| 5cc6464d32904cfc904d8a96fbe6ce73 | cinder          |
+| 1a9314b2874f4b6797425e964bf766ab | neutron         |
+| f5248f0f39d944d1a0024baa3e8b4a2d | placement       |
++----------------------------------+-----------------+
+
+$ openstack hypervisor list
+
++--------------------------------------+-------------------------+-----------------+--------------+-------+
+| ID                                   | Hypervisor Hostname     | Hypervisor Type | Host IP      | State |
++--------------------------------------+-------------------------+-----------------+--------------+-------+
+| eedee772-e592-430a-bca3-f427460263bd | x2-DEVSTACK.example.com | QEMU            | 192.168.0.51 | up    |
++--------------------------------------+-------------------------+-----------------+--------------+-------+
 ```
 
 ## How to run 1st VM
@@ -206,9 +246,9 @@ $ openstack subnet list
 +--------------------------------------+---------------------+--------------------------------------+---------------------+
 | ID                                   | Name                | Network                              | Subnet              |
 +--------------------------------------+---------------------+--------------------------------------+---------------------+
-| 0e800296-052a-411f-a59e-8ce51a374be5 | private-subnet      | d0656418-73bb-4274-bcf7-b24c13f2c209 | 10.0.0.0/26         |
-| 299dcd82-6c3d-4922-91f6-08393a7c05c3 | ipv6-private-subnet | d0656418-73bb-4274-bcf7-b24c13f2c209 | fd72:663c:a233::/64 |
-| ef9788ec-b64a-4bce-9120-9fc5718be87d | shared-subnet       | a83fca15-c6f6-4e03-acc9-2dc3727df832 | 192.168.233.0/24    |
+| 087a08b1-0d88-4aa4-b817-a4836168d7bf | shared-subnet       | c9debcc0-60ec-4e9d-b75b-1eef7b4ca542 | 192.168.233.0/24    |
+| 31f77e76-4aa9-4046-bfcd-568f95948028 | private-subnet      | 957a08d8-023d-4a82-a69a-f4c54e6b0b95 | 10.0.0.0/26         |
+| f9e0647b-00b3-448e-98db-6e1da71ca691 | ipv6-private-subnet | 957a08d8-023d-4a82-a69a-f4c54e6b0b95 | fd4f:31da:92a0::/64 |
 +--------------------------------------+---------------------+--------------------------------------+---------------------+
 ```
 
@@ -219,7 +259,7 @@ $ openstack image list
 +--------------------------------------+--------------------------+--------+
 | ID                                   | Name                     | Status |
 +--------------------------------------+--------------------------+--------+
-| 18de23e3-e3da-43cd-8e11-8c908084f09d | cirros-0.5.2-x86_64-disk | active |
+| 09759612-cde6-426b-8dd4-2950616c8d55 | cirros-0.5.2-x86_64-disk | active |
 +--------------------------------------+--------------------------+--------+
 ```
 
@@ -251,20 +291,25 @@ correctly - this is not case of `cirros` OS that has hardcoded login.
 So now we will create our first OpenStack VM with cirros image, let's try:
 ```bash
 openstack server create --flavor cirros256 --image cirros-0.5.2-x86_64-disk \
-    --nic net-id=a83fca15-c6f6-4e03-acc9-2dc3727df832 \
-    cirros-1
+    --network private cirros-1
 ```
 
 Wait until VM is in status ACTIVE
 ```bash
-$ openstack server list
-
-+--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
-| ID                                   | Name     | Status | Networks               | Image                    | Flavor    |
-+--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
-| fef74c7c-b71b-4699-98b5-758bb234d691 | cirros-1 | ACTIVE | shared=192.168.233.173 | cirros-0.5.2-x86_64-disk | cirros256 |
-+--------------------------------------+----------+--------+------------------------+--------------------------+-----------+
+openstack server list -f yaml
 ```
+- output:
+  ```yaml
+  - Flavor: cirros256
+    ID: e2aa2e8b-d7c2-49cf-a159-311a44e397a3
+    Image: cirros-0.5.2-x86_64-disk
+    Name: cirros-1
+    Networks:
+      private:
+      - 10.0.0.13
+      - fd4f:31da:92a0:0:f816:3eff:fece:ec1a
+    Status: ACTIVE
+  ```
 
 To view console messages try:
 ```bash
@@ -272,6 +317,12 @@ $ openstack console log show cirros-1
 
 
 ...
+[   12.102833] EXT4-fs (vda1): re-mounted. Opts: (null)
+[   18.913541] EXT4-fs (vda1): resizing filesystem from 25600 to 259835 blocks
+[   18.929610] EXT4-fs (vda1): resized filesystem to 259835
+### tail -n 25 /var/log/messages
+tail: can't open '/var/log/messages': No such file or directory
+tail: no files
 ############ debug end   ##############
   ____               ____  ____
  / __/ __ ____ ____ / __ \/ __/
@@ -288,13 +339,13 @@ To login via console you can show vnc URL:
 ```bash
 $ openstack console url show cirros-1
 
-+----------+-------------------------------------------------------------------------------------------+
-| Field    | Value                                                                                     |
-+----------+-------------------------------------------------------------------------------------------+
-| protocol | vnc                                                                                       |
-| type     | novnc                                                                                     |
-| url      | http://10.101.0.5:6080/vnc_lite.html?path=%3Ftoken%3Df5650d01-4cd9-4aa2-8e37-29a61899f70a |
-+----------+-------------------------------------------------------------------------------------------+
++----------+---------------------------------------------------------------------------------------------+
+| Field    | Value                                                                                       |
++----------+---------------------------------------------------------------------------------------------+
+| protocol | vnc                                                                                         |
+| type     | novnc                                                                                       |
+| url      | http://192.168.0.51:6080/vnc_lite.html?path=%3Ftoken%3D7e2641e0-ba7e-4e94-a674-22379f340b95 |
++----------+---------------------------------------------------------------------------------------------+
 ```
 The URL should work in any modern browser as long as that target IP is reachable
 
@@ -318,9 +369,22 @@ http://127.0.0.1:6080/vnc_lite.html?path=%3Ftoken%3Df5650d01-4cd9-4aa2-8e37-29a6
 
 NOTE: TO access VM over IP you have to define permissible security Group. TODO
 
-
+WARNING! So far I found no way to access Internet from those VMs.
+- using `private` and `shared` network not access
+- using `public` - VM creation failed with
+  ```
+  Build of instance cd025a9c-5066-4878-b699-1ae46e057d52 aborted: Failed
+      to allocate the network(s), not rescheduling.
+  ```
 
 ## Resources
+
+Not sure why, but official docs are missing quick-start:
+- https://docs.openstack.org/devstack/latest/guides.html
+
+Some outdated info on Neutron:
+- https://docs.openstack.org/devstack/latest/guides/neutron.html
+
 
 * Very good guide (from archive.org)
   - https://web.archive.org/web/20190819054107/http://www.netlabsug.org/documentum/Openstack-Laboratory-Guide_v5.0.1-Pike-Release.pdf
