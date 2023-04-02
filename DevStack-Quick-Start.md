@@ -26,12 +26,12 @@ Because OpenDev (that is backing OpenStack) uses mostly Ubuntu for their infrast
 and development I strongly recommend to use also Ubuntu for DevStack. If you are
 adventurous you can look for supported distros in `stack.sh` script using:
 ```bash
-$ fgrep SUPPORTED_DISTROS= stack.sh 
+$ fgrep SUPPORTED_DISTROS= stack.sh
 
 SUPPORTED_DISTROS="bullseye|focal|jammy|f36|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9|openEuler-22.03"
 ```
 
-Because of lot of downloads and CPU demand I strongly recommend to test DevStack in 
+Because of lot of downloads and CPU demand I strongly recommend to test DevStack in
 disposable Public Cloud, where network Ingress is (mostly) free unless you are hooked
 by "improper" Ubuntu setup in AWS (where repository is often in different AZ than your VM and
 thus Jeff B. will happily bill your package downloads as intra-AZ network traffic).
@@ -48,8 +48,8 @@ I use to spin Azure VM using `Azure Bash` Web shell. You need to customize at le
 #!/bin/bash
 set -euo pipefail
 # Your SubNet ID
-subnet=/subscriptions/xxxx/resourceGroups/VpnGatewayRG101/providers/Microsoft.Network/virtualNetworks/VNet101/subnets/FrontEnd 
-ssh_key_path=`pwd`/hp_vm2.pub 
+subnet=/subscriptions/xxxx/resourceGroups/VpnGatewayRG101/providers/Microsoft.Network/virtualNetworks/VNet101/subnets/FrontEnd
+ssh_key_path=`pwd`/hp_vm2.pub
 shutdown_email='your-email@example.com'
 
 rg=DevStackRG
@@ -79,7 +79,7 @@ az vm auto-shutdown -g $rg -n $vm --time 2100 --email "$shutdown_email" $opts
 set +x
 cat <<EOF
 You may access this VM in 2 ways:
-1. using Azure VPN Gateway 
+1. using Azure VPN Gateway
 2. Using Public IP - in such case you need to add appropriate
    SSH allow in rule to NSG rules of this created VM
 EOF
@@ -92,13 +92,14 @@ key and continue using:
 
 Here is brief overview:
 
-* at first install git (should be there):
+* at first install git (should be there) and tmux (to avoid installation failure
+  in case of broken network connection):
 
   ```bash
   sudo apt-get install git tmux
   ```
 
-* clone Openstack project 
+* clone Openstack project
 
   ```bash
   mkdir ~/projects
@@ -135,14 +136,15 @@ Here is brief overview:
   ```
 
   See https://wiki.openstack.org/wiki/LibvirtXMLCPUModel for details.
-  You can find required CPU capabilities under 
+  You can find required CPU capabilities under
   `/usr/share/libvirt/cpu_map/` (under Ubuntu 22.04 host). Look into
   `/usr/share/libvirt/cpu_map/x86_Nehalem.xml` for defautl `Nehalem` CPU
   model
 
   That requirement for Nehalem or better CPU is from this commit:
   - https://opendev.org/openstack/devstack/commit/e06d954229fc4fca827105f5bb0809a19075d590
-  needed for RHEL 9+ - see https://developers.redhat.com/blog/2021/01/05/building-red-hat-enterprise-linux-9-for-the-x86-64-v2-microarchitecture-level#background_of_the_x86_64_microarchitecture_levels
+    needed for RHEL 9+
+  - see https://developers.redhat.com/blog/2021/01/05/building-red-hat-enterprise-linux-9-for-the-x86-64-v2-microarchitecture-level#background_of_the_x86_64_microarchitecture_levels
 
 * Using "shared guest interface": If you have only one NIC available and still want
   to access your VMs from your physical network you can used so called
@@ -195,7 +197,7 @@ The default users are: admin and demo
 The password: Secret123
 
 Services are running under systemd unit files.
-For more information see: 
+For more information see:
 https://docs.openstack.org/devstack/latest/systemd.html
 
 DevStack Version: 2023.2
@@ -255,10 +257,6 @@ $ openstack hypervisor list
 
 To see network list with details try
 
-> NOTE:
->
-> Network commands below are for default Network install (NOT for "Shared guest Interface")!
-
 - command:
   ```bash
   openstack network list --long -f yaml
@@ -307,8 +305,8 @@ To see network list with details try
 - we can see 3 networks of 2 types:
   1. name `private`, type of `geneve` (Overlay for VMs, they see flat network
      over all hypervisors, even when those hypervisors run on different nodes)
-     NOTE: That `private` network should be accessed by VMs only! If you 
-     want to access VM from external network you should assign 
+     NOTE: That `private` network should be accessed by VMs only! If you
+     want to access VM from external network you should assign
      `Floating IP` from `public` network to VM
   1. name `public` of type `flat` (normally "real" network but not in my case).
      This network is normally accessible from world and here are assigned
@@ -324,6 +322,7 @@ To see network list with details try
 ## How to run 1st VM
 
 To run VM we need at least:
+
 * Disk Image
 * Flavor
 * SSH key-pair (recommended)
@@ -336,7 +335,7 @@ For consistency we will selectively follow:
 
 - first set environment for user and tenant (project) demo:
   ```bash
-  source ~/projects/devstack/openrc 
+  source ~/projects/devstack/openrc
   ```
 - verify that you become right user using:
   ```bash
@@ -368,10 +367,10 @@ For consistency we will selectively follow:
   0f8b746c-4fa7-4d85-9f2a-6ca3cfcd5da0 (neutron-094d8c6a-cd8a-4dec-a885-156c9769f25a)
   fbbeb3d6-e31c-45e5-b47b-a27a63142f9e (neutron-0f015751-63f9-4b25-9933-1cd97362075b)
   d4e30bfa-347a-4961-a1a6-7c7d21801233 (neutron-c2738425-88af-4cd8-aaf8-961e4360f588)
-  ```    
+  ```
 - to see logical switches routers and port run simply
   ```bash
-  $ sudo ovn-nbctl show 
+  $ sudo ovn-nbctl show
 
   # Logical switch for 'private' network:
   switch 0f8b746c-4fa7-4d85-9f2a-6ca3cfcd5da0 (neutron-094d8c6a-cd8a-4dec-a885-156c9769f25a) (aka private)
@@ -427,7 +426,14 @@ There are 2 most important networks:
 - private: 10.0.0.0/26 - Overlay network for VMs - they get IP addresses here
 - public: 172.24.4.159/24 - normally "external" network accessible from world.
   However in our case it is assigned to `br-ex` bridge and accessible from Host
-  machine only.
+  machine only. It is because in recommended OpenStack setup there should be 2 LAN cards on Host:
+
+  1. LAN should be used for Management only
+  2. LAN should be configured as `public` network to access VMs via Floating IPs
+
+  Both LANs has to have static IP/Netmask/Gateway assignemnt and one has to specify
+  all necessary parameters in `local.conf` setup as pointed on:
+  - https://docs.openstack.org/devstack/latest/networking.html#dedicated-guest-interface
 
 
 Now we will mostly follow https://docs.openstack.org/neutron/latest/contributor/testing/ml2_ovn_devstack.html#booting-vms
@@ -527,7 +533,7 @@ solely for VMs communications. To access VMs from public IP address we should as
 # get port for our VM called `test1`
 
 $ TEST1_PORT_ID=$(openstack port list --server test1 -c id -f value)
-$ echo $TEST1_PORT_ID 
+$ echo $TEST1_PORT_ID
 
 01df943f-010e-4a6e-8fb8-7e07b0e13d46
 ```
@@ -580,15 +586,15 @@ $ sudo ip addr add 172.24.4.1/24 dev br-ex
 
 $ ip -br a s dev br-ex
 
-br-ex            UNKNOWN        172.24.4.1/24 fe80::f815:4cff:fe57:7b48/64 
+br-ex            UNKNOWN        172.24.4.1/24 fe80::f815:4cff:fe57:7b48/64
 
 # notice that we have link-local IPv6 address ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 # (fe80:: prefix is for link-local autocnfigured non-routable IPv6 address)
 
 $ ip r | fgrep br-ex
 
-172.24.4.0/24 dev br-ex scope link 
-172.24.4.0/24 dev br-ex proto kernel scope link src 172.24.4.1 
+172.24.4.0/24 dev br-ex scope link
+172.24.4.0/24 dev br-ex proto kernel scope link src 172.24.4.1
 ```
 
 > WARNING! This bridge's `br-ex` configuration will not persist across reboot...
@@ -621,8 +627,10 @@ $ ssh -o 'PubkeyAcceptedKeyTypes=+ssh-rsa'  -i ~/id_rsa_demo cirros@172.24.4.116
        valid_lft forever preferred_lft forever
 ```
 
-Direct console access.
+Direct console access:
+
 - you can see latest console log of VM 'test1' using this command:
+
   ```bash
   $ openstack console log show test1
 
@@ -636,14 +644,15 @@ Direct console access.
   === cirros: current=0.5.2 uptime=18.64 ===
     ____               ____  ____
    / __/ __ ____ ____ / __ \/ __/
-  / /__ / // __// __// /_/ /\ \ 
-  \___//_//_/  /_/   \____/___/ 
+  / /__ / // __// __// /_/ /\ \
+  \___//_//_/  /_/   \____/___/
      http://cirros-cloud.net
   
   
   login as 'cirros' user. default password: 'gocubsgo'. use 'sudo' for root.
-  test1 login: 
+  test1 login:
   ```
+
 - you can also show URL to connect to NoVNC console via regular browser using
   command like:
 
@@ -662,6 +671,38 @@ Again, visit original manual at:
 - https://docs.openstack.org/neutron/latest/contributor/testing/ml2_ovn_devstack.html
 for details.
 
+Access from VM to Internet: In default setup (where bridge `br-ex` is not assigned
+to real LAN card) you have to manually enable masquerade as described here:
+
+- https://rahulait.wordpress.com/2016/06/27/manually-routing-traffic-from-br-ex-to-internet-devstack/
+- note that current DevStack uses `172.24.4.0/24` instead of `172.24.0.0/24` so
+  we have to use these commands instead:
+
+  ```bash
+  $ sudo iptables -t nat -I POSTROUTING -o eth0 -s 172.24.4.0/24 -j MASQUERADE
+  $ sudo iptables -I FORWARD -s 172.24.4.0/24 -j ACCEPT
+  ```
+
+- now from VM you can try command like (where `1.1.1.1` is CloudFlare public DNS)
+
+  ```bash
+  $ hostname
+
+  test1
+
+  $ nslookup www.cnn.com 1.1.1.1
+  Server:		1.1.1.1
+  Address:	1.1.1.1:53
+  
+  Non-authoritative answer:
+  www.cnn.com	canonical name = cnn-tls.map.fastly.net
+  Name:	cnn-tls.map.fastly.net
+  ...
+  ```
+
+- please note that above NAT rules will not persist across Host reboot.
+
+
 ## Trying to understand OVN
 
 OpenStack network is subject of change so it is difficult to learn:
@@ -675,6 +716,7 @@ OpenStack network is subject of change so it is difficult to learn:
 Please see wiki page [[OVN]] dedicated for OVN. Here are just few random commands:
 
 Useful resources
+
 - Next steps after devstack setup - please note that some things
   are already setup by Tempest component in OS layer:
   - https://docs.openstack.org/neutron/latest/contributor/testing/ml2_ovn_devstack.html
@@ -702,7 +744,7 @@ NOTE: unlike above guide there is additional `shared` network.
 
 Now list logical (=Software) switches (LS) using:
 ```bash
-$sudo ovn-nbctl ls-list 
+$ sudo ovn-nbctl ls-list
 
 847ee08c-7eac-48ff-b954-e1019fd34c52 (neutron-957a08d8-023d-4a82-a69a-f4c54e6b0b95)
 2bfd05a1-2977-45fe-953d-924fec142f9e (neutron-a7cadd8b-a0de-43db-a92a-e85fb2e36865)
@@ -710,9 +752,11 @@ $sudo ovn-nbctl ls-list
 ```
 
 Now list ports for specified switch:
+
 - for `private` switch:
+
   ```bash
-  $ sudo ovn-nbctl show 847ee08c-7eac-48ff-b954-e1019fd34c52 
+  $ sudo ovn-nbctl show 847ee08c-7eac-48ff-b954-e1019fd34c52
 
   switch 847ee08c-7eac-48ff-b954-e1019fd34c52 (neutron-957a08d8-023d-4a82-a69a-f4c54e6b0b95) (aka private)
       port 94d25465-e565-42a1-b460-f6f76e25ac5d
@@ -727,7 +771,9 @@ Now list ports for specified switch:
       port 41d70e44-9cef-4d6c-add3-8d27a9ad783d
           addresses: ["fa:16:3e:ce:ec:1a 10.0.0.13 fd4f:31da:92a0:0:f816:3eff:fece:ec1a"]
   ```
+
 - for `public` switch:
+
   ```bash
   $ sudo ovn-nbctl show 2bfd05a1-2977-45fe-953d-924fec142f9e
 
@@ -742,7 +788,9 @@ Now list ports for specified switch:
           type: localport
           addresses: ["fa:16:3e:2f:04:c0"]
   ```
+
 - for `shared` switch:
+
   ```bash
   $ sudo ovn-nbctl show 5ea7de91-eacd-45b1-978b-b26494ea4d27
 
@@ -755,12 +803,15 @@ Now list ports for specified switch:
   ```
 
 Now list Logical Routers (LR):
+
 ```bash
 $ sudo ovn-nbctl lr-list
 
 95aef87d-9352-4452-9b71-3601c72068c4 (neutron-d4593f5b-d70b-4ad6-8620-3aa6925e24e5)
 ```
+
 - to see detail of above logical router you can try:
+
   ```bash
   $ sudo ovn-nbctl show 95aef87d-9352-4452-9b71-3601c72068c4
 
@@ -782,7 +833,9 @@ $ sudo ovn-nbctl lr-list
   ```
 
 Seeing ports of started VM.
+
 - now start some VM, in my case I can already start:
+
   ```bash
   $ openstack server list  --fit-width
   
@@ -800,8 +853,10 @@ Seeing ports of started VM.
   
   $ openstack server start cirros-1
   ```
+
 - wait until VM starts (for example by polling `openstack server list` command
 - and let's look - there should be new port in `private` switch:
+
   ```bash
   $ sudo ovn-nbctl show 847ee08c-7eac-48ff-b954-e1019fd34c52
 
@@ -810,15 +865,18 @@ Seeing ports of started VM.
      port 41d70e44-9cef-4d6c-add3-8d27a9ad783d
           addresses: ["fa:16:3e:ce:ec:1a 10.0.0.13 fd4f:31da:92a0:0:f816:3eff:fece:ec1a"]
   ```
+
 - notice new port with assigned MAC address and both IPv4 and IPv6 address.
 
 
 ## Resources
 
 Not sure why, but official docs are missing quick-start:
+
 - https://docs.openstack.org/devstack/latest/guides.html
 
 Some outdated info on Neutron:
+
 - https://docs.openstack.org/devstack/latest/guides/neutron.html
 
 
