@@ -72,7 +72,9 @@ Installing OVS:
   ```
 - now install OVS packages:
   ```bash
-  apt-get install openvswitch-switch
+  apt-get install openvswitch-switch tcpdump
+  # if you like ifconfig, route and friends also install:
+  apt-get install net-tools
   ```
 
 Now create all 3 bridges (or actually "OVS Switches"
@@ -123,7 +125,54 @@ Now create all 3 bridges (or actually "OVS Switches"
                   type: internal
       ovs_version: "2.15.0"
   ```
+Now we will prepare 2 devices for tunneling called `tep0` and `tep1` (Tunnel Endpoint):
+- create script `20-setup-tunnel-dev.sh` with contents:
+  ```bash
+  #!/bin/bash
+  set -euo pipefail
+  
+  # logical switch used for tunnel
+  dc=dc-link
+  
+  # it is common to use "TEPx" device name for "Tunnel Endpoints"
+  # these device wil be used to tunnel traffic from our "dc-west" to "dc-east" 
+  
+  for eth in tep0 tep1
+  do
+  	set -x
+  	ovs-vsctl list-ports $dc | fgrep -wo "$eth" || ovs-vsctl add-port $dc $eth
+  	ovs-vsctl set interface $eth type=internal
+  	set +x
+  done
+  exit 0
+  ```
+- mark it executable and run it. NOTE: on first invocation it throwed error, but it
+  was OK on second invocation.
 
+Before reboot we should prepare static IP configuration for those tunnel devices:
+- append to `/etc/network/interfaces`:
+  ```
+  # OVS tutorial - tunnel endpoints for switch dc-link
+  auto tep0
+  iface tep0 inet static
+  	address 10.200.200.1/24
+  
+  auto tep1
+  iface tep1 inet static
+  	address 10.200.200.2/24
+  ```
+- try to enable those devices manually using:
+  ```bash
+  /sbin/ifup tep0
+  /sbin/ifup tep1
+  ```
+- verify that they are properly configured using:
+  ```bash
+  ip -br -4 a | egrep -w '^tep[01]'
+  tep0             UNKNOWN        10.200.200.1/24 
+  tep1             UNKNOWN        10.200.200.2/24 
+  ```
+- NOTE: it is OK that state is UNKNOWN - it is normal for internal device (including `lo` for loopback)
 
 
 Now reboot system using `init 6` and verify with same commands
@@ -131,7 +180,11 @@ that bridges still exist:
 ```bash
 init 6
 # after reboot try:
-
+p -br -4 a
+lo               UNKNOWN        127.0.0.1/8          ### Loopback
+eth0             UP             192.168.100.173/24   ### physical network interface of deb11-ovs
+tep0             UNKNOWN        10.200.200.1/24      ### tunnel endpoint for dc-west
+tep1             UNKNOWN        10.200.200.2/24      ### tunnel endpoint for dc-east
 ```
 
 Now we will setup 4 VMs (as namespaces):
@@ -241,7 +294,13 @@ ip netns  exec vm1-west ping -c 2  192.168.100.2
 ip netns  exec vm1-west ping -c 2  192.168.100.3
 ```
 
-TODO: Setting up Tunnel
+Setting up Tunnel
+- now moment of truth!
+- we eill setup GRE tunnel
+- run these commands on `deb11-ovs` host:
+  ```bash
+  TODO
+  ```
 
 
 
