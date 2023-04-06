@@ -8,11 +8,22 @@ look at suitable resources, for example:
 - https://evanmccann.net/blog/networking-101/vlans-and-network-layers
 
 OVN - `Open Virtual Network` is software defined L3 router/switch, which means
-that it is aware of IP protocol and routing and supports DHCP, IP routing and other
-stuff that is defined for IP Protocol.
+that it is aware of IP protocol and routing and supports DHCP, IP routing and other stuff that is defined for IP Protocol. Under hood it uses OVS:
 
-OVS - Open Virtual switch is software defined L2 switch, which means
-that it understand Ethernet protocols only including VLANs
+OVS - Open Virtual switch is software defined switch. It can run
+standalone (as learning switch, like traditional Linux brigde), with
+editable configuration and rules (they are stored in database called
+OVS-DB), or many OVS switches can be managed centrally with
+so called *controller* to provide
+advanced functions (not just central distribution rules, but *controller*
+can also hooks for specific events and respond with specific Action).
+The use communication protocol called *OpenFlow*.
+
+There are currently two popular *controllers*:
+
+1. [OVN](https://docs.ovn.org/en/latest/) used by OpenStack Neutron,
+   Kubernetes Overlay network and others.
+1. [Faucet](https://docs.openvswitch.org/en/latest/tutorials/faucet/)
 
 # Very quick OVN sandbox
 
