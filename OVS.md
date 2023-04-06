@@ -75,100 +75,176 @@ Installing OVS:
   apt-get install openvswitch-switch
   ```
 
-Now create all 3 bridges using:
-```bash
-ovs-vsctl add-br dc-west
-ovs-vsctl add-br dc-east
-ovs-vsctl add-br dc-link
-```
-You can imagined that those 3 bridges are 3 physical non-managed (no IP addresses) switches.
+Now create all 3 bridges (or actually "OVS Switches"
+- create script `10_setup_switches.sh` with contents:
+  ```bash
+  #!/bin/bash
+  set -euo pipefail
+  # Create OVS Switches - each switch simulate one "datacenter" network
+  for i in dc-west dc-east dc-link 
+  do
+   set -x
+   ovs-vsctl add-br $i
+   set +x
+  done
+  echo "Listing switches: "
+  ovs-vsctl list-br
+  echo "OK: dumping OVS configuration"
+  ovs-vsctl show
+  exit 0
+  ```
+- grant executable permissions using `chmod +x 10_setup_switches.sh`
+  and run it using `./10_setup_switches.sh`
+- it should produce output like:
+  ```
+  ovs-vsctl add-br dc-west
+  + set +x
+  + ovs-vsctl add-br dc-east
+  + set +x
+  + ovs-vsctl add-br dc-link
+  + set +x
+  Listing switches: 
+  dc-east
+  dc-link
+  dc-west
+  OK: dumping OVS configuration
+  56ae4467-60fe-4819-a83e-714bfa59a74b
+      Bridge dc-west
+          Port dc-west
+              Interface dc-west
+                  type: internal
+      Bridge dc-link
+          Port dc-link
+              Interface dc-link
+                  type: internal
+      Bridge dc-east
+          Port dc-east
+              Interface dc-east
+                  type: internal
+      ovs_version: "2.15.0"
+  ```
 
-Now verify that these bridges really exist:
-```bash
-$ ovs-vsctl list-br
 
-dc-east
-dc-link
-dc-west
-
-$ ovs-vsctl show
-
-56ae4467-60fe-4819-a83e-714bfa59a74b
-    Bridge dc-west
-        Port dc-west
-            Interface dc-west
-                type: internal
-    Bridge dc-link
-        Port dc-link
-            Interface dc-link
-                type: internal
-    Bridge dc-east
-        Port dc-east
-            Interface dc-east
-                type: internal
-    ovs_version: "2.15.0"
-```
 
 Now reboot system using `init 6` and verify with same commands
-that bridges still exist.
-Commands output should be same. This is different behaviour from typical network
-configuration - we define OVS items only once and they are stored into
-database OVS-DB that normally persists across reboot.
-
-Now we will create namespaces `vm1-west` and `vm2-west` to emulate
-virtual machines connected to `dc-west` switch:
-
+that bridges still exist:
 ```bash
-$ ip netns add vm1-west
+init 6
+# after reboot try:
 
-$ ip netns add vm2-west
-
-$ ip netns list
-
-vm2-west
-vm1-west
 ```
 
-Now we will create LAN interface for `vm1-west`, connect it to switch `dc-west` and configure
-IP address and Netmask:
+Now we will setup 4 VMs (as namespaces):
+- create script `create_all_vms.sh` with contents:
+  ```bash
+  #!/bin/bash
+  set -eu
+  
+  create_vm() {
+  	[ $# -eq 2 ] || {
+  		echo "ERROR: Invalid number of arguments $# != 2" >&2
+  		exit 1
+  	}
+  	# arguments
+  	local region="$1" # east|west
+  	local num="$2"     # vm number 1..4
+  	# computed variables
+  	local dc="dc-$region"
+  	local ns="vm$num-$region"
+  	local vmip=192.168.100.$num
+  	local eth="vm${num}eth"
+  
+  	set -x
+  	# Add Port (internal network device) to OVS Switch
+  	ovs-vsctl list-ports $dc | fgrep -wo "$eth" || ovs-vsctl add-port $dc $eth
+  	ovs-vsctl set interface $eth type=internal
+  	# create namespace if it does not exist yet
+  	ip netns | fgrep -wo "$ns" || ip netns add $ns
+  
+  	# configure and/or replace loopback
+  	ip netns exec $ns ip a show dev lo
+          ip netns exec $ns ip a replace 127.0.0.1/8 dev lo
+  	ip netns exec $ns ip link set lo up
+  	# first check if our LAN device already exists in $ns namespace
+  	# if not, move it to Namespace
+  	ip netns exec $ns ip link show $eth || ip link set dev $eth netns $ns
+  	# configure IP Address and netmask
+  	ip netns exec $ns ip addr replace $vmip/24 dev $eth
+  	ip netns exec $ns ip link set $eth up
+  
+  	# dump current values
+  	ip netns exec $ns ip -br -4 l
+  	ip netns exec $ns ip -br -4 a
+  	set +x
+  
+  }
+  
+  create_vm west 1
+  create_vm west 2
+  create_vm east 3
+  create_vm east 4
+  exit 0
+  ```
+- mark it executable and run it
+- to see Interface configuration of all namespaces
+  create script `dump_all_vms.sh` with contents:
+  ```bash
+  #!/bin/bash
+  set -eu
+  
+  for ns in `ip netns | awk '{print $1}' | sort`
+  do
+  	echo "Dumping Namespace '$ns':"
+  	ip netns exec $ns ip -br -4 l | sed 's/^/  /'
+  	ip netns exec $ns ip -br -4 a | sed 's/^/  /'
+  done
+  exit 0
+  ```
+- mark it executable and run. Here is expected output:
+  ```
+  Dumping Namespace 'vm1-west':
+    lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+    vm1eth           UNKNOWN        ea:1e:e8:88:a8:fe <BROADCAST,MULTICAST,UP,LOWER_UP> 
+    lo               UNKNOWN        127.0.0.1/8 
+    vm1eth           UNKNOWN        192.168.100.1/24 
+  Dumping Namespace 'vm2-west':
+    lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+    vm2eth           UNKNOWN        2a:db:dd:b4:3a:83 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+    lo               UNKNOWN        127.0.0.1/8 
+    vm2eth           UNKNOWN        192.168.100.2/24 
+  Dumping Namespace 'vm3-east':
+    lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+    vm3eth           UNKNOWN        9e:4f:72:b2:33:33 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+    lo               UNKNOWN        127.0.0.1/8 
+    vm3eth           UNKNOWN        192.168.100.3/24 
+  Dumping Namespace 'vm4-east':
+    lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+    vm4eth           UNKNOWN        4e:72:d9:e9:19:19 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+    lo               UNKNOWN        127.0.0.1/8 
+    vm4eth           UNKNOWN        192.168.100.4/24 
+  ```
+- please note that it is pretty normal that link staus is `UNKNOWN` for internal interfaces
+  including Loopback.
 
+
+Now we should test with `ping` in namespace that:
+- only VMs in same region are reachable. So these IPs should be reachable:
+  - VM: `vm1-west` <-> `vm2-west`
+  - VM: `vm3-east` <-> `vm4-east`
+- however if you try to ping from `east` to `west` (or back) it should be unreachable.
+
+Example of `pings` that should work:
 ```bash
-# create internal Port/device (socket in switch) 
-ovs-vsctl add-port dc-west vm1eth -- set interface vm1eth type=internal
-# move it to namesapce
-ip link set dev vm1eth netns vm1-west
-# configure IP Address and netmask
-ip netns exec vm1-west ip addr add 192.168.100.1/24 dev vm1eth
-
-# verifying settings:
-ip netns exec vm1-west ip l
-
-1: lo: <LOOPBACK> mtu 65536 qdisc noop state DOWN mode DEFAULT group default qlen 1000
-    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-7: vm1eth: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN mode DEFAULT group default qlen 1000
-    link/ether ea:1e:e8:88:a8:fe brd ff:ff:ff:ff:ff:ff
-
-ip netns exec vm1-west ip a
-
-1: lo: <LOOPBACK> mtu 65536 qdisc noop state DOWN group default qlen 1000
-    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-7: vm1eth: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
-    link/ether ea:1e:e8:88:a8:fe brd ff:ff:ff:ff:ff:ff
-    inet 192.168.100.1/24 scope global vm1eth
-       valid_lft forever preferred_lft forever
+# OK: ping from vm1-west to vm2-west
+ip netns  exec vm1-west ping -c 2  192.168.100.2
+# Should fail: ping from vm1-west to vm3-east:
+ip netns  exec vm1-west ping -c 2  192.168.100.3
 ```
 
+TODO: Setting up Tunnel
 
 
 
-# TODO - template from blog.scottlowe.org/
-ovs-vsctl add-port br0 tep0 -- set interface tep0 type=internal
-ip link add veth0 type veth peer name veth1 netns blue
-ip link set dev <device> netns <namespace>
-ip link set veth1 netns red
-ip netns exec red ip addr add 10.1.2.1/24 dev veth1
-ip netns exec red ip link set veth1 up
-```
 
 Resources used for tutorial:
 - https://blog.scottlowe.org/2013/09/04/introducing-linux-network-namespaces/
