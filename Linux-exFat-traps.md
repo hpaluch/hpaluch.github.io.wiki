@@ -169,8 +169,15 @@ $13 = {{__u16 = 40}, {__u16 = 80}, {__u16 = 114}, {__u16 = 55981}, {__u16 = 121}
     __u16 = 102}, {__u16 = 121}, {__u16 = 122}, {__u16 = 105}, {__u16 = 99}, {__u16 = 107}, {
 ...
 ```
-We can clearly see that there are (in Unicode-LE-16) 2 ASCII characters followed by some weird
-unicode character.
+
+To make it more readable (for later analysis) we can print them as 16-bit hex numbers:
+```
+(gdb) x/16xh node->name
+0x5555558ade48:	0x0028	0x0050	0x0072	0xdaad	0x0079	0x0020	0x0066	0x0079
+0x5555558ade58:	0x007a	0x0069	0x0063	0x006b	0xd842	0xdff3	0x006f	0x0062
+```
+We can clearly see that there are 2 ASCII characters (0x28 and 0x50) followed by some weird
+unicode character 0xdaad)
 
 To print unicde (and potentialy malformed name) we can use trick
 from - https://stackoverflow.com/questions/39141801/how-to-print-unicode-string-in-gdb-when-debugging-in-windows
@@ -266,5 +273,4 @@ static const le16_t* utf16_to_wchar(const le16_t* input, wchar_t* wc,
 ```
 
 So there is no way to handle this case gracefully...
-
 
