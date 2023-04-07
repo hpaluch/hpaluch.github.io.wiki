@@ -182,6 +182,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Favorite programs for Windows]]
   * [[gVim printing in Fixedsys font]]
   * [[Active Directory tips]]   
+  * [[Linux exFat traps]]
    
 * Video
   * [[FFmpeg examples]]
