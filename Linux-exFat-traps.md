@@ -177,9 +177,9 @@ To make it more readable (for later analysis) we can print them as 16-bit hex nu
 0x5555558ade58:	0x007a	0x0069	0x0063	0x006b	0xd842	0xdff3	0x006f	0x0062
 ```
 We can clearly see that there are 2 ASCII characters (0x28 and 0x50) followed by some weird
-unicode character 0xdaad)
+Unicode character 0xdaad)
 
-To print unicde (and potentialy malformed name) we can use trick
+To print Unicode (and potentially malformed name) we can use trick
 from - https://stackoverflow.com/questions/39141801/how-to-print-unicode-string-in-gdb-when-debugging-in-windows
 ```
 (gdb) x/sh node->name
@@ -273,4 +273,94 @@ static const le16_t* utf16_to_wchar(const le16_t* input, wchar_t* wc,
 ```
 
 So there is no way to handle this case gracefully...
+
+# How to reproduce
+
+Tested on this environment:
+
+```bash
+$ cat /etc/SUSE-brand 
+
+openSUSE
+VERSION = 15.4
+```
+
+Install these packages:
+```bash
+$ sudo zypper in exfatprogs fuse-exfat libfuse2
+```
+Tested versions:
+```bash
+$ rpm -q exfatprogs fuse-exfat libfuse2
+
+exfatprogs-1.0.4-150300.3.6.1.x86_64
+fuse-exfat-1.3.0-bp154.1.20.x86_64
+libfuse2-2.9.7-3.3.1.x86_64
+```
+
+How to reproduce:
+```bash
+# 1st terminal:
+sudo mkdir -p /mnt/test
+rm -f ~/exfat.img
+cd
+truncate -s 128M ~/exfat.img
+/usr/sbin/mkfs.exfat -L EXFAT_BUG ~/exfat.img
+loop_dev=`sudo /sbin/losetup -f --show ~/exfat.img`
+sudo /usr/sbin/mount.exfat -d $loop_dev /mnt/test
+
+# will print something like:
+FUSE exfat 1.3.0
+FUSE library version: 2.9.7
+nullpath_ok: 0
+...
+```
+Now open another terminal session and run:
+```bash
+# 2nd terminal:
+sudo mkdir /mnt/test/bad`echo -ne '\xed\xaa\xad'`
+```
+Now unmount and mount again exfat to force reload of Unicode
+filenames from disk:
+```bash
+# 2nd terminal:
+sudo umount /mnt/test
+```
+Back on 1st terminal mount that filesystem again:
+```bash
+# 1st terminal:
+sudo /usr/sbin/mount.exfat -d $loop_dev /mnt/test
+```
+And on 2nd terminal:
+```bash
+# 2nd terminal:
+ls -l /mnt/test/
+
+ls: reading directory '/mnt/test/': Software caused connection abort
+```
+Ooops, fatal error, you can see on 1st terminal that process was `abort()`-ted with
+```
+readdir[0] from 0
+ERROR: illegal UTF-16 sequence.
+BUG: failed to convert name to UTF-8.
+Aborted
+```
+Tip: before remount you need to do force unmount:
+```bash
+# 1st terminal:
+sudo umount -f /mnt/test
+```
+
+Now we are in serious trouble: everytime some process access  our filename
+the fuse-exfat will crash leaving mounted filesystem stuck and inaccessible...
+
+
+# Resources
+
+* GitHub source for fuse-exfat from spec file:
+  - https://github.com/relan/exfat
+  - RPM Version: 1.3.0
+* GitHub source for exfatprogs
+  - https://github.com/exfatprogs/exfatprogs
+  - RPM Version: 1.0.4
 
