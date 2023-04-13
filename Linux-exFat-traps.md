@@ -354,6 +354,46 @@ sudo umount -f /mnt/test
 Now we are in serious trouble: everytime some process access  our filename
 the fuse-exfat will crash leaving mounted filesystem stuck and inaccessible...
 
+# Zip archive with weird encoding
+
+Recently I got ZIP file with really weird encoding.
+
+Using this command:
+```bash
+unzip -l archive.zip | od -c
+```
+Revealed really this 8-bit encoding:
+```
+0001140   3   7             203   e   s   t   n   e   p   r   o   h   l
+```
+We know that `0203` Octal (131 decimal, 0x83 hexa-decimal) should be
+`Ccaron` (e.g. `Č`). I was unable to find any suitable encoding in
+`iconv -l` output that would fit this definition.
+
+Thanks to my early involvement in
+Linux (started with MCC around 1993, later switches to RedHat 4.0 around 1996) I recalled
+utility `cstocs` written by good Czech guy there:
+- https://metacpan.org/release/JANPAZ/Cstools-3.44/source/Cz/Cstocs/enc/cork.enc
+  
+```
+131 Ccaron
+```
+So it is `Cork` encoding - originally used  for TeX fonts.
+- https://en.wikipedia.org/wiki/Cork_encoding
+
+So to convert it you can download yourself:
+- https://metacpan.org/dist/Cstools/view/bin/cstocs.PL
+And use arguments like `unzip -l archive.zip | cstocs cork utf8`
+
+Please note that there is no easy way to unpack filenames from ZIP
+with re-encoding (without writing such program by yourself). However
+now we at least know what it has encoding. Some pointers:
+- https://unix.stackexchange.com/questions/251969/how-can-i-correctly-decompress-a-zip-archive-of-files-with-hebrew-names
+- https://unix.stackexchange.com/questions/362812/encoding-of-cyrillic-filenames-in-zip-files
+but no real solution in this case.
+
+Maybe modifying this Python script would help :-)
+- https://unix.stackexchange.com/a/498321
 
 # Resources
 
@@ -363,4 +403,10 @@ the fuse-exfat will crash leaving mounted filesystem stuck and inaccessible...
 * GitHub source for exfatprogs
   - https://github.com/exfatprogs/exfatprogs
   - RPM Version: 1.0.4
+* Reported bug here:
+  - https://bugzilla.opensuse.org/show_bug.cgi?id=1210266
+* Interesting comment: `exfat-utils is superseded by exfatprogs.`
+  * https://lore.kernel.org/all/20230328172721.10639-2-cvubrugier@fastmail.fm/ 
+* and also:
+  * https://lore.kernel.org/all/20230328172721.10639-1-cvubrugier@fastmail.fm/
 
