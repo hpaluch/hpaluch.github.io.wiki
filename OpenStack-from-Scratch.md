@@ -1,7 +1,18 @@
 # OpenStack from scratch
 
 Here is brave attempt to install minimalist OpenStack manually
-on Ubuntu 18.04.
+on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
+
+* it is default distribution used on OpenStack (OpenDev) infrastructure
+* guides are most up-to-date for Ubuntu, for example from https://docs.openstack.org/install-guide/environment-packages-ubuntu.html (Apr 2023):
+
+  > OpenStack 2023.1 Antelope for Ubuntu 22.04 LTS
+
+  which is fine.
+
+* On other side, if you look on package guide for openSUSE it is very out-of-date - is if for
+  LEAP 15.1 while current stable version is 15.4: https://docs.openstack.org/install-guide/environment-packages-obs.html
+
 
 > WARNING! This guide is incomplete. I make no promises
 > that it will be completed in future :-)
