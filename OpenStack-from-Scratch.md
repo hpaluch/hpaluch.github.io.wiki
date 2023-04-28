@@ -50,9 +50,17 @@ Do not forget to _generate_ network configuration:
 sudo netplan generate
 ```
 
+And then test - this will save you time when something breaks...
+```bash
+sudo netplan test
+```
+
 Reboot machine and test that network still works.
 
 ## Wrap eth0 to bridge
+
+In our exmple I use local private network `192.168.0.0/24`.
+I will assign `192.168.0.4` as static IP to my machine for OpenStack.
 
 Basically all KVM setups (including OpenStack) need to wrap
 ethernet to bridge interface so virtual machines can transparently
@@ -72,7 +80,7 @@ _static_ IP address and wrap `eth0` to bridge. So do this:
   sudo mv /etc/netplan/00-installer-config.yaml /root
   ```
 - create new `/etc/netplan/99-myopenstack.yaml` with contents
-  like - from https://lxadm.com/Bridge_with_a_static_IP_with_netplan:
+  like - from https://netplan.readthedocs.io/en/stable/examples/#configuring-network-bridges
 
   ```yaml
   network:
@@ -80,23 +88,30 @@ _static_ IP address and wrap `eth0` to bridge. So do this:
     renderer: networkd
     ethernets:
       eth0:
-	dhcp4: no
-	dhcp6: no
+        dhcp4: no
+        dhcp6: no
     bridges:
       br-ex:
-	interfaces: [eth0]
-	dhcp4: no
-	dhcp6: no
-	addresses: [192.168.0.4/24]
-	gateway4: 192.168.0.1
-	nameservers:
-	  addresses: [8.8.8.8]
-  ```
+        interfaces: [eth0]
+        dhcp4: no
+        dhcp6: no
+        addresses: [192.168.0.4/24]
+        gateway4: 192.168.0.1
+        nameservers:
+          addresses: [8.8.8.8]
+    ```
 - again we must _generate_ new configuration
 
   ```shell
   sudo netplan generate
   ```
+- now login from LOCAL console and run
+  ```bash
+  sudo netplan try
+  ```
+- this WILL break your existing connection because we are changing IP address
+  to static 192.168.0.4.
+- verify locally that it works and press ENTER to accept new network settings
 - and reboot
 - in my example the machine should be reachable on 
   static ip `192.168.0.4`
@@ -106,13 +121,13 @@ Now we should ensure that we have proper hostname.
 - I added to my `/etc/hosts`:
 
   ```
-  192.168.0.4 ubu18-osfs.example.com ubu18-osfs
+  192.168.0.4 x2-oss.example.com x2-oss
   ```
-- and set my new hostname `ubu18-osfs` (`osfs` means
+- and set my new hostname `x2-oss` (`osfs` means
   "OpenStack from Scratch):
 
   ```shell
-  hostnamectl set-hostname ubu18-osfs
+  hostnamectl set-hostname x2-oss
   ```
 - and test that  hostname resolves to proper IP address:
 
@@ -125,20 +140,20 @@ Now we should ensure that we have proper hostname.
 ## Enabling OpenStack repository
 
 We need to enable OpenStack repository as described on page:
-- https://wiki.ubuntu.com/OpenStack/CloudArchive
+- https://docs.openstack.org/install-guide/environment-packages-ubuntu.html
 
-Latest release for Ubuntu 18.04 LTS is ussuri, so run this command:
+Latest release for Ubuntu 22.04 LTS is Antelope, so run this command:
 
 ```shell
-sudo add-apt-repository cloud-archive:ussuri
+sudo add-apt-repository cloud-archive:antelope
 ```
 
 ## Installing base packages
 
-Following https://docs.openstack.org/install-guide/environment-packages-ubuntu.html:
+Following https://docs.openstack.org/install-guide/environment-packages-ubuntu.html
 
 ```shell
-sudo apt-get install python3-openstackclient
+sudo eatmydata apt-get install python3-openstackclient
 ```
 
 ## Setting up MySQL/MariaDB
@@ -146,7 +161,7 @@ sudo apt-get install python3-openstackclient
 From https://docs.openstack.org/install-guide/environment-sql-database-ubuntu.html:
 
 ```shell
-sudo apt-get install mariadb-server python-pymysql
+sudo eatmydata apt-get install mariadb-server python3-pymysql
 ```
 
 And as advised
@@ -178,6 +193,8 @@ Run (as from guide):
 
 ```shell
 sudo mysql_secure_installation
+# answer no to socket auth
+# set MySQL's root password and note it to some file.
 ```
 
 Now we will install m4 so we can create templates for DB creation.
@@ -203,12 +220,37 @@ Memcached is recommended caching layer for OpenStack
 so we will install it using:
 
 ```shell
-sudo apt-get install memcached telnet`
+sudo apt-get install memcached telnet
 ```
+
+Change memcached to listen on our official IP address `192.168.0.4`:
+- change in file `/etc/memcached.conf`
+
+  ```diff
+  diff -u /etc/memcached.conf{.orig,}
+  --- /etc/memcached.conf.orig	2023-04-28 14:27:39.632946410 +0000
+  +++ /etc/memcached.conf	2023-04-28 14:27:49.684267716 +0000
+  @@ -32,7 +32,7 @@
+   # Specify which IP address to listen on. The default is to listen on all IP addresses
+   # This parameter is one of the only security measures that memcached has, so make sure
+   # it's listening on a firewalled interface.
+  --l 127.0.0.1
+  +-l 192.168.0.4
+   
+   # Limit the number of simultaneous incoming connections. The daemon default is 1024
+   # -c 1024
+  ```
+
+- restart service:
+
+  ```bash
+  sudo systemctl restart memcached
+  ```
+
 
 And test it with telnet:
 ```
-telnet localhost 11211
+telnet `hostname -i` 11211
 Connected to localhost.
 Escape character is '^]'.
 stats
@@ -223,7 +265,7 @@ Connection closed by foreign host.
 
 ## Installing OpenStack services
 
-We need to follow: https://docs.openstack.org/install-guide/openstack-services.html#minimal-deployment-for-ussuri
+We need to follow: https://docs.openstack.org/install-guide/openstack-services.html
 
 So we must install these services in specified order:
 
@@ -237,8 +279,7 @@ So we must install these services in specified order:
 ## Installing Keystone
 
 We need to follow guide
-on https://docs.openstack.org/keystone/ussuri/install/keystone-install-ubuntu.html
-
+on https://docs.openstack.org/keystone/latest/install/keystone-install-ubuntu.html
 Setup MySQL database and user for keystone (we will utilize our m4 template):
 
 ```shell
@@ -256,46 +297,68 @@ sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_keystone.sql
 Install `keystone` package:
 
 ```shell
-sudo apt-get install keystone
+sudo eatmydata apt-get install keystone
 ```
 
 Now we need to update database connection and token type
 in `/etc/keystone/keystone.conf`, in my example:
 
 ```diff
-diff -u ./etc/keystone/keystone.conf{.orig,}
---- ./etc/keystone/keystone.conf.orig   2020-12-16 07:45:19.209056483 +0000
-+++ ./etc/keystone/keystone.conf        2020-12-16 10:33:43.456837336 +0000
-@@ -370,6 +370,10 @@
-
-
- [cache]
-+# from https://docs.openstack.org/keystone/latest/admin/configuration.html#configure-the-memcached-back-end-example
+diff -u /etc/keystone/keystone.conf{.orig,}
+--- /etc/keystone/keystone.conf.orig	2023-04-28 14:32:12.231188779 +0000
++++ /etc/keystone/keystone.conf	2023-04-28 14:35:23.864847458 +0000
+@@ -410,7 +410,7 @@
+ # dogpile.cache.memory - <No description provided>
+ # dogpile.cache.memory_pickle - <No description provided>
+ # dogpile.cache.null - <No description provided>
+-#backend = dogpile.cache.null
++backend = dogpile.cache.memcached 
+ 
+ # Arguments supplied to the backend module. Specify this option once per
+ # argument to be passed to the dogpile.cache backend. Example format:
+@@ -423,7 +423,7 @@
+ #proxies =
+ 
+ # Global toggle for caching. (boolean value)
+-#enabled = true
 +enabled = true
-+backend = dogpile.cache.memcached
-+backend_argument = url:127.0.0.1:11211
-
- #
- # From oslo.cache
-@@ -554,7 +558,8 @@
-
-
+ 
+ # Extra debugging from the cache backend (cache keys, get/set/delete/etc
+ # calls). This is only really useful if you need to see the specific cache-
+@@ -440,7 +440,7 @@
+ # ``inet6:[controller-0.internalapi]:11211``). If the address family is not
+ # given then these backends will use the default ``inet`` address family which
+ # corresponds to IPv4 (list value)
+-#memcache_servers = localhost:11211
++memcache_servers = 192.168.0.4:11211
+ 
+ # Number of seconds memcached server is considered dead before it is tried
+ # again. (dogpile.cache.memcache and oslo_cache.memcache_pool backends only).
+@@ -658,7 +658,9 @@
+ 
+ 
  [database]
 -connection = sqlite:////var/lib/keystone/keystone.db
 +#connection = sqlite:////var/lib/keystone/keystone.db
-+connection = mysql+pymysql://keystone:e22fea26bd4fb35c9e43@192.168.0.4/keystone
-
++connection = mysql+pymysql://keystone:737acbe12582233ccf91@192.168.0.4/keystone
++
+ 
  #
  # From oslo.db
-@@ -2436,6 +2441,8 @@
-
-
- [token]
+@@ -2665,11 +2667,11 @@
+ # tokens are only signed. Please be sure to consider this if your deployment
+ # has security requirements regarding payload contents used to generate token
+ # IDs. (string value)
+-#provider = fernet
 +provider = fernet
+ 
+ # Toggle for caching token creation and validation data. This has no effect
+ # unless global caching is enabled. (boolean value)
+-#caching = true
 +caching = true
-
- #
- # From keystone
+ 
+ # The number of seconds to cache token creation and validation data. This has
+ # no effect unless both global and `[token] caching` are enabled. (integer
 ```
 
 WARNING! You must use Static IP address of host to connect
@@ -315,8 +378,7 @@ There should be NO `ERROR` level messages, only `INFO` messages
 like:
 
 ```
-... INFO migrate.versioning.api [-] 77 -> 78...
-... INFO migrate.versioning.api [-] done
+... INFO alembic.runtime.migration [-] Running upgrade 27e647c0fad4 -> 29e87d24a316, Initial no-op Yoga expand migration.
 ```
 
 Continue with Token setup:
@@ -354,8 +416,8 @@ in `/var/log/keystone/keystone-manage.log`
 
 In my case there was warning which I ignored :-)
 ```
-WARNING py.warnings [req-44d46209-d118-4dc0-97a3-d7c3259d39e9 - - - - -] /usr/lib/python3/dist-packages/pycadf/identifier.py:72: UserWarning: Invalid uuid: RegionOne. To ensure interoperability, identifiers should be a valid uuid.
-  'identifiers should be a valid uuid.' % (value)))
+WARNING py.warnings [None req-59de97a3-f6b9-43a3-bb79-d883da61a34d - - - - - -] /usr/lib/python3/dist-packages/pycadf/identifier.py:71: UserWarning: Invalid uuid: RegionOne. To ensure interoperability, identifiers should be a valid uuid.
+  warnings.warn(('Invalid uuid: %s. To ensure interoperability, '
 ```
 
 Now restart Apache (I skipped setting ServerName):
@@ -393,15 +455,45 @@ current environment):
 ```shell
 $ bash
 $ source keystonerc_admin
-$ openstack service list
+(keystonerc_admin)$ openstack service list
+
 +----------------------------------+----------+----------+
 | ID                               | Name     | Type     |
 +----------------------------------+----------+----------+
-| 4ed8d330c46144bb9f77b0c9fb210864 | keystone | identity |
+| ac65aaf4c97d4e01b9d4ff6b9184e377 | keystone | identity |
 +----------------------------------+----------+----------+
-$ openstack endpoint list
 
-# continue with setup:
+
+(keystonerc_admin)$ openstack endpoint list -f yaml
+```
+Example output:
+```yaml
+- Enabled: true
+  ID: 11a6bfb9fbd84942a58022cfabce0f82
+  Interface: admin
+  Region: RegionOne
+  Service Name: keystone
+  Service Type: identity
+  URL: http://192.168.0.4:5000/v3/
+- Enabled: true
+  ID: 33d34e7e66014d679085519a24c3967d
+  Interface: internal
+  Region: RegionOne
+  Service Name: keystone
+  Service Type: identity
+  URL: http://192.168.0.4:5000/v3/
+- Enabled: true
+  ID: 39ccc3ad08aa406ea30cab66a027cbfc
+  Interface: public
+  Region: RegionOne
+  Service Name: keystone
+  Service Type: identity
+  URL: http://192.168.0.4:5000/v3/
+```
+
+Continue with setup:
+
+```bash
 # needed by glance etc...
 openstack project create --domain default \
   --description "Service Project" service
@@ -415,8 +507,6 @@ openstack role create myrole
 openstack role add --project myproject --user myuser myrole
 ```
 
-Ooops, very sloooowwwwwwww....
-
 One can also try these commands to get more timing information:
 
 ```
@@ -425,7 +515,6 @@ openstack service list --timing
 # Dumps executed curl commands (ehm,....)
 openstack service list --debug
 ```
-
 
 Profiling OpenStack client (this one is also slow)
 from https://stackoverflow.com/a/582337:
@@ -446,7 +535,7 @@ openstack service list --debug
 Glance is image service (like AMI in Amazon AWS) that is necessary
 to start VM (called "instance"). We will
 follow this guide:
-- https://docs.openstack.org/glance/ussuri/install/install-ubuntu.html
+- https://docs.openstack.org/glance/latest/install/install-ubuntu.htmlk0
 
 Create database for `glance`
 
@@ -481,64 +570,61 @@ openstack endpoint create --region RegionOne \
 Now we can install and configure `glance`:
 
 ```shell
-sudo apt-get install glance
+sudo eatmydata apt-get install glance
 ```
 
 And edit configuration file `/etc/glance/glance-api.conf`:
 
 ```diff
-diff -u ./etc/glance/glance-api.conf{.orig,}
---- ./etc/glance/glance-api.conf.orig   2020-12-17 06:07:41.456833184 +0000
-+++ ./etc/glance/glance-api.conf        2020-12-17 06:12:48.411309756 +0000
-@@ -2059,7 +2059,9 @@
-
-
+diff -u /etc/glance/glance-api.conf{.orig,}
+--- /etc/glance/glance-api.conf.orig	2023-04-28 14:54:51.621943338 +0000
++++ /etc/glance/glance-api.conf	2023-04-28 15:01:42.146553952 +0000
+@@ -1716,7 +1716,8 @@
+ 
+ 
  [database]
 -connection = sqlite:////var/lib/glance/glance.sqlite
 +#connection = sqlite:////var/lib/glance/glance.sqlite
-+# password is from ~/mysql_setup_glance.sql
-+connection = mysql+pymysql://glance:e711f14e9ddb3881aa73@192.168.0.4/glance
++connection = mysql+pymysql://glance:4f873988b8329d28a779@192.168.0.4/glance
  backend = sqlalchemy
-
+ 
  #
-@@ -3412,6 +3414,9 @@
-
-
+@@ -3122,6 +3123,9 @@
+ 
+ 
  [glance_store]
 +stores = file,http
 +default_store = file
 +filesystem_store_datadir = /var/lib/glance/images/
-
+ 
  #
  # From glance.multi_store
-@@ -5033,7 +5038,17 @@
-
-
+@@ -4972,6 +4976,17 @@
+ 
+ 
  [keystone_authtoken]
--
 +www_authenticate_uri = http://192.168.0.4:5000
 +auth_url = http://192.168.0.4:5000
-+# NOTE: Our memcached is on loopack only:
-+memcached_servers = 127.0.0.1:11211
++memcached_servers = 192.168.0.4:11211
 +auth_type = password
 +project_domain_name = Default
 +user_domain_name = Default
 +project_name = service
 +username = glance
 +# password from ~/glance_keystone_pwd.txt
-+password = cbbad348c742647def18
++password = ad0912e1e52c39cb8ad3
++ 
+ 
  #
  # From keystonemiddleware.auth_token
- #
-@@ -5677,7 +5692,7 @@
-
-
+@@ -5851,6 +5866,7 @@
+ 
+ 
  [paste_deploy]
--
 +flavor = keystone
+ 
  #
  # From glance.api
- #
 ```
 
 
@@ -554,8 +640,10 @@ Database is synced successfully.
 Finally  prepare image directory and restart service:
 
 ```shell
+# this should be already done at least for Antelope:
 sudo mkdir -p /var/lib/glance/images/
 sudo chown glance:glance /var/lib/glance/images/
+
 
 sudo systemctl restart glance-api
 ```
@@ -565,6 +653,8 @@ And now test `glance` - uploading `cirros` image:
 ```shell
 cd
 curl -OLf http://download.cirros-cloud.net/0.5.1/cirros-0.5.1-x86_64-disk.img
+# now you should be in shell with keystone admin:
+source keystonerc_admin
 openstack image create --public --container-format bare \
    --disk-format qcow2 --file cirros-0.5.1-x86_64-disk.img cirros
 ```
@@ -576,24 +666,23 @@ $ openstack image list
 +--------------------------------------+--------+--------+
 | ID                                   | Name   | Status |
 +--------------------------------------+--------+--------+
-| 62e5c7b2-ec71-49e5-8a54-6ada49975063 | cirros | active |
+| c7d0b85c-89be-44a4-8603-a061930c9976 | cirros | active |
 +--------------------------------------+--------+--------+
 
 $ sudo ls -l /var/lib/glance/images
 
 total 15956
--rw-r----- 1 glance glance 16338944 Dec 17 06:25 62e5c7b2-ec71-49e5-8a54-6ada49975063
+-rw-r----- 1 glance glance 16338944 Apr 28 15:12 c7d0b85c-89be-44a4-8603-a061930c9976
 ```
 
 ## Setup Placement service
 
 As we can (unfortunately) see on 
-- https://docs.openstack.org/install-guide/openstack-services.html#minimal-deployment-for-ussuri
+- https://docs.openstack.org/install-guide/openstack-services.html
 
 There is new mandatory service called `placement`. So we need
 to setup it using:
-- https://docs.openstack.org/placement/ussuri/install/install-ubuntu.html
-
+- https://docs.openstack.org/placement/latest/install/install-ubuntu.html
 
 Setup MySQL database as usual:
 
@@ -610,7 +699,7 @@ Now setup Keystone for Placement service:
 source ~/keystonerc_admin
 # test that openstack client really works
 openstack service list
-# create password for glance
+# create password for placement
 openssl rand -hex 10 > ~/placement_keystone_pwd.txt
 openstack user create --domain default \
     --password $(cat  ~/placement_keystone_pwd.txt) placement
@@ -625,47 +714,45 @@ for i in public internal admin;do \
 Now install Placement:
 
 ```shell
-sudo apt-get install placement-api
+sudo eatmydata apt-get install placement-api
 ```
 
 Update configuration file `/etc/placement/placement.conf`:
 
 ```diff
-diff -u ./etc/placement/placement.conf{.orig,}
---- ./etc/placement/placement.conf.orig 2020-12-17 06:57:02.509707886 +0000
-+++ ./etc/placement/placement.conf      2020-12-17 07:00:35.095943034 +0000
+diff -u /etc/placement/placement.conf{.orig,}
+--- /etc/placement/placement.conf.orig	2023-04-28 15:17:41.758559170 +0000
++++ /etc/placement/placement.conf	2023-04-28 15:20:16.481164730 +0000
 @@ -189,6 +189,7 @@
-
-
+ 
+ 
  [api]
 +auth_strategy = keystone
  #
  # Options under this group are used to define Placement API.
-
-@@ -238,6 +239,15 @@
-
-
+ 
+@@ -238,6 +239,14 @@
+ 
+ 
  [keystone_authtoken]
 +auth_url = http://192.168.0.4:5000/v3
-+# NOTE: my memcached is on loopback only
-+memcached_servers = 127.0.0.1:11211
++memcached_servers = 192.168.0.4:11211
 +auth_type = password
 +project_domain_name = Default
 +user_domain_name = Default
 +project_name = service
 +username = placement
-+password = dfce1935d2d574c87049
-
++password = d349d7af7061e3c6e63b
+ 
  #
  # From keystonemiddleware.auth_token
-@@ -512,7 +522,9 @@
-
-
+@@ -512,7 +521,8 @@
+ 
+ 
  [placement_database]
 -connection = sqlite:////var/lib/placement/placement.sqlite
 +#connection = sqlite:////var/lib/placement/placement.sqlite
-+connection = mysql+pymysql://placement:a53666662a2598b779ae@192.168.0.4/placement
-+
++connection = mysql+pymysql://placement:57fc41b115825ab0ae3c@192.168.0.4/placement
  #
  # The *Placement API Database* is a the database used with the placement
  # service. If the connection option is not set, the placement service will
@@ -675,6 +762,69 @@ And run `db_sync` and restart Apache2:
 
 ```shell
 sudo -u placement placement-manage db sync
+# WARNING! Found no log and no output from above command...
 sudo systemctl restart apache2
 ```
 
+## Setup Compute (Nova)
+
+To Follow:
+- https://docs.openstack.org/nova/latest/#installation
+
+First we have to install *controller* portion as pointed here:
+- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html
+
+Start with easy part:
+- generate common DB password:
+  ```bash
+  openssl rand -hex 10 > ~/nova_db_pwd.txt
+  ```
+- prepare 3 databases with same password (it seems that cell0 is somehow inherited)
+
+create special template `mysql_setup_nova_template.m4` with contents:
+```m4
+changequote(`[',`]')
+CREATE DATABASE MYDB;
+GRANT ALL PRIVILEGES ON MYDB.* TO 'nova'@'localhost' IDENTIFIED BY 'MYPW';
+GRANT ALL PRIVILEGES ON MYDB.* TO 'nova'@'%' IDENTIFIED BY 'MYPW';
+FLUSH PRIVILEGES;
+```
+
+```bash
+m4 -D MYDB=nova -D MYPW=$(cat ~/nova_db_pwd.txt) \
+    mysql_setup_nova_template.m4 > mysql_setup_nova.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_nova.sql
+
+m4 -D MYDB=nova_api -D MYPW=$(cat ~/nova_db_pwd.txt) \
+    mysql_setup_nova_template.m4 > mysql_setup_nova_api.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_nova_api.sql
+
+m4 -D MYDB=nova_cell0 -D MYPW=$(cat ~/nova_db_pwd.txt) \
+    mysql_setup_nova_template.m4 > mysql_setup_nova_cell0.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_nova_cell0.sql
+```
+
+Now openstack setup:
+```bash
+openssl rand -hex 10 > ~/nova_keystone_pwd.txt
+openstack user create --domain default \
+    --password $(cat  ~/nova_keystone_pwd.txt) nova
+openstack role add --project service --user nova admin
+openstack service create --name nova \
+  --description "OpenStack Compute" compute
+for i in public internal admin;do \
+  openstack endpoint create --region RegionOne \
+  compute $i http://$(hostname -i):8774/v2.1; done
+```
+
+TODO
+- install Rabbit MQ
+- install Packages https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html
+- configure ...
+
+Then we can install *compute* portion...
+
+
+## Setup Network (Neutron)
+
+TODO
