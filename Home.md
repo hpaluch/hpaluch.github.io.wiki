@@ -135,6 +135,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Ubuntu k8s]]
   * [[Ubuntu LXD Cluster]]
   * [[Ubuntu MAAS KVM]]
+  * [[ZFS]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
