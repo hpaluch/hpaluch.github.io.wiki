@@ -8,9 +8,37 @@ Despite its nice features and maturity there is one strong controversy: unclear
 licensing outcome - therefore Linus admitted that he has no plans to include
 it to official Linux kernels. https://www.phoronix.com/news/Linus-Says-No-To-ZFS-Linux
 
+Some core kernel developers even hate ZFS and do absurd things that defy common
+sense - restrict export of some functions to GPL only modules:
+- https://lore.kernel.org/lkml/20190110182413.GA6932@kroah.com/
+
+> > Sebastian Andrzej Siewior:
+> > So btrfs uses `crc32c()` / kernel's crypto API for that and ZFS can't?
+> > Well the crypto API is GPL only exported so that won't work. `crc32c()` is
+> > `EXPORT_SYMBOL()` so it would work.
+> > On the other hand it does not look right to provide a `EXPORT_SYMBOL`
+> > wrapper around a GPL only interface…
+> 
+> Greg Kroah-Hartman:
+>
+> Yes, the "GPL condom" attempt doesn't work at all.  It's been shot down
+> a long time ago in the courts.
+> 
+> My tolerance for ZFS is pretty non-existant.  Sun explicitly did not
+> want their code to work on Linux, so why would we do extra work to get
+> their code to work properly?
+
 # ZFS on root
 
-Only some distributions support ZFS on root filesystem.
+Please note that typical usage for ZFS is software RAID (known as
+JBOD - "just bunch of disks"). OS is often installed on traditional
+(say ext4 or xfs) filesystem. In such case pool os often called
+`tank` because it is used on official manual pages:
+- https://docs.oracle.com/cd/E19253-01/819-5461/gaynr/index.html
+- https://openzfs.github.io/openzfs-docs/man/8/zpool-create.8.html
+
+On other side you can even use ZFS for OS installation disk. However be
+prepared for few quirks.  Only some distributions support ZFS on root filesystem.
 -  For example https://xubuntu.org/download/ (tested 22.04 LTS)
 See also:
 - https://openzfs.github.io/openzfs-docs/Getting%20Started/index.html
@@ -36,6 +64,10 @@ Device       Start      End  Sectors  Size Type
 ```
 The `Solaris boot` contains pool `bpool` (Boot pool) and
 `Solaris root` contains `rpool` (Root pool)
+
+The dedicated `bpool` is required because GRUB has limited support for ZFS
+features - so Boot pool is setup with those limited features only while Root pool
+can use all available features without any restrictions.
 
 ```
 cat /proc/cmdline
