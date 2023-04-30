@@ -193,5 +193,16 @@ Here are pointers to ZFS I'm currently studying:
   - you have to be really patient to render images
 - https://wiki.ubuntu.com/ZFS (does not include root-fs installation)
 - https://indico.cern.ch/event/320819/contributions/742937/attachments/618989/851638/OpenZFS-HEPIX14.pdf
+- https://indico.cern.ch/event/592622/contributions/2582457/attachments/1476293/2287040/HV_Opts_Edinburgh.pdf
 - https://papers.freebsd.org/2019/jude-openzfs-everyos.files/jude-openzfs-everyos_2019.pdf
+# Important notes
+
+> From Proxmox https://pve.proxmox.com/wiki/ZFS_on_Linux:
+>
+> If you are experimenting with an installation of Proxmox VE inside
+> a VM (Nested Virtualization), don’t use virtio for disks of that VM,
+> as they are not supported by ZFS.
+> Use IDE or SCSI instead (also works with the virtio SCSI controller type).
+
+Above is not further explained. So avoid using Virtio-Blk (`/dev/vdX` instead of `/dev/sdX` devices) for ZFS...
 
