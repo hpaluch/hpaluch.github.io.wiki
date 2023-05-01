@@ -158,4 +158,8 @@ root     sshd       832   4  tcp4   *:22
 NOTE: Other BSD systems use `fstat` to show both open files and
 sockets including listening.
 
+# Resources
+
+* [[ZFS]]
+
 

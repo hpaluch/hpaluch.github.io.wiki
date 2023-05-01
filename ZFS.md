@@ -179,6 +179,131 @@ rpool/USERDATA/root_alu18m                        canmount                      
 rpool/USERDATA/root_alu18m                        com.ubuntu.zsys:bootfs-datasets  rpool/ROOT/ubuntu_lp7a5y
 ```
 
+# Example FreeBSD 13.1 layout
+
+Here is an example of default ZFS layout on FreeBSD 13.1 installation (ZFS is supported
+out of the box) installed on bare metal (NVIDIA MCP55 chipset, must use SiI SATA PCI card to
+avoid data corruption - see [[FreeBSD]]
+
+> But there is an catch:
+> 
+> If you will install AutoZFS to MBR based disk you will get *unbootable* system!.
+> See:
+> - https://man.freebsd.org/cgi/man.cgi?query=zfsboot&sektion=8&manpath=freebsd-release-ports
+> - https://forums.freebsd.org/threads/10-1-installation-with-mbr-fails-to-boot.49045/
+> - https://wiki.freebsd.org/RootOnZFS/ZFSBootPartition
+> - https://wiki.freebsd.org/RootOnZFS/UFSBoot
+
+
+How to get disk device names:
+```bash
+# sysctl kern.disks
+
+kern.disks: cd0 ada0
+```
+
+Fdisk - NOT USEFUL show only fake MBR partition (to allow boot from GPT and avoid overwrite of GPT partition):
+```bash
+fdisk ada0
+
+The data for partition 1 is:
+sysid 238 (0xee),(EFI GPT)
+    start 1, size 976773167 (476940 Meg), flag 0
+	beg: cyl 0/ head 0/ sector 2;
+	end: cyl 1023/ head 255/ sector 63
+The data for partition 2 is:
+<UNUSED>
+The data for partition 3 is:
+<UNUSED>
+The data for partition 4 is:
+<UNUSED>
+```
+
+Disklabel command can't be used on GPT - FreeBSD allocates directly partitions on GPT (as for example Linux does)
+
+We have to use `gpart` to see GPT partitions:
+```bash
+gpart show ada0
+
+=>       40  976773088  ada0  GPT  (466G)
+         40       1024     1  freebsd-boot  (512K)
+       1064        984        - free -  (492K)
+       2048   33554432     2  freebsd-swap  (16G)
+   33556480  943216640     3  freebsd-zfs  (450G)
+  976773120          8        - free -  (4.0K)
+```
+
+Please note that 1st line (with `=>` arrow) is whole disk, while others are
+real GPT partition entries.
+
+Now we can use similar commands to Linux to query ZFS status:
+```bash
+zpool status
+
+  pool: zroot
+ state: ONLINE
+config:
+
+	NAME        STATE     READ WRITE CKSUM
+	zroot       ONLINE       0     0     0
+	  ada0p3    ONLINE       0     0     0
+
+errors: No known data errors
+```
+
+ZFS list:
+```bash
+zfs list
+NAME                                        USED  AVAIL     REFER  MOUNTPOINT
+zroot                                      1.44G   433G       96K  /zroot
+zroot/ROOT                                 1.43G   433G       96K  none
+zroot/ROOT/13.1-RELEASE_2023-05-01_100656     8K   433G      774M  /
+zroot/ROOT/default                         1.43G   433G     1.37G  /
+zroot/tmp                                    96K   433G       96K  /tmp
+zroot/usr                                   428K   433G       96K  /usr
+zroot/usr/home                              140K   433G      140K  /usr/home
+zroot/usr/ports                              96K   433G       96K  /usr/ports
+zroot/usr/src                                96K   433G       96K  /usr/src
+zroot/var                                   632K   433G       96K  /var
+zroot/var/audit                              96K   433G       96K  /var/audit
+zroot/var/crash                              96K   433G       96K  /var/crash
+zroot/var/log                               152K   433G      152K  /var/log
+zroot/var/mail                               96K   433G       96K  /var/mail
+zroot/var/tmp                                96K   433G       96K  /var/tmp
+```
+
+Non-default properties:
+```bash
+zfs get -r -s local -o name,property,value all zroot
+NAME                                       PROPERTY              VALUE
+zroot                                      mountpoint            /zroot
+zroot                                      compression           lz4
+zroot                                      atime                 off
+zroot/ROOT                                 mountpoint            none
+zroot/ROOT/13.1-RELEASE_2023-05-01_100656  mountpoint            /
+zroot/ROOT/13.1-RELEASE_2023-05-01_100656  canmount              noauto
+zroot/ROOT/default                         mountpoint            /
+zroot/ROOT/default                         canmount              noauto
+zroot/tmp                                  mountpoint            /tmp
+zroot/tmp                                  exec                  on
+zroot/tmp                                  setuid                off
+zroot/usr                                  mountpoint            /usr
+zroot/usr                                  canmount              off
+zroot/usr/ports                            setuid                off
+zroot/var                                  mountpoint            /var
+zroot/var                                  canmount              off
+zroot/var/audit                            exec                  off
+zroot/var/audit                            setuid                off
+zroot/var/crash                            exec                  off
+zroot/var/crash                            setuid                off
+zroot/var/log                              exec                  off
+zroot/var/log                              setuid                off
+zroot/var/mail                             atime                 on
+zroot/var/tmp                              setuid                off
+```
+
+TODO: more...
+
 # Study
 
 Here are pointers to ZFS I'm currently studying:
