@@ -302,6 +302,26 @@ zroot/var/mail                             atime                 on
 zroot/var/tmp                              setuid                off
 ```
 
+Some fine commands:
+```bash
+zpool list
+
+NAME    SIZE  ALLOC   FREE  CKPOINT  EXPANDSZ   FRAG    CAP  DEDUP    HEALTH  ALTROOT
+zroot   448G  6.84G   441G        -         -     0%     1%  1.00x    ONLINE  -
+```
+
+Or iostat like:
+```bash
+zpool iostat 1
+
+             capacity     operations     bandwidth 
+pool        alloc   free   read  write   read  write
+----------  -----  -----  -----  -----  -----  -----
+zroot       6.83G   441G     15     14   675K  1.25M
+zroot       6.83G   441G      0      0      0      0
+...
+```
+
 TODO: more...
 
 # Study

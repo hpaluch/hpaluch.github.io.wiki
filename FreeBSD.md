@@ -158,6 +158,143 @@ root     sshd       832   4  tcp4   *:22
 NOTE: Other BSD systems use `fstat` to show both open files and
 sockets including listening.
 
+# X-Windows on FreeBSD
+
+Tested: FreeBSD 13.2 on ZFS
+
+Card:
+```bash
+pciconf -lv | fgrep -B4 VGA
+
+vgapci0@pci0:6:0:0:	class=0x030000 rev=0xa2 hdr=0x00 vendor=0x10de device=0x0a65 subvendor=0x19da subdevice=0x7222
+    vendor     = 'NVIDIA Corporation'
+    device     = 'GT218 [GeForce 210]'
+    class      = display
+    subclass   = VGA
+```
+
+Using guide from:
+- https://docs.freebsd.org/en/books/handbook/x11/
+
+Setup as root
+```bash
+pkg install xorg
+pw groupmod video -m USERNAME
+pkg install x86-video-nv
+pkg install xf86-video-nv-2.1.21_5
+```
+Now reloging as USERNAME and issue `startx` - this should
+be enough to start X-Window.
+
+Additionally I like XFCE so let's try:
+```bash
+# as root
+pkg install xfce
+```
+See https://docs.freebsd.org/en/books/handbook/desktop/ for full list of
+available environments.
+
+However to start XFCE4 instead of `twm` you have to modify
+```diff
+diff -u /usr/local/etc/X11/xinit/xinitrc{.orig,}
+--- /usr/local/etc/X11/xinit/xinitrc.orig	2023-05-01 15:08:45.476207000 +0200
++++ /usr/local/etc/X11/xinit/xinitrc	2023-05-01 15:09:24.455381000 +0200
+@@ -48,9 +48,12 @@
+ 	unset f
+ fi
+ 
+-twm &
+-xclock -geometry 50x50-1+1 &
+-xterm -geometry 80x50+494+51 &
+-xterm -geometry 80x20+494-0 &
+-exec xterm -geometry 80x66+0+0 -name login
++exec /usr/local/bin/xfce4-session
++exit 1
++
++#twm &
++#xclock -geometry 50x50-1+1 &
++#xterm -geometry 80x50+494+51 &
++#xterm -geometry 80x20+494-0 &
++#exec xterm -geometry 80x66+0+0 -name login
+```
+
+Now when you type `startx` on local console the XFCE4 should start up.
+
+# Virtualization
+
+It is described here:
+- https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-bhyve
+
+Unfortunately I can't use bhyve:
+```
+kldload vmm
+# no error reported, but:
+dmesg
+
+SVM: Nested Paging feature not available.
+module_register_init: MOD_LOAD (vmm, 0xffffffff82c04580, 0) error 6
+```
+Details on my CPU:
+```
+CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (2000.12-MHz K8-class CPU)
+  Origin="AuthenticAMD"  Id=0x40fb2  Family=0xf  Model=0x4b  Stepping=2
+  Features=0x178bfbff<FPU,VME,DE,PSE,TSC,MSR,PAE,MCE,CX8,APIC,SEP,MTRR,PGE,MCA,CMOV,PAT,PSE36,CLFLUSH,MMX,FXSR,SSE,SSE2,HTT>
+  Features2=0x2001<SSE3,CX16>
+  AMD Features=0xea500800<SYSCALL,NX,MMX+,FFXSR,RDTSCP,LM,3DNow!+,3DNow!>
+  AMD Features2=0x1f<LAHF,CMP,SVM,ExtAPIC,CR8>
+  SVM: NAsids=64
+```
+
+
+Game over. Theoretically we can still use VirtualBox or Xen...
+
+VirtualBox setup is described here
+- https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-virtualbox
+
+Thoretically just:
+```bash
+# as root, prefereably in tmux
+cd /usr/ports/emulators/virtualbox-ose
+make install clean
+```
+WARNING! Build will be many times interrupted by dialogs (not described - I used
+ma intuition to answer them...)
+
+However it has to build binutils, gcc, texinfo,....
+
+
+Theoretically you can
+just install package - in my case:
+```bash
+pkg install virtualbox-ose-6.1.36_1 virtualbox-ose-kmod-6.1.36
+```
+But see below... (kernel module incompatibility)...
+
+And we must follow several instructions:
+- append to `/boot/loader.conf`
+  ```
+  vboxdrv_load="YES"
+  ```
+- append to `/etc/rc.conf`:
+  ```
+  vboxnet_enable="YES"
+  ```
+- add your unprivileged user to group `vboxusers`:
+  ```bash
+  doas pw groupmod vboxusers -m $USER
+  ```
+
+Reboot your OS...
+
+Hmm,:
+```
+sudo dmesg | fgrep -i vbox
+
+KLD vboxdrv.ko: depends on kernel - not available or version mismatch
+linker_load_file: /boot/modules/vboxdrv.ko - unsupported file type
+```
+
+
 # Resources
 
 * [[ZFS]]
