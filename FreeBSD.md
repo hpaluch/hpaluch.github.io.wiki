@@ -222,7 +222,9 @@ Now when you type `startx` on local console the XFCE4 should start up.
 
 # Virtualization
 
-It is described here:
+## Virtualization: bhyve
+
+Bhyve is FreeBSD's custom hypervisor.  It is described here:
 - https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-bhyve
 
 Unfortunately I can't use bhyve:
@@ -248,36 +250,66 @@ CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (2000.12-MHz K8-class CPU)
 
 Game over. Theoretically we can still use VirtualBox or Xen...
 
+## Virtualization: VirtualBox
+
+Finally I had luck with Oracle VirtualBox, but please ensure that you use
+only Open Source version (so called "Extension Pack" is PAID for commercial use (!))
+
 VirtualBox setup is described here
 - https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-virtualbox
 
-Thoretically just:
+Theoretically we can use prepared packages - but there is problem:
+- the kernel module is too old and this command will just crash:
+
 ```bash
-# as root, prefereably in tmux
-cd /usr/ports/emulators/virtualbox-ose
-make install clean
+kldload vboxdrv
+dmesg
+
+KLD vboxdrv.ko: depends on kernel - not available or version mismatch
+linker_load_file: /boot/modules/vboxdrv.ko - unsupported file type
 ```
-WARNING! Build will be many times interrupted by dialogs (not described - I used
-ma intuition to answer them...)
 
-However it has to build binutils, gcc, texinfo,....
+Safe way described in manual is to build everything from source, however it would
+take ages to build gcc12, Qt5 of X11 libraies. So I rather used "hybrid"
+aproach:
+- first install these packages to speed-up builds as much as possible
+  (NOTE: I expect that you already installed X11 including libraries as shown
+  in above text):
+  ```bash
+  pkg install gcc12 qt5
+  ```
+- now build and install kernel *modules* only:
+  ```bash
+  cd /usr/ports/emulators/virtualbox-ose-kmod
+  make install
+  # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS 
+  ```
+- now try to manually load module and verify that it does not fail
+  ```bash
+  kldload vboxdrv
+  kldstat 
 
-
-Theoretically you can
-just install package - in my case:
-```bash
-pkg install virtualbox-ose-6.1.36_1 virtualbox-ose-kmod-6.1.36
-```
-But see below... (kernel module incompatibility)...
+  # ensure that vobxdrv.ko is listed:
+  Id Refs Address                Size Name
+   1   18 0xffffffff80200000  1f3e2d0 kernel
+   2    1 0xffffffff82140000     a4a0 cryptodev.ko
+   3    1 0xffffffff8214b000   59dfa8 zfs.ko
+   4    1 0xffffffff82b20000    27190 ipfw.ko
+   5    1 0xffffffff82b48000    5a0d0 vboxdrv.ko
+  ```
+- now it should be safe to install Package:
+  ```bash
+  pkg install virtualbox-ose
+  ```
 
 And we must follow several instructions:
 - append to `/boot/loader.conf`
   ```
-  vboxdrv_load="YES"
+  echo 'vboxdrv_load="YES"' >> /boot/loader.conf
   ```
 - append to `/etc/rc.conf`:
   ```
-  vboxnet_enable="YES"
+  echo 'vboxnet_enable="YES"' >> /etc/rc.conf
   ```
 - add your unprivileged user to group `vboxusers`:
   ```bash
@@ -286,13 +318,15 @@ And we must follow several instructions:
 
 Reboot your OS...
 
-Hmm,:
-```
-sudo dmesg | fgrep -i vbox
+Start X-Window using `startx`. There should be new application `VirtualBox`
 
-KLD vboxdrv.ko: depends on kernel - not available or version mismatch
-linker_load_file: /boot/modules/vboxdrv.ko - unsupported file type
-```
+NOTE: There is no `Host-only` network defined. To create it you have
+to go to File -> Host Network Manager menu and click on Create.
+This should create new Host-only network.
+
+Finally you should download Debian 11 ISO or some similar Linux distribution, try
+create and run VM - only running VM will verify that VirtualBox works on your CPU
+properly.
 
 
 # Resources
