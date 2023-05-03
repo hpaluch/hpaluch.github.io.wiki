@@ -247,6 +247,9 @@ CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (2000.12-MHz K8-class CPU)
   SVM: NAsids=64
 ```
 
+Unforunately the commit that introduced that:
+- https://cgit.freebsd.org/src/commit/sys/amd64/vmm/amd/svm.c?id=df5e6de3e3ea85ecc0e7a1c593d0fbdb311126f8
+is 10 years old so there is no way to use bhyve on this CPU.
 
 Game over. Theoretically we can still use VirtualBox or Xen...
 
@@ -332,5 +335,20 @@ properly.
 # Resources
 
 * [[ZFS]]
+* GitLab on FreeBSD:
+  - https://gitlab.fechner.net/mfechner/Gitlab-docu/-/blob/master/install/15.10-freebsd.md
+  - Hmm, looks promising:
+    ```bash
+    $ uname -r
 
+    13.2-RELEASE
+
+    $ pkg search gitlab-ce
+
+    gitlab-ce-15.10.3              Web GUI for managing git repositories
+
+    $ ls -l /usr/ports/www/gitlab-ce
+    ```
+  - NOTE: Ports seems to be (paradoxically) lagging behind package version and package
+    version is recommended by author.
 
