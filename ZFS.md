@@ -188,11 +188,8 @@ avoid data corruption - see [[FreeBSD]]
 > But there is an catch:
 > 
 > If you will install AutoZFS to MBR based disk you will get *unbootable* system!.
-> See:
-> - https://man.freebsd.org/cgi/man.cgi?query=zfsboot&sektion=8&manpath=freebsd-release-ports
-> - https://forums.freebsd.org/threads/10-1-installation-with-mbr-fails-to-boot.49045/
-> - https://wiki.freebsd.org/RootOnZFS/ZFSBootPartition
-> - https://wiki.freebsd.org/RootOnZFS/UFSBoot
+> I think that I found the cause:
+> - https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=271262
 
 
 How to get disk device names:
