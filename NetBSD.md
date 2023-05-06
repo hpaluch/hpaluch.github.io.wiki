@@ -32,6 +32,22 @@ $ fc -l
 # will dump your command history
 ```
 
+When command-line editing does not work:
+- when your Bourne shell does not support command-line editing
+  it is because it was not enabled in `/etc/shrc` - it normally works
+  for login-shell only (shell started with `-`)
+- in such case you need to invoke manually:
+  ```bash
+  # enables command-line editing
+  set -o emacs
+  # enables bash-like tab expansion
+  set -o tabcomplete
+  ```
+- or become root by appending `-S` to doas, for example:
+  ```bash
+  doas -S
+  ```
+
 Listing pci devices (like `lspci` in Linux):
 ```shell
 # must be root or in group 'wheel' to access /dev/pci
@@ -96,6 +112,43 @@ Also we have to install trusted CA list (empty after NetBSD install):
 pkgin install mozilla-rootcerts
 pkgin install mozilla-rootcerts-openssl
 ```
+
+# Building system using sysbuid/sysupgrade
+
+We are trying to follow:
+- https://www.netbsd.org/docs/guide/en/chap-updating.html#updating-sysinst
+
+First install these two packages:
+```bash
+pkgin install sysbuild sysupgrade
+```
+
+Now append to /usr/pkg/etc/sysbuild/default.conf:
+```bash
+# Build as non-root
+# See: https://www.netbsd.org/docs/guide/en/chap-updating.html#building-as-non-root
+SRCDIR="${HOME}/sysbuild/src"
+# Tag extraction is wrong
+CVSTAG="netbsd-9-3-RELEASE"
+```
+
+Now as non-privileged user do this:
+- create file `~/.cvsrc` with contents:
+  ```
+  cvs -z3
+  ```
+- this should enable gzip compression for data transfer, but I can't see it
+- and invoke build with (preferably in `tmux` or `screen`, because
+  it will take time...):
+  ```bash
+  sysbuild build
+  ```
+- TODO:
+  ```bash
+  # become root and then:
+  sysupgrade auto ~/sysbuild/release/$(uname -m)
+  ```
+
 
 # Keeping system up-to-date
 
