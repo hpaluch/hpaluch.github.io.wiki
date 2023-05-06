@@ -331,6 +331,66 @@ Finally you should download Debian 11 ISO or some similar Linux distribution, tr
 create and run VM - only running VM will verify that VirtualBox works on your CPU
 properly.
 
+# FreeBSD and GDB
+
+You have to install package first:
+```bash
+pkg install gdb
+```
+
+Now very important thing:
+- you want to put breakpoint to `write(2)` system call.
+- however libc actually uses `__sys_write` symbol (the `write` is weak alias to this internal function)
+- so to properly break at `write(2)` you have to do this
+
+```
+gdb /bin/ls
+
+...
+(gdb) break __sys_write
+
+Function "__sys_write" not defined.
+Make breakpoint pending on future shared library load? (y or [n]) y
+Breakpoint 1 (__sys_write) pending.
+
+(gdb) run
+
+reakpoint 1.2, _write () at _write.S:4
+4	_write.S: No such file or directory.
+(gdb) bt
+#0  _write () at _write.S:4
+#1  0x0000000801213047 in _swrite (fp=0x8012d3848, buf=0x80183e000 "fbsd13.2-zfs-mbr-fail\ttest-2nd-drive\n", n=37)
+    at /usr/src/lib/libc/stdio/stdio.c:119
+#2  0x000000080120b15e in __sflush (fp=0x8012d3848) at /usr/src/lib/libc/stdio/fflush.c:130
+#3  0x000000080121fe3e in __swbuf (c=10, fp=0x8012d3848) at /usr/src/lib/libc/stdio/wbuf.c:93
+#4  0x0000000001028139 in __sputc (_c=10, _p=0x80183e000) at /usr/obj/usr/src/amd64.amd64/tmp/usr/include/stdio.h:468
+#5  printcol (dp=0x7fffffffde98) at /usr/src/bin/ls/print.c:386
+#6  0x000000000102697f in display (p=p@entry=0x8018360a0, list=0x801836140, options=options@entry=25)
+    at /usr/src/bin/ls/ls.c:987
+#7  0x0000000001025de5 in traverse (argc=1, argv=<optimized out>, options=37) at /usr/src/bin/ls/ls.c:687
+#8  0x0000000001025bdc in main (argc=0, argv=0x0) at /usr/src/bin/ls/ls.c:614
+(gdb) quit
+```
+
+Here are references for `write` vs. `__sys_write` - not sure which one
+is most important:
+```
+cd /usr/src/lib/libc]
+fgrep -r __sys_write
+
+./include/libc_private.h:__ssize_t	__sys_write(int, const void *, __size_t);
+./include/libc_private.h:__ssize_t	__sys_writev(int, const struct iovec *, int);
+./sys/interposing_table.c:	SLOT(write, __sys_write),
+./sys/interposing_table.c:	SLOT(writev, __sys_writev),
+./sys/Symbol.map:	__sys_write;
+./sys/Symbol.map:	__sys_writev;
+./sys/write.c:__weak_reference(__sys_write, __write);
+./sys/writev.c:__weak_reference(__sys_writev, __writev);
+```
+
+I used that knowledge to find, why `zpool create` command wipes disklabel:
+- https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=271262#c2
+
 
 # Resources
 
