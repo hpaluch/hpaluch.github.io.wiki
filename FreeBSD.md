@@ -28,6 +28,9 @@ on:
 - https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?r1=198479&r2=198478&pathrev=198479
 - https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=121396
 - https://lists.freebsd.org/pipermail/freebsd-hackers/2015-May/047752.html
+- https://lists.freebsd.org/pipermail/freebsd-current/2008-March/084012.html
+- https://lists.freebsd.org/pipermail/freebsd-amd64/2008-September/011496.html
+
 And because this chipset is obsolete it is unlikely that it will be resolved.
 
 However out of curiosity I can try other SATA controller (I have somewhere 
