@@ -54,6 +54,38 @@ Listing pci devices (like `lspci` in Linux):
 pcictl pci0 list
 ```
 
+## Tiny fonts on console
+
+Unfortunately NetBSD imported Linux DRM that overtakes console and sets
+ridiculously high console resolution (sic!).
+
+You have to options:
+
+1. Extract and load larger fonts: https://www.unitedbsd.com/d/311-wsfont-changing-the-default-netbsd-console-font
+2. disable DRM to keep Text console (if you don't need X11)
+
+Solution 1: tested but you have to extract and build 4 files from above web page.
+But probably best solution...
+
+Solution 2: disabling DRM:
+
+The solution is described here:
+- https://man.netbsd.org/boot.cfg.5
+
+In my case DRM is provided as `nouveau*` (NVIDIA Graphics) - to disable it
+append to `/boot/boot.cfg`:
+```
+# Disable Direct Rendering Manager (DRM) drivers
+userconf=disable i915drmkms*
+userconf=disable nouveau*
+userconf=disable radeon*
+```
+This should do the trick.
+
+Side-effect: Recent X server (that depends on DRM) will not start.
+
+Please also see:
+- https://mail-index.netbsd.org/netbsd-users/2015/11/01/msg017196.html
 
 ## Security
 
@@ -302,7 +334,91 @@ cd src
 ./build.sh -U -u -j2 -O ~/obj -m amd64 -a x86_64 release
 ```
 
+# GPT + BIOS details
+
+I was very naive and expected that I can install all 3 BSDs (FreeBSD, NetBSD
+and OpenBSD) to single disk with GPT+BIOS partitioning. But I quickly
+found that it is not that way:
+
+* OpenBSD has very limited GPT support (actually only GPT+UEFI) - as of 2023
+* NetBSD uses its own `mbr_bpt` bootloader and is capable to seek and
+  boot GPT NetBSD partition only
+* Linux GRUB uses its own way (dedicated "BIOS boot partition").
+* FreeBSD like Linux adds its own bootable partition (that depends
+  on its own MBR bootloader)
+
+How GPT+BIOS boot works, really useful:
+- http://www.netbsd.org/~mishka/gptboot/howto.html
+  Quote of the day:
+  > GPT have no bootable flag like on MBR,
+  > but by convention this role is assigned to the EFI System Partition type.
+  > Also, you can make `mbr_gpt` read PBR from any GPT partition.
+- important source in `sys/arch/i386/stand/mbr/mbr_gpt`
+  - see http://cvsweb.netbsd.org/bsdweb.cgi/src/sys/arch/i386/stand/mbr/gptmbr.S?rev=1.2&content-type=text/x-cvsweb-markup&only_with_tag=MAIN
+- you can GPT see structure here:
+  - http://cvsweb.netbsd.org/bsdweb.cgi/src/sys/sys/disklabel_gpt.h?rev=1.15&content-type=text/x-cvsweb-markup&only_with_tag=MAIN
+- and here is GPT + BIOS with installed NetBSD (output of `gpt show wd0`:
+  ```
+      start       size  index  contents
+          0          1         PMBR
+          1          1         Pri GPT header
+          2         32         Pri GPT table
+         34       2014         Unused
+       2048  196608000      1  GPT part - NetBSD FFSv1/FFSv2
+  196610048   16777216      2  GPT part - NetBSD swap
+  213387264  763385871         Unused
+  976773135         32         Sec GPT table
+  976773167          1         Sec GPT header
+  ```
+- notice that:
+  - 1st sector is used for fake MBR with single partition that contains
+    while disk (so GPT unaware BIOS or OS will not treat disk as empty)
+  - GPT has 2 copies - ("Pri" and "Sec" GPT table/header) - at the beginning
+    and of this. Thus wiping just beginning of disk will not erase GPT!
+
+The problem is that NetBSD's `gpt_mbr` expects:
+- only one "bootable" partition (more than 1 causes error)
+- which hat to have at offset 48decimal (`ent_attr`):
+  ```
+  /* sys/arch/i386/stand/mbr/gpt_mbr  */
+  testb   $0x04,48(%di)
+  jz      not_this
+  ```
+- which corresponds to:
+  ```c
+  // sys/sys/disklabel_gpt.h
+  #define GPT_ENT_ATTR_LEGACY_BIOS_BOOTABLE (1ULL << 2)
+     /* legacy BIOS boot partition */ 
+  ```
+
+
+How Linux GRUB boots from GPT+BIOS (very different way!):
+- https://en.wikipedia.org/wiki/BIOS_boot_partition
+
+
+Here is when I installed FreeBSD on GPT+BIOS after NetBSD, but 
+does not know yet, how to boot FreeBSD:
+```
+gpt show wd0
+
+      start       size  index  contents
+          0          1         PMBR
+          1          1         Pri GPT header
+          2         32         Pri GPT table
+         34       2014         Unused
+       2048  196608000      1  GPT part - NetBSD FFSv1/FFSv2
+  196610048   16777216      2  GPT part - NetBSD swap
+  213387264       1024      3  GPT part - 83bd6b9d-7f41-11dc-be0b-001560b84f0f
+  213388288  209715200      4  GPT part - FreeBSD UFS/UFS2
+  423103488   33554432      5  GPT part - FreeBSD swap
+  456657920  520115215         Unused
+  976773135         32         Sec GPT table
+  976773167          1         Sec GPT header
+```
+
 # Resources
 
 How to install packages (both binary and source):
 - https://www.pkgsrc.org/
+
+
