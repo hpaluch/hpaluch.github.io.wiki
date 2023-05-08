@@ -394,6 +394,8 @@ fgrep -r __sys_write
 I used that knowledge to find, why `zpool create` command wipes disklabel:
 - https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=271262#c2
 
+Also another issues with `bsdinstall`:
+- https://groups.google.com/g/mpc.lists.freebsd.stable/c/01_kI2CdOrs
 
 # Resources
 

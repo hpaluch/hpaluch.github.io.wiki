@@ -341,6 +341,7 @@ and OpenBSD) to single disk with GPT+BIOS partitioning. But I quickly
 found that it is not that way:
 
 * OpenBSD has very limited GPT support (actually only GPT+UEFI) - as of 2023
+  - However we can boot it directly from Linux/GRUB2 - see [[OpenBSD]]
 * NetBSD uses its own `mbr_bpt` bootloader and is capable to seek and
   boot GPT NetBSD partition only
 * Linux GRUB uses its own way (dedicated "BIOS boot partition").

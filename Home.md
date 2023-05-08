@@ -28,6 +28,7 @@ Here shall be published my tips manuals and tutorials.
 * BSD
   * [[FreeBSD]]
   * [[NetBSD]]
+  * [[OpenBSD]]
 
 * Cloud
   * [How to publish serverless app on CloudFlare using Wrangler](https://github.com/hpaluch/wrangler-hello)
