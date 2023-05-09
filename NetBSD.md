@@ -417,6 +417,63 @@ gpt show wd0
   976773167          1         Sec GPT header
 ```
 
+# Issues
+
+NetBSD 9.3 does not work with 1TB Seagate (other disks on same SATA controller - nVidia MCP55
+work fine). It just hangs with:
+```
+BSY never cleared
+```
+
+It seems that I'm not alone:
+- https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk
+
+Also others posts (unclear which NetBSD versions are affected):
+- https://mail-index.netbsd.org/netbsd-users/2015/03/27/msg015987.html
+I suspect that NetBSD somehow enables 4k sectors while old SATA controller
+supports 512 byte sectors only(?)
+
+How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
+
+- Good News! DDB in-kernel Debugger is enabled in `GENERIC` kernel!
+  So just boot-up standard installation ISO: `NetBSD-9.3-amd64.iso`
+- once it freezes on message `BSY never cleared` - our time has come.
+- just press `Ctrl`-`Alt`-`ESC` to invoke DDB
+- you should see prompt `db{0}>`
+- now enter command `show all procs`
+- you should see output like:
+
+  ![ddb(4) in-kernel-debugger prompt](files/netbsd-ddb/netbsd-show-all-procs-pg1-crop.jpg)
+
+- press `SPACE` to get next page. Notice our suspect called `atarst`:
+
+  ![ddb(4) atarst](files/netbsd-ddb/netbsd-show-all-procs-atarst-crop.jpg)
+  
+- notice LWP number `35` and more important address: `ffffb3d91e6741a0`
+- to show stacktrace for this LWP you have to type `trace/a ffffb3d91e6741a0`
+- now you should see nice stacktrace like this:
+
+  ![ddb(4) atarst stacktrace](files/netbsd-ddb/netbsd-ddb-sata-stacktrace-crop.jpg)
+  
+And this is so far all. I need to
+- bring Null-modem serial cable
+- configure KGDB - kernel debugger with GNU GDB support as described on:
+  - https://www.netbsd.org/docs/kernel/kgdb.html
+  - this is only options to see local variables and source code
+
+So far we can train in building NetBSD kernel:
+- https://www.netbsd.org/docs/kernel/#how_to_build_a_kernel
+  ```bash
+  cd /usr/src/sys/arch/amd64/conf
+  cp GENERIC GENERIC_HP
+  # customize
+  vim GENERIC_HP
+  config GENERIC_HP
+  cd ../compile/GENERIC_HP
+  make depend
+  make
+  ```
+
 # Resources
 
 How to install packages (both binary and source):

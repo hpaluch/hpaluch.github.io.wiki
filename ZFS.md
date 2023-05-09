@@ -337,6 +337,7 @@ Here are pointers to ZFS I'm currently studying:
 - https://indico.cern.ch/event/320819/contributions/742937/attachments/618989/851638/OpenZFS-HEPIX14.pdf
 - https://indico.cern.ch/event/592622/contributions/2582457/attachments/1476293/2287040/HV_Opts_Edinburgh.pdf
 - https://papers.freebsd.org/2019/jude-openzfs-everyos.files/jude-openzfs-everyos_2019.pdf
+
 # Important notes
 
 > From Proxmox https://pve.proxmox.com/wiki/ZFS_on_Linux:
@@ -345,6 +346,13 @@ Here are pointers to ZFS I'm currently studying:
 > a VM (Nested Virtualization), don’t use virtio for disks of that VM,
 > as they are not supported by ZFS.
 > Use IDE or SCSI instead (also works with the virtio SCSI controller type).
+>
+> It is because Virtio-BLK has blank serial number so these disks
+> are missing under `/dev/disk/by-id/`, for example here:
+> - https://bugzilla.redhat.com/show_bug.cgi?id=1899748
+> However it is possible to define
+> custom Serial Number for Virtio-BLK disks under KVM/QEMU. Example
+> for Proxmox is here:
+> - https://www.osso.nl/blog/proxmox-virtio-blk-disk-by-id/
 
-Above is not further explained. So avoid using Virtio-Blk (`/dev/vdX` instead of `/dev/sdX` devices) for ZFS...
 
