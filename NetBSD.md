@@ -419,41 +419,62 @@ gpt show wd0
 
 # Issues
 
+## Kernel boot freeze with 1TB SATA disk Seagate
+
 NetBSD 9.3 does not work with 1TB Seagate (other disks on same SATA controller - nVidia MCP55
 work fine). It just hangs with:
 ```
-BSY never cleared
+viaide2: BSY never cleared, status 0x80
 ```
+NOTE: after 5 minutes or so, kernel will ignore this disk and continue boot. However without HDD it is
+not much use...
 
 It seems that I'm not alone:
 - https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk
 
 Also others posts (unclear which NetBSD versions are affected):
 - https://mail-index.netbsd.org/netbsd-users/2015/03/27/msg015987.html
-I suspect that NetBSD somehow enables 4k sectors while old SATA controller
-supports 512 byte sectors only(?)
 
 How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
 
 - Good News! DDB in-kernel Debugger is enabled in `GENERIC` kernel!
   So just boot-up standard installation ISO: `NetBSD-9.3-amd64.iso`
-- once it freezes on message `BSY never cleared` - our time has come.
+- or even better use `boot -d` to stop in DDB right after boot (see below).
+  You can also increase message verbosity with `-v` or even more with `-x`
+- once it freezes on message `BSY never cleared` - our time has come. Here is output
+  from null-modem cable connection (see text below):
+  ```
+  viaide2 at pci0 dev 5 function 1: NVIDIA MCP55 Serial ATA Controller (rev. 0xa2)
+  viaide2: using ioapic0 pin 21 for native-PCI interrupt
+  atabus3 at viaide2 channel 0
+  atabus4 at viaide2 channel 1
+  viaide2 port 1: device present, speed: 3.0Gb/s
+  viaide2: BSY never cleared, status 0x80
+  ```
 - just press `Ctrl`-`Alt`-`ESC` to invoke DDB
 - you should see prompt `db{0}>`
 - now enter command `show all procs`
-- you should see output like:
-
-  ![ddb(4) in-kernel-debugger prompt](files/netbsd-ddb/netbsd-show-all-procs-pg1-crop.jpg)
-
 - press `SPACE` to get next page. Notice our suspect called `atarst`:
 
-  ![ddb(4) atarst](files/netbsd-ddb/netbsd-show-all-procs-atarst-crop.jpg)
-  
-- notice LWP number `35` and more important address: `ffffb3d91e6741a0`
-- to show stacktrace for this LWP you have to type `trace/a ffffb3d91e6741a0`
+  ```
+  PID    LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
+  0       35 3   1       200   ffff88d0d467c1a0            atabus4 atarst
+  ```
+- notice LWP number `35` and more important address: `ffff88d0d467c1a0`
+- to show stacktrace for this LWP you have to type `trace/a ffff88d0d467c1a0 `
 - now you should see nice stacktrace like this:
 
-  ![ddb(4) atarst stacktrace](files/netbsd-ddb/netbsd-ddb-sata-stacktrace-crop.jpg)
+  ```
+  trace/a ffff88d0d467c1a0
+  trace: pid 0 lid 35 at 0xffffca80aead2dc0
+  sleepq_block() at netbsd:sleepq_block+0xbb
+  kpause() at netbsd:kpause+0x10b
+  __wdcwait_reset() at netbsd:__wdcwait_reset+0x162
+  wdcreset() at netbsd:wdcreset+0x7d
+  wdc_sataprobe() at netbsd:wdc_sataprobe+0x17a
+  atabusconfig() at netbsd:atabusconfig+0x65
+  atabus_thread() at netbsd:atabus_thread+0x6d
+  ```
   
 And this is so far all. I need to
 - bring Null-modem serial cable
@@ -473,6 +494,106 @@ So far we can train in building NetBSD kernel:
   make depend
   make
   ```
+
+Using null-modem cable to capture console messages:
+- on Client (so far openSUSE LEAP 15.4) I installed
+  ```bash
+  sudo zypper in minicom
+  # give yourself access to USB CDC serial device:
+  sudo /usr/sbin/usermod -G dialout -a $USER
+  # relogin or run in current shell
+  newgrp dialout
+  ```
+- running Client on RS-232 (using USB CDC<->RS232 + null-modem
+  cable connected directly to COM1 port on Target (where NetBSD
+  will boot)
+  ```bash
+  minicom -C logs/netbsd-`date '+%s'`.log -b 115200 -8 -D /dev/ttyUSB0
+  ```
+  - remember to use `Ctrl`-`a` followed by `z` (without holding
+    Ctrl to get Minicom help.
+- now on Target: boot FreeBSD from CD this way:
+- at boot prompt select `3` to enter boot menu
+- press `?` to see help.
+- now enter:
+  ```
+  consdev com0,115200
+  ```
+- immediately your console should be redirected from VGA to 1st serial port
+  (known as `COM1` under DOS/Windows... and you should see output like:
+  ```
+  >> NetBSD/x86 BIOS Boot, Revision 5.11 (Thu Aug  4 15:30:37 UTC 2022) (from NetBSD 9.3)
+  >> Memory: 639/3111744 k
+  ```
+
+As first task we want to just grab all console messages until lockup, so enter:
+```
+dev cd0a:
+boot
+```
+
+Waiting some time, until kernel freezes, then we exit minicom by pressing
+`Ctrl`-`a` followed by `x` (or followed by `z` for Help). Now we should
+have full kernel log in logs/netbsd-TIMESTAMP.log
+
+
+Now we will try to use  [ddb(4) -- in-kernel debugger](https://man.netbsd.org/ddb.4):
+- reset Target computer and again go to boot menu in NetBSD CD.
+- again start Minicom on Client using already shown command
+- again enter on Target:  `consdev com0,9600`
+- and type (on Minicom) to break at debugger on kernel startup:
+  ```
+  boot -d
+  ```
+- after a while you should see DDB prompt:
+  ```
+  Stopped in pid 0.1 (system) at  netbsd:breakpoint+0x5:  leave
+  db{0}>
+  ```
+- now we will try to enable debug messages by modifying various kernel variables:
+  ```
+  write wdcdebug_atapi_mask ff
+  write atadebug_mask ff
+  ```
+- and continue boot by issuing `c` and ENTER
+- we should see more detailed messages
+
+- trying again and dumping stuck code (`-v` is for verbose messages):
+  ```
+  boot -dv
+  ```
+- in DDB issue again these 3 commands:
+  ```
+  write wdcdebug_atapi_mask ff
+  write atadebug_mask ff
+  c
+  ```
+- after freeze on `BSY never cleared` issue `Ctrl`-`f` to send
+  break and stop at DDB again:
+  ```
+  show procs
+  ```
+- notice these lines:
+  ```
+  PID    LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
+  0       35 3   1       200   ffff88d0d467c1a0            atabus4 atarst
+  ```
+- to get stacktrace try:
+  ```
+  trace/a ffff88d0d467c1a0
+  trace: pid 0 lid 35 at 0xffffca80aead2dc0
+  sleepq_block() at netbsd:sleepq_block+0xbb
+  kpause() at netbsd:kpause+0x10b
+  __wdcwait_reset() at netbsd:__wdcwait_reset+0x162
+  wdcreset() at netbsd:wdcreset+0x7d
+  wdc_sataprobe() at netbsd:wdc_sataprobe+0x17a
+  atabusconfig() at netbsd:atabusconfig+0x65
+  atabus_thread() at netbsd:atabus_thread+0x6d
+  ```
+
+- NOTE: I have found that after around 5 minutes kernel will give up and continue boot
+  but without detecting our HDD....
+
 
 # Resources
 
