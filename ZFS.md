@@ -355,4 +355,41 @@ Here are pointers to ZFS I'm currently studying:
 > for Proxmox is here:
 > - https://www.osso.nl/blog/proxmox-virtio-blk-disk-by-id/
 
+# Recover GRUB in Proxmox/ZFS
+
+When I played with [[NetBSD]] it overwrote my MBR where was GRUB from Proxmox
+on ZFS - the only bootloader capable to boot Proxmox, OpenBSD and NetBSD on my setup
+(GPT+BIOS).
+
+There is no obvious guide how to boot Rescue Proxmox VE/Linux
+ with working ZFS support (too many known boot media failed).
+
+I had to do this:
+- boot Proxmox ISO `proxmox-ve_7.4-1.iso`
+- select `Advanced Mode` (`Recovery mode` failed with terrible errors)
+- exit 1st shell (it contains useless RAMdisk without ZFS module)
+- wait till 2nd shell - you should see message about loading ZFS module before this
+  shell
+- now we have to use ZFS black magic (or art):
+  
+```bash
+mkdir /mnt/zfs
+zpool import -R /mnt/zfs -f rpool
+# now your complete Proxmox/ZFS should be mounted on /mnt/zfs
+# to continue we have to bind-mount /sys /proc and /dev as usual:
+mount --bind /proc /mnt/zfs/proc
+mount --bind /dev /mnt/zfs/dev
+mount --bind /sys /mnt/zfs/sys
+# finally chroot
+chroot /mnt/zfs
+# restore GRUB in MBR in my case:
+/usr/sbin/grub-install.real /dev/sda
+# unmount everything using
+umount /mnt/zfs/proc
+umount /mnt/zfs/dev
+umount /mnt/zfs/sys
+# and this magic command unmounts zfs:
+zfs export rpool
+```
+Now you can reboot to your Proxmox/HDD and it should work...
 
