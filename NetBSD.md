@@ -439,7 +439,27 @@ Also others posts (unclear which NetBSD versions are affected):
 >
 > I think that I found fix! See
 > - https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk/5
-
+> - simply apply this patch to NetBSD 9.3-RELEASE kernel:
+>
+> ```diff
+> --- /root/sata_subr.c	2023-05-13 07:38:30.264874166 +0000
+> +++ /usr/src/sys/dev/ata/sata_subr.c	2023-05-13 07:40:24.075628047 +0000
+> @@ -93,8 +93,10 @@
+>  	 * the device. It doesn't hurt for other devices.
+>  	 */
+>  	bus_space_write_4(sata_t, scontrol_r, 0, 0);
+> -	scontrol = SControl_IPM_NONE | SControl_SPD_ANY | SControl_DET_INIT;
+> +	scontrol = SControl_IPM_NONE | SControl_SPD_G1 | SControl_DET_INIT;
+>  	bus_space_write_4(sata_t, scontrol_r, 0, scontrol);
+> +	aprint_normal("%s port %d: enforcing SATA1 speed at 1.5Gb/s\n",
+> +		    device_xname(chp->ch_atac->atac_dev), chp->ch_channel);
+>  
+>  	ata_delay(chp, 50, "sataup", flags);
+>  	scontrol &= ~SControl_DET_INIT;
+> ```
+> 
+> And boot this kernel - it will force to use slowest SATA-1 speed 1.5Gb/s
+> instead of auto-negotiation (SATA-II 3.0Gb/s in case of this HDD).
 
 How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
 
