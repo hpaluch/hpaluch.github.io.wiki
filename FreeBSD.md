@@ -19,7 +19,7 @@ only option to keep FreeBSD up to date).
 
 So many years later (frustrated with systemd, snapcrap and flatpack future)
 I decided it to try it again using (`FreeBSD-13.1-RELEASE-amd64-disc1.iso`)
-on old MSI with NVidia chipsset MCP55. However I'm simply not lucky - I was immediately
+on old MSI with NVidia chipset MCP55. However I'm simply not lucky - I was immediately
 hit with random files corruptions - even just reboot was enough to corrupt some additional
 files. It seems to be known issue with FreeBSD and NVidia MCP55 chipset as can be seen
 on:
@@ -31,11 +31,35 @@ on:
 - https://lists.freebsd.org/pipermail/freebsd-current/2008-March/084012.html
 - https://lists.freebsd.org/pipermail/freebsd-amd64/2008-September/011496.html
 
-And because this chipset is obsolete it is unlikely that it will be resolved.
-
-However out of curiosity I can try other SATA controller (I have somewhere 
-PCI SATA Controller made by Silicon Image (SII) - so I can try it and
-rule out if MCP55 is cause of corruption or not.
+> Good news!
+>
+> I have found that this MCP55 chipset works on FreeBSD 13.2 without problem as long as 
+> only SATA-1 (1.5Gb/s) mode is used. I already know from [[NetBSD]] issues (in that
+> case with 1TB Seagate) that SATA-2 is somehow troublesome on this chipset/MB.
+>
+> At least this SATA-1 HDD seems to work well without data corruption:
+> 
+> ```
+> pciconf -ll | egrep '^(drv|atapci2)'
+> drv     selector        class    rev  hdr  vendor device subven subdev
+> atapci2@pci0:0:5:1:     010185   a2   00   10de   037f   1462   7250
+>
+> dmesg
+> atapci2: <nVidia nForce MCP55 SATA300 controller> \
+>   port 0xb880-0xb887,0xb800-0xb803,0xb480-0xb487,0xb400-0xb403,0xb080-0xb08f \
+>   mem 0xfcdf8000-0xfcdf8fff irq 22 at device 5.1 on pci0
+> ata5: <ATA channel> at channel 1 on atapci2
+> pass1 at ata5 bus 0 scbus5 target 0 lun 0
+> pass1: <Maxtor 6B200M0 BANC1980> ATA-7 SATA 1.x device
+> pass1: 150.000MB/s transfers (SATA 1.x, UDMA5, PIO 8192bytes)
+> ada0 at ata5 bus 0 scbus5 target 0 lun 0
+> ada0: <Maxtor 6B200M0 BANC1980> ATA-7 SATA 1.x device
+> ada0: 150.000MB/s transfers (SATA 1.x, UDMA5, PIO 8192bytes)
+> ada0: 194481MB (398297088 512 byte sectors)
+> ```
+> I plan to make modified kernel that wil unconditionally limit SATA transfers to SATA 1.x
+> and see if corruption will cease...
+>
 
 ## Workaround: Using PCI SATA controller
 
@@ -49,6 +73,9 @@ atapci4: <SiI 3112 SATA150 controller>
   irq 16 at device 1.0 on pci1
 ```
 No longer FS corruption observed.
+
+> However found that this SiI controller will simply freeze after Identify phase, when
+> connected to new Seagate 1TB disk - see [[NetBSD]] page for details.
 
 # How to detect FS corruption
 
@@ -92,7 +119,7 @@ firewall_logdeny=YES
 To see current rules you can try `ipfw list`
 
 To see what is happening under hood and how are rules constructed
-please look direclty into `/etc/rc.firewall` script.
+please look directly into `/etc/rc.firewall` script.
 
 # Downloading sources
 
