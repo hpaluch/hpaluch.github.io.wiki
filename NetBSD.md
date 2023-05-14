@@ -439,6 +439,7 @@ Also others posts (unclear which NetBSD versions are affected):
 >
 > I think that I found fix! See
 > - https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk/5
+> - reported here: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57407
 > - simply apply this patch to NetBSD 9.3-RELEASE kernel:
 >
 > ```diff
