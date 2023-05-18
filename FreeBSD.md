@@ -33,11 +33,10 @@ on:
 
 > Good news!
 >
-> I have found that this MCP55 chipset works on FreeBSD 13.2 without problem as long as 
-> only SATA-1 (1.5Gb/s) mode is used. I already know from [[NetBSD]] issues (in that
-> case with 1TB Seagate) that SATA-2 is somehow troublesome on this chipset/MB.
->
-> At least this SATA-1 HDD seems to work well without data corruption:
+> I have found that this MCP55 chipset works on FreeBSD 13.2 without problem
+> in one of 2 conditions:
+> 1. with very old SATA-1 drive (tested 200GB Maxtor)
+> 2. in safe-mode
 > 
 > ```
 > pciconf -ll | egrep '^(drv|atapci2)'
@@ -59,7 +58,59 @@ on:
 > ```
 > I plan to make modified kernel that wil unconditionally limit SATA transfers to SATA 1.x
 > and see if corruption will cease...
->
+
+I'm now exploring what options in Safe mode are required. Important: FreeBSD 13.2
+no longer use Forth menu (`/boot/*.4th`) but rather LUA in `/boot/lua/*.lua`.
+Here is simple way how I verified that LUA is used by this patch:
+```diff
+--- /boot/lua/menu.lua.orig	2023-04-07 06:24:33.000000000 +0200
++++ /boot/lua/menu.lua	2023-05-18 18:20:33.738859000 +0200
+@@ -170,7 +170,7 @@
+ 		},
+ 		{
+ 			entry_type = core.MENU_SEPARATOR,
+-			name = "Boot Options:",
++			name = "Boot Options (HP):",
+ 		},
+ 		-- acpi
+ 		{
+```
+
+I have verified that upon reboot that submenu changed. Now I have
+to study `/boot/lua/core.lua`:
+```lua
+-- /boot/lua/core.lua
+local default_safe_mode = false
+
+function core.setSafeMode(safe_mode)
+	if safe_mode == nil then
+		safe_mode = not core.sm
+	end
+	if safe_mode then
+		loader.setenv("kern.smp.disabled", "1")
+		loader.setenv("hw.ata.ata_dma", "0")
+		loader.setenv("hw.ata.atapi_dma", "0")
+		loader.setenv("hw.ata.wc", "0")
+		loader.setenv("hw.eisa_slots", "0")
+		loader.setenv("kern.eventtimer.periodic", "1")
+		loader.setenv("kern.geom.part.check_integrity", "0")
+	else
+		loader.unsetenv("kern.smp.disabled")
+		loader.unsetenv("hw.ata.ata_dma")
+		loader.unsetenv("hw.ata.atapi_dma")
+		loader.unsetenv("hw.ata.wc")
+		loader.unsetenv("hw.eisa_slots")
+		loader.unsetenv("kern.eventtimer.periodic")
+		loader.unsetenv("kern.geom.part.check_integrity")
+	end
+	core.sm = safe_mode
+end
+```
+
+I plan to bisect those safe mode options and see when the corruption will
+again occur...
+
+
 
 ## Workaround: Using PCI SATA controller
 
