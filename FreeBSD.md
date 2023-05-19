@@ -5,6 +5,7 @@ Originally I happily used Linux distribution MCC Interim 1.0+ with kernel
 1.0.4 on AMD 386SX machine with 4MB of RAM and 40MB IDE IBM disk.
 
 However Linux kernel 1.2.x introduced serious issues:
+
 * it crashed on 1st access on Floppy driver, because of DMA overrun (kernel 1.0.x
   worked without problems on same HW). This was many years later found and fixed.
 * Linux console started to be terribly slow - especially when using colors compared to 
@@ -23,6 +24,7 @@ on old MSI with NVidia chipset MCP55. However I'm simply not lucky - I was immed
 hit with random files corruptions - even just reboot was enough to corrupt some additional
 files. It seems to be known issue with FreeBSD and NVidia MCP55 chipset as can be seen
 on:
+
 - https://lists.freebsd.org/pipermail/freebsd-stable/2008-July/043427.html
 - https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?revision=198479&view=markup
 - https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?r1=198479&r2=198478&pathrev=198479
@@ -35,8 +37,9 @@ on:
 >
 > I have found that this MCP55 chipset works on FreeBSD 13.2 without problem
 > in one of 2 conditions:
+>
 > 1. with very old SATA-1 drive (tested 200GB Maxtor)
-> 2. in safe-mode
+> 2. in safe-mode (Boot menu Options -> Safe Mode: On)
 > 
 > ```
 > pciconf -ll | egrep '^(drv|atapci2)'
@@ -365,19 +368,23 @@ linker_load_file: /boot/modules/vboxdrv.ko - unsupported file type
 Safe way described in manual is to build everything from source, however it would
 take ages to build gcc12, Qt5 of X11 libraies. So I rather used "hybrid"
 aproach:
+
 - first install these packages to speed-up builds as much as possible
   (NOTE: I expect that you already installed X11 including libraries as shown
   in above text):
+
   ```bash
   pkg install gcc12 qt5
   ```
 - now build and install kernel *modules* only:
+
   ```bash
   cd /usr/ports/emulators/virtualbox-ose-kmod
   make install
   # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS 
   ```
 - now try to manually load module and verify that it does not fail
+
   ```bash
   kldload vboxdrv
   kldstat 
@@ -391,20 +398,24 @@ aproach:
    5    1 0xffffffff82b48000    5a0d0 vboxdrv.ko
   ```
 - now it should be safe to install Package:
+
   ```bash
   pkg install virtualbox-ose
   ```
 
 And we must follow several instructions:
 - append to `/boot/loader.conf`
+
   ```
   echo 'vboxdrv_load="YES"' >> /boot/loader.conf
   ```
 - append to `/etc/rc.conf`:
+
   ```
   echo 'vboxnet_enable="YES"' >> /etc/rc.conf
   ```
 - add your unprivileged user to group `vboxusers`:
+
   ```bash
   doas pw groupmod vboxusers -m $USER
   ```
@@ -424,11 +435,13 @@ properly.
 # FreeBSD and GDB
 
 You have to install package first:
+
 ```bash
 pkg install gdb
 ```
 
 Now very important thing:
+
 - you want to put breakpoint to `write(2)` system call.
 - however libc actually uses `__sys_write` symbol (the `write` is weak alias to this internal function)
 - so to properly break at `write(2)` you have to do this
@@ -464,6 +477,7 @@ reakpoint 1.2, _write () at _write.S:4
 
 Here are references for `write` vs. `__sys_write` - not sure which one
 is most important:
+
 ```
 cd /usr/src/lib/libc]
 fgrep -r __sys_write
@@ -479,9 +493,11 @@ fgrep -r __sys_write
 ```
 
 I used that knowledge to find, why `zpool create` command wipes disklabel:
+
 - https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=271262#c2
 
 Also another issues with `bsdinstall`:
+
 - https://groups.google.com/g/mpc.lists.freebsd.stable/c/01_kI2CdOrs
 
 # Resources
