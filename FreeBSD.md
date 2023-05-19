@@ -107,9 +107,18 @@ function core.setSafeMode(safe_mode)
 end
 ```
 
-I plan to bisect those safe mode options and see when the corruption will
-again occur...
+Doing bisection this line is important (as expected):
+```lua
+loader.setenv("hw.ata.ata_dma", "0")
+```
 
+Tried lower DMA mode (based on https://forums.freebsd.org/threads/how-to-add-command-to-boot.49556/) using:
+```lua
+-- loader.setenv("hw.ata.ata_dma", "0")
+loader.setenv("hint.ata.5.mode", "UDMA33")
+```
+The `camcontrol negotiate ada0` showed: `UDMA2`
+- unfortunately corruption occured even at this transfer speed.
 
 
 ## Workaround: Using PCI SATA controller
