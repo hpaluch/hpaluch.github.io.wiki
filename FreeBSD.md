@@ -99,12 +99,7 @@ function core.setSafeMode(safe_mode)
 		loader.setenv("kern.geom.part.check_integrity", "0")
 	else
 		loader.unsetenv("kern.smp.disabled")
-		loader.unsetenv("hw.ata.ata_dma")
-		loader.unsetenv("hw.ata.atapi_dma")
-		loader.unsetenv("hw.ata.wc")
-		loader.unsetenv("hw.eisa_slots")
-		loader.unsetenv("kern.eventtimer.periodic")
-		loader.unsetenv("kern.geom.part.check_integrity")
+        -- omited ...
 	end
 	core.sm = safe_mode
 end
@@ -120,6 +115,45 @@ Tried lower DMA mode (based on https://forums.freebsd.org/threads/how-to-add-com
 -- loader.setenv("hw.ata.ata_dma", "0")
 loader.setenv("hint.ata.5.mode", "UDMA33")
 ```
+- NOTE: You can find valid DMA modes in `ata_str2mode()` function
+  on: https://cgit.freebsd.org/src/tree/sys/dev/ata/ata-all.c#n692 (as of May 2023)
+
+  ```c
+  // sys/dev/ata/ata-all.c
+  static int
+  ata_str2mode(const char *str)
+  {
+  
+  	if (!strcasecmp(str, "PIO0")) return (ATA_PIO0);
+  	if (!strcasecmp(str, "PIO1")) return (ATA_PIO1);
+  	if (!strcasecmp(str, "PIO2")) return (ATA_PIO2);
+  	if (!strcasecmp(str, "PIO3")) return (ATA_PIO3);
+  	if (!strcasecmp(str, "PIO4")) return (ATA_PIO4);
+  	if (!strcasecmp(str, "WDMA0")) return (ATA_WDMA0);
+  	if (!strcasecmp(str, "WDMA1")) return (ATA_WDMA1);
+  	if (!strcasecmp(str, "WDMA2")) return (ATA_WDMA2);
+  	if (!strcasecmp(str, "UDMA0")) return (ATA_UDMA0);
+  	if (!strcasecmp(str, "UDMA16")) return (ATA_UDMA0);
+  	if (!strcasecmp(str, "UDMA1")) return (ATA_UDMA1);
+  	if (!strcasecmp(str, "UDMA25")) return (ATA_UDMA1);
+  	if (!strcasecmp(str, "UDMA2")) return (ATA_UDMA2);
+  	if (!strcasecmp(str, "UDMA33")) return (ATA_UDMA2);
+  	if (!strcasecmp(str, "UDMA3")) return (ATA_UDMA3);
+  	if (!strcasecmp(str, "UDMA44")) return (ATA_UDMA3);
+  	if (!strcasecmp(str, "UDMA4")) return (ATA_UDMA4);
+  	if (!strcasecmp(str, "UDMA66")) return (ATA_UDMA4);
+  	if (!strcasecmp(str, "UDMA5")) return (ATA_UDMA5);
+  	if (!strcasecmp(str, "UDMA100")) return (ATA_UDMA5);
+  	if (!strcasecmp(str, "UDMA6")) return (ATA_UDMA6);
+  	if (!strcasecmp(str, "UDMA133")) return (ATA_UDMA6);
+  	return (-1);
+  }
+  ```
+- also did not work:
+  - `UDMA0`, `UDMA2`, `UDMA44`
+  - non-smp mode
+  - ACPI mode
+  
 The `camcontrol negotiate ada0` showed: `UDMA2`
 - unfortunately corruption occured even at this transfer speed.
 
@@ -499,6 +533,49 @@ I used that knowledge to find, why `zpool create` command wipes disklabel:
 Also another issues with `bsdinstall`:
 
 - https://groups.google.com/g/mpc.lists.freebsd.stable/c/01_kI2CdOrs
+
+# Building kernel without modules
+
+In my case FreeBSD 13.2 does not need any module and I want to copy build kernel
+to another machine. To do this I do:
+
+```bash
+# on build machine
+cp /usr/share/examples/etc/make.conf /etc/
+```
+
+Now I edit `/etc/make.conf` this way:
+
+```make
+# on build machine
+# uncomment this line and empty list of modules
+MODULES_OVERRIDE=
+```
+
+Now we will build kernel traditional way (similar to [[NetBSD]]):
+
+```bash
+# on build machine
+cd /usr/src/sys/amd64/conf/
+cp GENERIC HP_SATA
+vim HP_SATA # now replace "ident GENERIC" with "ident HP_SATA"
+config HP_SATA
+cd ../compile/HP_SATA/
+make cleandepend && make depend
+# now just build (should be enough even after code change)
+make
+scp kernel root@TARGET_MACHINE:/root
+```
+
+Finally backup kernel on Target machine and install new kernel:
+
+```bash
+# on TARGET machine
+cd /boot/kernel
+cp kernel kernel.old
+cp /root/kernel .
+```
+
 
 # Resources
 
