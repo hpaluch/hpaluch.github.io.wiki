@@ -157,6 +157,42 @@ loader.setenv("hint.ata.5.mode", "UDMA33")
 The `camcontrol negotiate ada0` showed: `UDMA2`
 - unfortunately corruption occured even at this transfer speed.
 
+This patch that forces SATA-1 speed (similar to my [[NetBSD]] hack for 1TB Seagate freeze)
+significantly *reduces* (but not *eliminates*) data corruption:
+
+```diff
+--- /root/ata-sata.c	2023-05-20 17:53:12.287459000 +0200
++++ /usr/src/sys/dev/ata/ata-sata.c	2023-05-20 20:18:11.613931000 +0200
+@@ -154,14 +154,25 @@
+ int
+ ata_sata_phy_reset(device_t dev, int port, int quick)
+ {
++    const int PATCH_DEV_UNIT=5;
+     struct ata_channel *ch = device_get_softc(dev);
+-    int loop, retry, sata_rev;
++    int loop, retry, sata_rev,dev_unit=0;
+     uint32_t val, val1;
+ 
++    dev_unit = device_get_unit(dev);
+     sata_rev = ch->user[port < 0 ? 0 : port].revision;
++
++    if (dev_unit == PATCH_DEV_UNIT){
++	    sata_rev = 1; // FORCE Liks RESET to SATA-1 SPEED
++            device_printf(dev, "HPv6-PATCH:%d devunit='%d': FORCING SATA-1 sata_rev=0x%x quick=%d, port=%d\n",
++			    __LINE__,dev_unit,sata_rev, quick, port);
++    }
++
+     if (sata_rev > 0)
+ 	quick = 0;
+ 
++    device_printf(dev, "HPv6:%d devunit='%d' sata_rev=0x%x quick=%d, port=%d\n",__LINE__,dev_unit,sata_rev, quick, port);
++
+     if (quick) {
+ 	if (ata_sata_scr_read(ch, port, ATA_SCONTROL, &val))
+ 	    return (0);
+```
+I plan to test slower DMA modes that UDMA5 - if it will have effect...
+
 
 ## Workaround: Using PCI SATA controller
 
