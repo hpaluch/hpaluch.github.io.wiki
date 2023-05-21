@@ -38,29 +38,13 @@ on:
 > I have found that this MCP55 chipset works on FreeBSD 13.2 without problem
 > in one of 2 conditions:
 >
-> 1. with very old SATA-1 drive (tested 200GB Maxtor)
+> 1. With very old SATA-1 PCI SiI3112 controller
 > 2. in safe-mode (Boot menu Options -> Safe Mode: On)
 > 
-> ```
-> pciconf -ll | egrep '^(drv|atapci2)'
-> drv     selector        class    rev  hdr  vendor device subven subdev
-> atapci2@pci0:0:5:1:     010185   a2   00   10de   037f   1462   7250
->
-> dmesg
-> atapci2: <nVidia nForce MCP55 SATA300 controller> \
->   port 0xb880-0xb887,0xb800-0xb803,0xb480-0xb487,0xb400-0xb403,0xb080-0xb08f \
->   mem 0xfcdf8000-0xfcdf8fff irq 22 at device 5.1 on pci0
-> ata5: <ATA channel> at channel 1 on atapci2
-> pass1 at ata5 bus 0 scbus5 target 0 lun 0
-> pass1: <Maxtor 6B200M0 BANC1980> ATA-7 SATA 1.x device
-> pass1: 150.000MB/s transfers (SATA 1.x, UDMA5, PIO 8192bytes)
-> ada0 at ata5 bus 0 scbus5 target 0 lun 0
-> ada0: <Maxtor 6B200M0 BANC1980> ATA-7 SATA 1.x device
-> ada0: 150.000MB/s transfers (SATA 1.x, UDMA5, PIO 8192bytes)
-> ada0: 194481MB (398297088 512 byte sectors)
-> ```
-> I plan to make modified kernel that wil unconditionally limit SATA transfers to SATA 1.x
-> and see if corruption will cease...
+> In the past my old SATA-1 Maxtor driver *worked* without data corruption even
+> on MCP55 chipset - however when I made big installation (all 3 BSDs across whole
+> driver) - the corruption occured even on Maxtor + MCP55...
+
 
 I'm now exploring what options in Safe mode are required. Important: FreeBSD 13.2
 no longer use Forth menu (`/boot/*.4th`) but rather LUA in `/boot/lua/*.lua`.
@@ -191,7 +175,27 @@ significantly *reduces* (but not *eliminates*) data corruption:
  	if (ata_sata_scr_read(ch, port, ATA_SCONTROL, &val))
  	    return (0);
 ```
-I plan to test slower DMA modes that UDMA5 - if it will have effect...
+
+Nope it does not help...
+
+However this one - I just copied all DMA quirks from `ata-siiliconimage.c` to `ata-nvidia.c`
+seems to do the trick:
+
+```diff
+--- /root/ata-nvidia.c	2023-05-21 16:55:02.982165000 +0200
++++ /usr/src/sys/dev/ata/chipsets/ata-nvidia.c	2023-05-21 17:00:16.699407000 +0200
+@@ -266,6 +266,10 @@
+     ch->hw.status = ata_nvidia_status;
+     ch->flags |= ATA_NO_SLAVE;
+     ch->flags |= ATA_SATA;
++
++    device_printf(ch->dev, "HPv9: %s:%d activating DMA quirks\n",__FILE__,__LINE__);
++    ch->dma.boundary = 8192;
++    ch->dma.segsize = 15 * DEV_BSIZE;
+     return 0;
+ }
+```
+I need to do more rigorous testing to come to conclusion...
 
 
 ## Workaround: Using PCI SATA controller

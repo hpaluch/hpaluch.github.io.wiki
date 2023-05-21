@@ -2,6 +2,18 @@
 
 TODO ...
 
+# Notes on MBR install
+
+If you install OpenBSD to clean disk - without existing loader on MBR - you need to install MBR
+boot using:
+
+```bash
+fdisk -u wd0
+# confirm Yes
+```
+
+Otherwise  your BIOS will tell you famous `Missing operating system...`.
+
 
 # Booting OpenBSD from GPT+BIOS
 
