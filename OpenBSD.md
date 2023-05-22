@@ -47,6 +47,9 @@ Otherwise  your BIOS will tell you famous `Missing operating system...`.
 Officially it is not possible to boot OpenBSD from GPT via BIOS (only EFI supported).
 However if you have working Linux + Grub2 installation you can nicely boot it via GRUB.
 
+> Update - May 2023: This example now uses AHCI SATA3 controller (was on-board nVidia MCP55 SATA2 controller).
+> Therefore disk name changed from `wd0` to `sd0`.
+
 Setup:
 
 First I installed Proxmox VE (which is basically Debian). It always creates
@@ -62,32 +65,41 @@ Device       Start        End    Sectors  Size Type
 /dev/sda3  2099200 1048576000 1046476801  499G Solaris /usr & Apple ZFS
 ```
 
-Then I normally booted OpenBSD 7.2 CD, selected Manual partition and created
+Then I normally booted OpenBSD 7.3 CD, selected Manual partition and created
 both another EFI + OpenBSD main partition (EFI created just to satisfy
 installer, we will not use it later). Here is OpenBSD fdisk output:
 
 ```
-fdisk wd0
-
-Disk: wd0       Usable LBA: 34 to 1953525134 [1953525168 Sectors]
+Disk: sd0       Usable LBA: 34 to 1953525134 [1953525168 Sectors]
    #: type                                 [       start:         size ]
 ------------------------------------------------------------------------
    0: BIOS Boot                            [          34:         2014 ]
    1: EFI Sys                              [        2048:      2097152 ]
    2: 6a898cc3-1dd2-11b2-99a6-080020736631 [     2099200:   1046476801 ]
    3: EFI Sys                              [  1048576001:       200000 ]
-   4: OpenBSD                              [  1048776001:    200000000 ]
+   4: OpenBSD                              [  1048776008:    200000184 ]
 ```
 Partition 3 should have EF id and partition 4 should have A6 ID (reserved for OpenBSD disklabel)
+
+> WARNING! Above OpenBSD partition (number 4) should be properly aligned!
+> For modern HDD it should be aligned to 8 sectors (4096 bytes), for SSD
+> It should be 2048 sectors (1MByte). Otherwise disk access will be very slow
+> because of "write amplification"!
+
 
 Then I manually edited disklabel using provided disklabel command, with following layout:
 
 ```
 #                size           offset  fstype [fsize bsize   cpg]
-  a:        179999999       1048776001  4.2BSD   2048 16384 12959 # /
-  b:         20000001       1228776000    swap                    # none
+  a:        183222968       1048776008  4.2BSD   2048 16384 12960 # /
+  b:         16777216       1231998976    swap                    # none
   c:       1953525168                0  unused                    
+...
 ```
+Again ensure that offset is properly aligned (8 sectors = 4 KB in this example)
+
+> Disclaimer: having just 1 partition for complete filesystem is NOT recommended
+> by OpenBSD maintainers. However I use it for evaluation. Just be warned...
 
 And finished installation.
 
@@ -104,11 +116,15 @@ menuentry "OpenBSD" {
 	insmod ufs2
 	insmod bsd
 	set root='(hd0,gpt5)'
-	kopenbsd -r wd0a /bsd
+    # wd0a for MCP55, SiI3112 and others
+    # sd0a for AHCI or real SCSI
+	kopenbsd -r sd0a /bsd
 	boot
 }
 ```
 Notes:
+- for AHCI or true SCSI you diskname will be `sd0a` instead of `wd0a`.
+  The `wd0a` is typically for legacy IDE drivers (including non-AHCI SATA controllers).
 - first `set root=hd0,gpt3` is necessary to hint Grub where it can find GRUB modules (otherwise
   `insmod`  will throw confusing error messages) - so `(hd0,gpt3)` is Linux installation with Grub2
 - second `set root=(hd0,gpt5)` is pointer to OpenBSD partition where is disklabel
