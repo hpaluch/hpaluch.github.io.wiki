@@ -2,6 +2,33 @@
 
 TODO ...
 
+# Notes on USB pendrive install
+
+When you install OpenBSD from USB pendrive there are two important things:
+
+1. You have to master `.img` image (NOT `.iso`! - it will not boot!), for example
+   `install73.img`
+
+2. When you are asked for location of installation sets:
+
+   - you have to answer `disk` (which can be easily overlooked) 
+   - then you have to specify disk - usually `sd1` (second "SCSI")
+   - then you will be presented with disklabel - there should be only 2 partitions
+     - `a` with FFS
+     - MSDOS partition
+   - select `a` partition
+   - now you can continue as usual - the offered path should be fine.
+     - confirm installation without signature check.
+
+# Notes on partitioning
+
+You have to manually ensure proper partition align:
+
+1. for recent HDD align on 4KB = 8 sectors - so your partition start
+   and partition size should be dividable by 8 (without reminder)
+1. for SSD you should align on 1MB = 2048 sectors - so your partition
+   start and size should be dividable by 2048 (without reminder)
+
 # Notes on MBR install
 
 If you install OpenBSD to clean disk - without existing loader on MBR - you need to install MBR
