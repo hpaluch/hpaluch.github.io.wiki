@@ -29,6 +29,8 @@ You have to manually ensure proper partition align:
 1. for SSD you should align on 1MB = 2048 sectors - so your partition
    start and size should be dividable by 2048 (without reminder)
 
+I simply use calculator on mobile phone to verify that numbers are properly aligned.
+
 # Notes on MBR install
 
 If you install OpenBSD to clean disk - without existing loader on MBR - you need to install MBR
@@ -141,4 +143,20 @@ true for FreeBSD and NetBSD but OpenBSD - it uses disklabel even on GPT (so only
 can be used for OpenBSD).
 
 Then reboot and if you are lucky, your OpenBSD OS should start from GPT+BIOS disk :-)
+
+# Notes on packages
+
+
+## Smartctl
+
+You have to append whole disk label (`c` - virtual disklabel partition containing whole disk)
+to device name when using smartctl:
+```bash
+pkg_add smartmontools
+# for IDE, ATA, and non-AHCI SATA
+smartctl -a /dev/wd0c
+# for AHCI SATA or SCSI
+smartctl -a /dev/sd0c
+```
+
 
