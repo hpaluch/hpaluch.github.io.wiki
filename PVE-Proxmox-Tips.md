@@ -17,6 +17,29 @@ Notable highlights:
 * also supports Software QEMU mode (slow, but useful when you have no HW virtualization - for example
   when running as nested VM on older CPU).
 
+# Traps
+
+If you use LVM and/or ZFS, please be aware that you can't put 2 HDDs with installed Proxmox to single PC.
+It will fail with error "duplicate VG" or with error "duplicate ZFS pool"...
+
+In my case I rather renamed VG:
+- original pointer is here:
+  - https://forum.proxmox.com/threads/change-startup-volume-group-from-pve-to-custom-vg-name.91116/
+- booting Proxmox install ISO in Advanced mode
+- exiting 1st RAMdisk shell (pretty useless)
+- in 2nd shell (much more useful) I issued `vgrename pve pvessd`
+- and mounted original FS and updated VG names in its `/etc/fstab`
+- next you have to bind mount `/dev/`, `/proc/` and `/sys`
+- enter chroot
+- call `update-grub` in chroot
+- exit chroot
+- unmount all filesystems in chroot
+- reboot
+
+
+
+
+
 ## Putty SSH ciphers error
 
 If you get SSH connection error like
@@ -433,3 +456,14 @@ Trying Debian 11 guest on ext4 instead of BTRFS show no measurable difference. H
   user    5m51.097s
   sys     2m56.637s
   ```
+
+Retest: Proxmox Host installed just on single ext4 LV (removed lvm-thin, /var/lib/vz uses main `root` LV, using qcow2),
+and same Debian 11 VM on ext4:
+- build time:
+  ```
+  real    8m35.107s
+  user    5m44.194s
+  sys     2m42.038s
+  ```
+  - results are very consistent - on 2nd run just +/-1second.
+
