@@ -621,6 +621,23 @@ Now we will try to use  [ddb(4) -- in-kernel debugger](https://man.netbsd.org/dd
 - NOTE: I have found that after around 5 minutes kernel will give up and continue boot
   but without detecting our HDD....
 
+# Virtualization
+
+Used this guide: https://www.netbsd.org/docs/guide/en/chap-virt.html#chap-virt-qemu
+
+Unfortunately my CPU is not supported (as in case of [[FreeBSD]] and [[OpenBSD]]).
+
+```bash
+# modload nvmm
+
+modload: nvmm: Not supported
+
+# dmesg | tail -3 | sed 's/\[[^]]*\] *//'
+
+NVMM: SVM-NP not supported
+autoconfiguration error: nvmm: cpu not supported
+WARNING: module error: modcmd(CMD_INIT) failed for `nvmm', error 86
+```
 
 # Resources
 

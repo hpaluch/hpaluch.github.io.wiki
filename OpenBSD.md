@@ -159,4 +159,173 @@ smartctl -a /dev/wd0c
 smartctl -a /dev/sd0c
 ```
 
+## Virtualization
+
+According to https://www.openbsd.org/faq/faq16.html#Prerequisites
+
+> A CPU with nested paging support is required to use vmm(4).
+> Support can be checked by looking at the processor
+> feature flags: SLAT for AMD or EPT for Intel.
+
+I'm out of luck (I know that my CPU has not SLAT) - confirmed empty output on:
+```bash
+dmesg | egrep '(VMX/EPT|SVM/RVI)'
+```
+The dmesg shows a bit confusing message:
+```
+vmm0 at mainbus0: SVM
+```
+
+However verified that:
+```bash
+rcctl enable vmd
+rcctl start vmd         
+
+vmd(failed)
+
+# and in /var/log/messages
+vmd: /dev/vmm: Operation not supported by device
+```
+
+So KVM still rules...
+
+# OpenBSD trap when installing from libvirt/KVM IDE CD
+
+I have found that OpenBSD 7.3 produces fatal trap:
+```
+wdc_atapi_start: not ready, st = 50 fatal protection fault in supervisor mode
+trap type 4 code 0 rip ffffffff810089d9 cs 8 rflags 10282 cr2 2377bf000 cpl 6 rsp ffff8000150a2f50
+gsbase 0xffffffff818fbff0  kgsbase 0x0
+panic: trap type 4, code=0, pc=ffffffff810089d9
+syncing disks...6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6  giving up
+
+dump to dev 17,1 not possible
+rebooting...
+```
+
+This occurs under libvirt/KVM using IDE CD emulation and Virtio-BLK for disk.
+
+Already reported here:
+- https://marc.info/?l=openbsd-bugs&m=168400440825436&w=2
+
+
+When installing sets from CD (install iso is:  install73.iso )
+
+How to get messages?
+- when `boot` prompt appears press ESC or SPACE to stop countdown
+- then connect from regular console to libvirt console:
+  ```bash
+  # optional: log all messages:
+  script openbsd.log
+  virsh console --force openbsd7.3
+  ```
+- now back in VGA console issue this last command:
+  - see https://man.openbsd.org/man8/amd64/boot.8 for manual
+  ```
+  set tty com0
+  ```
+- this should be last message in VGA and you can now fully control OpenBSD from serial console
+
+Here are boot messages:
+```
+>> OpenBSD/amd64 CDBOOT 3.55
+boot> boot
+cannot open cd0a:/etc/random.seed: No such file or directory
+booting cd0a:/7.3/amd64/bsd.rd: ... redacted ..
+entry point at 0xffffffff81001000
+Copyright (c) 1982, 1986, 1989, 1991, 1993
+	The Regents of the University of California.  All rights reserved.
+Copyright (c) 1995-2023 OpenBSD. All rights reserved.  https://www.OpenBSD.org
+
+OpenBSD 7.3 (RAMDISK_CD) #1063: Sat Mar 25 10:41:49 MDT 2023
+    deraadt@amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
+real mem = 1056800768 (1007MB)
+avail mem = 1020813312 (973MB)
+random: good seed from bootblocks
+mainbus0 at root
+bios0 at mainbus0: SMBIOS rev. 2.8 @ 0xf59c0 (9 entries)
+bios0: vendor SeaBIOS version "rel-1.15.0-0-g2dd4b9b-rebuilt.opensuse.org" date 04/01/2014
+bios0: QEMU Standard PC (i440FX + PIIX, 1996)
+acpi0 at bios0: ACPI 1.0
+acpi0: tables DSDT FACP APIC WAET
+acpimadt0 at acpi0 addr 0xfee00000: PC-AT compat
+cpu0 at mainbus0: apid 0 (boot processor)
+cpu0: Intel(R) Celeron(R) CPU N3450 @ 1.10GHz, 360.80 MHz, 06-5c-09
+cpu0: FPU,VME,DE,PSE,TSC,MSR,PAE,MCE,CX8,APIC,SEP,MTRR,PGE,MCA,CMOV,PAT,PSE36,CFLUSH,MMX,FXSR,SSE,SSE2,SS,SSE3,PCLMUL,VMX,SSSE3,CX16,PDCM,SSE4.1,SSE4.2,x2APIC,MOVBE,POPCNT,DEADLINE,AES,XSAVE,RDRAND,HV,NXE,PAGE1GB,RDTSCP,LONG,LAHF,3DNOWP,PERF,FSGSBASE,TSC_ADJUST,SMEP,ERMS,MPX,RDSEED,SMAP,CLFLUSHOPT,SHA,UMIP,MD_CLEAR,IBRS,IBPB,STIBP,ARAT,XSAVEOPT,XSAVEC,XGETBV1,XSAVES
+cpu0: 32KB 64b/line 8-way D-cache, 32KB 64b/line 8-way I-cache, 4MB 64b/line 16-way L2 cache, 16MB 64b/line 16-way L3 cache
+cpu0: apic clock running at 999MHz
+ioapic0 at mainbus0: apid 0 pa 0xfec00000, version 11, 24 pins
+acpiprt0 at acpi0: bus 0 (PCI0)
+"ACPI0006" at acpi0 not configured
+acpipci0 at acpi0 PCI0
+com0 at acpi0 COM1 addr 0x3f8/0x8 irq 4: ns16550a, 16 byte fifo
+com0: console
+acpicmos0 at acpi0
+"PNP0A06" at acpi0 not configured
+"PNP0A06" at acpi0 not configured
+"PNP0A06" at acpi0 not configured
+"QEMU0002" at acpi0 not configured
+"ACPI0010" at acpi0 not configured
+acpicpu at acpi0 not configured
+pvbus0 at mainbus0: KVM
+pci0 at mainbus0 bus 0
+pchb0 at pci0 dev 0 function 0 "Intel 82441FX" rev 0x02
+"Intel 82371SB ISA" rev 0x00 at pci0 dev 1 function 0 not configured
+pciide0 at pci0 dev 1 function 1 "Intel 82371SB IDE" rev 0x00: DMA, channel 0 wired to compatibility, channel 1 wired to compatibility
+atapiscsi0 at pciide0 channel 0 drive 0
+scsibus0 at atapiscsi0: 2 targets
+cd0 at scsibus0 targ 0 lun 0: <QEMU, QEMU DVD-ROM, 2.5+> removable
+cd0(pciide0:0:0): using PIO mode 4, DMA mode 2
+pciide0: channel 1 disabled (no drives)
+"Intel 82371AB Power" rev 0x03 at pci0 dev 1 function 3 not configured
+vga1 at pci0 dev 2 function 0 "Red Hat QXL Video" rev 0x05
+vga1: aperture needed
+wsdisplay1 at vga1 mux 1
+wsdisplay1: screen 0 added (80x25, vt100 emulation)
+virtio0 at pci0 dev 3 function 0 "Qumranet Virtio Network" rev 0x00
+vio0 at virtio0: address 52:54:00:f4:0c:46
+virtio0: msix shared
+uhci0 at pci0 dev 4 function 0 "Intel 82801I USB" rev 0x03: apic 0 int 11
+uhci1 at pci0 dev 4 function 1 "Intel 82801I USB" rev 0x03: apic 0 int 10
+uhci2 at pci0 dev 4 function 2 "Intel 82801I USB" rev 0x03: apic 0 int 10
+ehci0 at pci0 dev 4 function 7 "Intel 82801I USB" rev 0x03: apic 0 int 11
+usb0 at ehci0: USB revision 2.0
+uhub0 at usb0 configuration 1 interface 0 "Intel EHCI root hub" rev 2.00/1.00 addr 1
+virtio1 at pci0 dev 5 function 0 "Qumranet Virtio Console" rev 0x00
+virtio1: no matching child driver; not configured
+virtio2 at pci0 dev 6 function 0 "Qumranet Virtio Storage" rev 0x00
+vioblk0 at virtio2
+scsibus1 at vioblk0: 1 targets
+sd0 at scsibus1 targ 0 lun 0: <VirtIO, Block Device, >
+sd0: 20480MB, 512 bytes/sector, 41943040 sectors
+virtio2: msix shared
+virtio3 at pci0 dev 7 function 0 "Qumranet Virtio Memory Balloon" rev 0x00
+virtio3: no matching child driver; not configured
+usb1 at uhci0: USB revision 1.0
+uhub1 at usb1 configuration 1 interface 0 "Intel UHCI root hub" rev 1.00/1.00 addr 1
+usb2 at uhci1: USB revision 1.0
+uhub2 at usb2 configuration 1 interface 0 "Intel UHCI root hub" rev 1.00/1.00 addr 1
+usb3 at uhci2: USB revision 1.0
+uhub3 at usb3 configuration 1 interface 0 "Intel UHCI root hub" rev 1.00/1.00 addr 1
+isa0 at mainbus0
+pckbc0 at isa0 port 0x60/5 irq 1 irq 12
+pckbd0 at pckbc0 (kbd slot)
+wskbd0 at pckbd0 mux 1
+wskbd0: connecting to wsdisplay1
+softraid0 at root
+scsibus2 at softraid0: 256 targets
+root on rd0a swap on rd0b dump on rd0b
+WARNING: CHECK AND RESET THE DATE!
+erase ^?, werase ^W, kill ^U, intr ^C, status ^T
+
+Welcome to the OpenBSD/amd64 7.3 installation program.
+(I)nstall, (U)pgrade, (A)utoinstall or (S)hell? i
+...
+```
+
+
+
+
+
+
 
