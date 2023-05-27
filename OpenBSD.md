@@ -215,21 +215,28 @@ Already reported here:
 When installing sets from CD (install iso is:  install73.iso )
 
 How to get messages?
+
 - when `boot` prompt appears press ESC or SPACE to stop countdown
 - then connect from regular console to libvirt console:
+
   ```bash
   # optional: log all messages:
   script openbsd.log
   virsh console --force openbsd7.3
   ```
+
 - now back in VGA console issue this last command:
+
   - see https://man.openbsd.org/man8/amd64/boot.8 for manual
+
   ```
   set tty com0
   ```
+
 - this should be last message in VGA and you can now fully control OpenBSD from serial console
 
 Here are boot messages:
+
 ```
 >> OpenBSD/amd64 CDBOOT 3.55
 boot> boot
@@ -327,10 +334,12 @@ Welcome to the OpenBSD/amd64 7.3 installation program.
 ```
 
 Problem:
+
 - we need to add `DDB` and `DDB_SAFE_CONSOLE` to RAMDISK (rd kernel).
 - the process is very special because basically there is added filesystem and
   result is gzippped
 - This `Makefile` looks promising:
+
   - `/usr/src/distrib/amd64/ramdisk_cd/Makefile`
   - and target of our interest is `bsd.gz`
 - here are interesting parts:
@@ -370,10 +379,12 @@ instbin: instbin.mk instbin.cache instbin.c
 instbin.conf: ${LISTS}
         awk -f ${UTILS}/makeconf.awk  ${LISTS} > instbin.conf
 ```
+
 - what is `instbin`? It is like Linux BusyBox - bundled binary containing all base commands
 - reference https://man.openbsd.org/release
 
 So what I'm doing:
+
 - install these sets: `sys` and `src`
 - modify this file:
 
@@ -393,13 +404,17 @@ So what I'm doing:
    option		NO_PROPOLICE
    option		BOOT_CONFIG
   ```
+
 - do not build kernel - i tneeds to get few ramdisk variables to build proeperly...
+
   ```bash
   cd /usr/src/sys/arch/amd64/conf
   config RAMDISK_CD
   # Do not buld kernel yet! - it needs few special ramdisk variables...
   ```
+
 - Now tricky part - short circuit to make kernel with ramdisk...
+
   ```bash
   cd /usr/src
   make obj
@@ -411,6 +426,7 @@ So what I'm doing:
   # don't do this BUILDUSER=root on production!
   make bsd.gz BUILDUSER=root
   ```
+
 - now `obj/bsd.gz` is your own(!) gzipped kernel with ramdisk!
 
 And voila!!!
@@ -423,32 +439,167 @@ wdc_atapi_start: not ready, st = 50
 kernel: protection fault trap, code=0
 Stopped at      wdcstart+0x19:  movl    0x58(%rdi),%eax
 ddb> trace
-wdcstart(ffff80000007c168,ffff80000007c168,ffff80000007c168,10,ffff800021712d88,10282) at wdcstart+0x19
-wdc_atapi_the_machine(ffff80000007c168,fffffd807e9aed08,2,ffff80000007c168,ffff80000007c168,fffffd807e9aed08) at wdc_atapi_the_machine+0x14a
-wdc_atapi_intr(ffff80000007c168,fffffd807e9aed08,1,ffff80000007c168,fffffd807e9aed08,ffff80000007c168) at wdc_atapi_intr+0x47
-wdcintr(ffff80000007c168,ffff80000007c168,ffff800000024dc0,0,6,1) at wdcintr+0xae
-intr_handler(ffff800021712ed8,ffff800000065500,ffff800000065680,ffffffff811f91b0,ffffffff81211216,ffff800021712ec8) at intr_handler+0x26
-Xintr_ioapic_edge14_untramp(0,ffffffff811f91b0,0,18041969,ffff800000024dc0,6) at Xintr_ioapic_edge14_untramp+0x18f
-Xspllower(0,0,ffff800000024d00,0,ffffffff81211455,602) at Xspllower+0xc
-scsi_xsh_runqueue(ffff800000024d00,ffff800000024d00,0,ffff800000024d00,ffff80000014b100,ffff800000023970) at scsi_xsh_runqueue+0xe3
-scsi_xsh_add(ffff800000023970,ffff800000023970,fffffd806ccfc700,ffff800000023800,fffffd806ccfc7f0,6) at scsi_xsh_add+0x80
-cdstrategy(fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc7f0,150) at cdstrategy+0xe4
-spec_strategy(ffff8000217130c0,ffff8000217130c0,fffffd806ccfc700,1f,ffffffff81141f01,ffff8000217130b0) at spec_strategy+0x3f
-VOP_STRATEGY(fffffd807de4f6c8,fffffd806ccfc700,fffffd806ccfc700,fffffd807de4f6c8,ffffffff8114026b,ffff8000217130e0) at VOP_STRATEGY+0x3c
-cd9660_strategy(ffff800021713130,ffff800021713130,fffffd806ccfc700,4,fffffd807e9d2970,fffffd807e9d2970) at cd9660_strategy+0xce
-VOP_STRATEGY(fffffd807e9d2970,fffffd806ccfc700,fffffd806ccfc700,fffffd807e9d2970,ffffffff8114026b,ffff800021713150) at VOP_STRATEGY+0x3c
-bio_doread(fffffd807e9d2970,1c1e,800,4,ffff800000148f00,20) at bio_doread+0x67
-breadn(fffffd807e9d2970,1bfe,800,ffff800000148e00,ffff800000148f00,20) at breadn+0x71
-cd9660_read(ffff8000217132b0,ffff8000217132b0,fffffd807edfb170,fffffd807e9d2970,0,ffff8000217133e0) at cd9660_read+0x12b
-VOP_READ(fffffd807e9d2970,ffff8000217133e0,0,fffffd807f7bff08,fffffd807f7bff08,ffff800000000000) at VOP_READ+0x31
-vn_read(fffffd807edfb170,ffff8000217133e0,0,fffffd807edfb170,fffffd807edfb170,20000) at vn_read+0xad
-dofilereadv(ffff8000216cd888,3,ffff8000217133e0,0,ffff8000217134a0,ffff8000216cd888) at dofilereadv+0x62
-sys_read(ffff8000216cd888,ffff800021713450,ffff8000217134a0,ffff8000216cd888,1000,2d0170000) at sys_read+0x43
-syscall(ffff800021713500,ffff800021713500,0,ffff8000216cd888,0,0) at syscall+0x201
-Xsyscall(0,3,0,3,0,238128000) at Xsyscall+0x128
+# reformatted
+wdcstart(ffff80000007c168,ffff80000007c168,ffff80000007c168,10,ffff800021712d88,10282)
+    at wdcstart+0x19
+wdc_atapi_the_machine(ffff80000007c168,fffffd807e9aed08,2,ffff80000007c168,ffff80000007c168,fffffd807e9aed08)
+    at wdc_atapi_the_machine+0x14a
+wdc_atapi_intr(ffff80000007c168,fffffd807e9aed08,1,ffff80000007c168,fffffd807e9aed08,ffff80000007c168)
+    at wdc_atapi_intr+0x47
+wdcintr(ffff80000007c168,ffff80000007c168,ffff800000024dc0,0,6,1)
+    at wdcintr+0xae
+intr_handler(ffff800021712ed8,ffff800000065500,ffff800000065680,ffffffff811f91b0,ffffffff81211216,ffff800021712ec8)
+    at intr_handler+0x26
+Xintr_ioapic_edge14_untramp(0,ffffffff811f91b0,0,18041969,ffff800000024dc0,6)
+    at Xintr_ioapic_edge14_untramp+0x18f
+Xspllower(0,0,ffff800000024d00,0,ffffffff81211455,602)
+    at Xspllower+0xc
+scsi_xsh_runqueue(ffff800000024d00,ffff800000024d00,0,ffff800000024d00,ffff80000014b100,ffff800000023970)
+    at scsi_xsh_runqueue+0xe3
+scsi_xsh_add(ffff800000023970,ffff800000023970,fffffd806ccfc700,ffff800000023800,fffffd806ccfc7f0,6)
+    at scsi_xsh_add+0x80
+cdstrategy(fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc7f0,150)
+    at cdstrategy+0xe4
+spec_strategy(ffff8000217130c0,ffff8000217130c0,fffffd806ccfc700,1f,ffffffff81141f01,ffff8000217130b0)
+    at spec_strategy+0x3f
+VOP_STRATEGY(fffffd807de4f6c8,fffffd806ccfc700,fffffd806ccfc700,fffffd807de4f6c8,ffffffff8114026b,ffff8000217130e0)
+    at VOP_STRATEGY+0x3c
+cd9660_strategy(ffff800021713130,ffff800021713130,fffffd806ccfc700,4,fffffd807e9d2970,fffffd807e9d2970)
+    at cd9660_strategy+0xce
+VOP_STRATEGY(fffffd807e9d2970,fffffd806ccfc700,fffffd806ccfc700,fffffd807e9d2970,ffffffff8114026b,ffff800021713150)
+    at VOP_STRATEGY+0x3c
+bio_doread(fffffd807e9d2970,1c1e,800,4,ffff800000148f00,20)
+    at bio_doread+0x67
+breadn(fffffd807e9d2970,1bfe,800,ffff800000148e00,ffff800000148f00,20)
+    at breadn+0x71
+cd9660_read(ffff8000217132b0,ffff8000217132b0,fffffd807edfb170,fffffd807e9d2970,0,ffff8000217133e0)
+    at cd9660_read+0x12b
+VOP_READ(fffffd807e9d2970,ffff8000217133e0,0,fffffd807f7bff08,fffffd807f7bff08,ffff800000000000)
+    at VOP_READ+0x31
+vn_read(fffffd807edfb170,ffff8000217133e0,0,fffffd807edfb170,fffffd807edfb170,20000)
+    at vn_read+0xad
+dofilereadv(ffff8000216cd888,3,ffff8000217133e0,0,ffff8000217134a0,ffff8000216cd888)
+    at dofilereadv+0x62
+sys_read(ffff8000216cd888,ffff800021713450,ffff8000217134a0,ffff8000216cd888,1000,2d0170000)
+    at sys_read+0x43
+syscall(ffff800021713500,ffff800021713500,0,ffff8000216cd888,0,0)
+    at syscall+0x201
+Xsyscall(0,3,0,3,0,238128000)
+    at Xsyscall+0x128
 end of kernel
 end trace frame: 0x79ff6e90a870, count: -23
 ddb> 
+```
+
+Here is thread:
+
+- https://marc.info/?t=168400453600002&r=1&w=2
+
+Unfortunately my web client messed up subject in case of 2 messages
+so here are individual links:
+
+- https://marc.info/?l=openbsd-bugs&m=168510238127493&w=2
+- https://marc.info/?l=openbsd-bugs&m=168512767809137&w=2
+
+Similarly sender was screwed by web client so here are two lists:
+
+- https://marc.info/?a=168510246800003&r=1&w=2
+- https://marc.info/?a=168516566900001&r=1&w=2
+ 
+First let's see where that message appears:
+
+- message: `wdc_atapi_start: not ready, st = 50`
+- using:
 
 ```
+fgrep -rn -A 3 -B 3 'wdc_atapi_start: not ready, st'
+src/sys/dev/atapiscsi/atapiscsi.c-738-	struct ata_drive_datas *drvp = &chp->ch_drive[xfer->drive];
+src/sys/dev/atapiscsi/atapiscsi.c-739-
+src/sys/dev/atapiscsi/atapiscsi.c-740-	if (timeout) {
+src/sys/dev/atapiscsi/atapiscsi.c:741:		printf("wdc_atapi_start: not ready, st = %02x\n",
+src/sys/dev/atapiscsi/atapiscsi.c-742-		    chp->ch_status);
+src/sys/dev/atapiscsi/atapiscsi.c-743-
+src/sys/dev/atapiscsi/atapiscsi.c-744-		sc_xfer->error = XS_TIMEOUT;
+```
+
+So let's try to decipher:
+
+```
+wdc_atapi_start: not ready, st = 50
+kernel: protection fault trap, code=0
+Stopped at      wdcstart+0x19:  movl    0x58(%rdi),%eax
+```
+
+By following: 
+
+- https://www.openbsd.org/ddb.html
+
+Found using mc that affected function `wdstart` is in:
+
+- `/usr/src/sys/dev/ic/wdc.c`
+
+```bash
+cd /sys/arch/amd64/compile/RAMDISK_CD
+# added -S to see also source code - does not work as epxected...
+objdump -dlrS obj/wdc.o > /root/wdc.dis2
+```
+
+Now we have to find where is offset 0x19 using OpenBSD guide:
+
+- start address is:
+
+  ```
+  0000000000000df1 <wdcstart>:
+  ```
+
+- add 0x19 to it:
+
+  ```bash
+  printf '0x%x\n' $((0xdf1 + 0x19))
+  0xe0a
+  ```
+
+- so look at `/root/wdc.dis` again:
+
+```
+0000000000000df1 <wdcstart>:
+wdcstart():
+/usr/src/sys/dev/ic/wdc.c:876
+                                void
+                                wdcstart(struct channel_softc *chp)
+                                {
+                                	struct wdc_xfer *xfer;
+
+                                	splassert(IPL_BIO);
+
+     df1:	55                   	push   %rbp
+     df2:	48 89 e5             	mov    %rsp,%rbp
+     df5:	57                   	push   %rdi
+     df6:	57                   	push   %rdi
+/usr/src/sys/dev/ic/wdc.c:882
+                        /* is there a xfer ? */
+                        if ((xfer = TAILQ_FIRST(&chp->ch_queue->sc_xfer)) == NULL) {
+                            return;
+                        }
+     df7:	48 8b 87 e0 04 00 00 	mov    0x4e0(%rdi),%rax
+     dfe:	48 8b 30             	mov    (%rax),%rsi
+     e01:	48 85 f6             	test   %rsi,%rsi
+     e04:	74 4b                	je     e51 <wdcstart+0x60>
+/usr/src/sys/dev/ic/wdc.c:887
+                     Line 886: /* adjust chp, in case we have a shared queue */
+                     Line 887: chp = xfer->chp;
+     e06:	48 8b 7e 08          	mov    0x8(%rsi),%rdi
+/usr/src/sys/dev/ic/wdcvar.h
+                     #define WDCF_ACTIVE             0x01 /* channel is active */
+/usr/src/sys/dev/ic/wdc.c:889
+	                 Line 889: if ((chp->ch_flags & WDCF_ACTIVE) != 0 ) {
+		             Line 890:    return; /* channel already active */
+	                 line 891: }
+     e0a:	8b 47 58             	mov    0x58(%rdi),%eax
+     e0d:	a8 01                	test   $0x1,%al
+     e0f:	75 40                	jne    e51 <wdcstart+0x60>
+```
+
+
+
 
