@@ -432,66 +432,105 @@ So what I'm doing:
 And voila!!!
 
 ```
-OpenBSD 7.3 (RAMDISK_CD) #1: Fri May 26 20:28:53 CEST 2023
-    root@openbsd-kvm.default:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
+#### NEW TRACE INCLUDED WITH REGISTER ####
+OpenBSD 7.3-stable (RAMDISK_CD) #0: Sun May 28 09:15:59 CEST 2023
+    ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
 ...
+Installing bsd.rd       100% |**************************|  4547 KB    00:01
+Installing bsd.rd       100% |**************************|  4547 KB    00:01 
+Installing base73.tgz     3% |                          | 14208 KB    02:07 ETA
+
 wdc_atapi_start: not ready, st = 50
 kernel: protection fault trap, code=0
 Stopped at      wdcstart+0x19:  movl    0x58(%rdi),%eax
 ddb> trace
-# reformatted
-wdcstart(ffff80000007c168,ffff80000007c168,ffff80000007c168,10,ffff800021712d88,10282)
-    at wdcstart+0x19
-wdc_atapi_the_machine(ffff80000007c168,fffffd807e9aed08,2,ffff80000007c168,ffff80000007c168,fffffd807e9aed08)
-    at wdc_atapi_the_machine+0x14a
-wdc_atapi_intr(ffff80000007c168,fffffd807e9aed08,1,ffff80000007c168,fffffd807e9aed08,ffff80000007c168)
-    at wdc_atapi_intr+0x47
-wdcintr(ffff80000007c168,ffff80000007c168,ffff800000024dc0,0,6,1)
-    at wdcintr+0xae
-intr_handler(ffff800021712ed8,ffff800000065500,ffff800000065680,ffffffff811f91b0,ffffffff81211216,ffff800021712ec8)
-    at intr_handler+0x26
-Xintr_ioapic_edge14_untramp(0,ffffffff811f91b0,0,18041969,ffff800000024dc0,6)
-    at Xintr_ioapic_edge14_untramp+0x18f
-Xspllower(0,0,ffff800000024d00,0,ffffffff81211455,602)
-    at Xspllower+0xc
-scsi_xsh_runqueue(ffff800000024d00,ffff800000024d00,0,ffff800000024d00,ffff80000014b100,ffff800000023970)
-    at scsi_xsh_runqueue+0xe3
-scsi_xsh_add(ffff800000023970,ffff800000023970,fffffd806ccfc700,ffff800000023800,fffffd806ccfc7f0,6)
-    at scsi_xsh_add+0x80
-cdstrategy(fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc700,fffffd806ccfc7f0,150)
-    at cdstrategy+0xe4
-spec_strategy(ffff8000217130c0,ffff8000217130c0,fffffd806ccfc700,1f,ffffffff81141f01,ffff8000217130b0)
-    at spec_strategy+0x3f
-VOP_STRATEGY(fffffd807de4f6c8,fffffd806ccfc700,fffffd806ccfc700,fffffd807de4f6c8,ffffffff8114026b,ffff8000217130e0)
-    at VOP_STRATEGY+0x3c
-cd9660_strategy(ffff800021713130,ffff800021713130,fffffd806ccfc700,4,fffffd807e9d2970,fffffd807e9d2970)
-    at cd9660_strategy+0xce
-VOP_STRATEGY(fffffd807e9d2970,fffffd806ccfc700,fffffd806ccfc700,fffffd807e9d2970,ffffffff8114026b,ffff800021713150)
-    at VOP_STRATEGY+0x3c
-bio_doread(fffffd807e9d2970,1c1e,800,4,ffff800000148f00,20)
-    at bio_doread+0x67
-breadn(fffffd807e9d2970,1bfe,800,ffff800000148e00,ffff800000148f00,20)
-    at breadn+0x71
-cd9660_read(ffff8000217132b0,ffff8000217132b0,fffffd807edfb170,fffffd807e9d2970,0,ffff8000217133e0)
-    at cd9660_read+0x12b
-VOP_READ(fffffd807e9d2970,ffff8000217133e0,0,fffffd807f7bff08,fffffd807f7bff08,ffff800000000000)
-    at VOP_READ+0x31
-vn_read(fffffd807edfb170,ffff8000217133e0,0,fffffd807edfb170,fffffd807edfb170,20000)
-    at vn_read+0xad
-dofilereadv(ffff8000216cd888,3,ffff8000217133e0,0,ffff8000217134a0,ffff8000216cd888)
-    at dofilereadv+0x62
-sys_read(ffff8000216cd888,ffff800021713450,ffff8000217134a0,ffff8000216cd888,1000,2d0170000)
-    at sys_read+0x43
-syscall(ffff800021713500,ffff800021713500,0,ffff8000216cd888,0,0)
-    at syscall+0x201
-Xsyscall(0,3,0,3,0,238128000)
-    at Xsyscall+0x128
+wdcstart(ffff80000007c168,ffff80000007c168,0,ffff80002171a920,10282,8)
+ at wdcstart+0x19
+wdc_atapi_the_machine(ffff80000007c168,fffffd807eb0bea8,2,ffff80000007c168,ffff80000007c168,fffffd807eb0bea8)
+ at wdc_atapi_the_machine+0x14a
+wdc_atapi_intr(ffff80000007c168,fffffd807eb0bea8,1,ffff80000007c168,fffffd807eb0bea8,ffff80000007c168)
+ at wdc_atapi_intr+0x47
+wdcintr(ffff80000007c168,ffff80000007c168,0,0,6,1)
+ at wdcintr+0xae
+intr_handler(ffff80002171aa70,ffff800000065500,ffff800000065680,0,ffffffff81212216,ffff80002171aa60)
+ at intr_handler+0x26
+Xintr_ioapic_edge14_untramp(0,206,602,0,ffffffff8192c390,6)
+ at Xintr_ioapic_edg e14_untramp+0x18f
+spllower(0,0,1,0,0,ffff80002171ab20)
+ at spllower+0x36
+scsi_pending_start(ffffffff8192c390,ffff800000024dc0,ffff800000024dc0,ffff800000024d00,ffffffff812234c4,ffff80002171ab70)
+ at scsi_pending_start+0x2f
+scsi_xsh_runqueue(ffff800000024d00,ffff800000024d00,0,ffff800000024d00,ffff800000118a00,ffff800000023970)
+ at scsi_xsh_runqueue+0x2b
+scsi_xsh_add(ffff800000023970,ffff800000023970,fffffd807e459018,ffff800000023800,fffffd807e459108,6)
+ at scsi_xsh_add+0x80
+cdstrategy(fffffd807e459018,fffffd807e459018,fffffd807e459018,fffffd807e459018,fffffd807e459108,150)
+ at cdstrategy+0xe4
+spec_strategy(ffff80002171ac70,ffff80002171ac70,fffffd807e459018,1f,ffffffff81142a01,ffff80002171ac60)
+ at spec_strategy+0x3f
+VOP_STRATEGY(fffffd807df8e1b0,fffffd807e459018,fffffd807e459018,fffffd807df8e1b0,ffffffff81140d6b,ffff80002171ac90)
+ at VOP_STRATEGY+0x3c
+cd9660_strategy(ffff80002171ace0,ffff80002171ace0,fffffd807e459018,4,fffffd806f96e6e8,fffffd806f96e6e8)
+ at cd9660_strategy+0xce
+VOP_STRATEGY(fffffd806f96e6e8,fffffd807e459018,fffffd807e459018,fffffd806f96e6e8,ffffffff81140d6b,ffff80002171ad00)
+ at VOP_STRATEGY+0x3c
+bio_doread(fffffd806f96e6e8,1f89,800,4,ffff800000148100,20)
+ at bio_doread+0x67
+breadn(fffffd806f96e6e8,1f69,800,ffff800000148000,ffff800000148100,20)
+ at breadn+0x71
+cd9660_read(ffff80002171ae60,ffff80002171ae60,fffffd807edfe350,fffffd806f96e6e8,0,ffff80002171af90)
+ at cd9660_read+0x12b
+VOP_READ(fffffd806f96e6e8,ffff80002171af90,0,fffffd807f7bff08,fffffd807f7bff08,ffff800000000000)
+ at VOP_READ+0x31
+vn_read(fffffd807edfe350,ffff80002171af90,0,fffffd807edfe350,fffffd807edfe350,20000)
+ at vn_read+0xad
+dofilereadv(ffff8000216cdb40,3,ffff80002171af90,0,ffff80002171b050,ffff8000216cdb40)
+ at dofilereadv+0x62
+sys_read(ffff8000216cdb40,ffff80002171b000,ffff80002171b050,ffff8000216cdb40,b800,2a9270800)
+ at sys_read+0x43
+syscall(ffff80002171b0b0,ffff80002171b0b0,0,ffff8000216cdb40,0,0)
+ at syscall+0x201
+Xsyscall(0,3,0,3,0,28b087000) at Xsyscall+0x128
 end of kernel
-end trace frame: 0x79ff6e90a870, count: -23
-ddb> 
+End trace frame: 0x6f829d5a1800, count: -24
+ddb> show registers
+
+# rdi should contain new address from chp = xfer->chp
+rdi               0x90d05d78134f6961   ### it should be address!
+rsi               0xfffffd807eb0bea8
+rbp               0xffff80002171a930
+rbx               0xffff80002171a948
+rdx               0xffffffff8192c1f8    wdc_xfer_pool+0x40
+rcx               0xfffffd807eb0bed8
+rax               0xffff800000028270
+r8                0xffffffff81944d58    cleancache+0x48
+r9                              0x51
+r10                                0
+r11                                0
+r12                              0x1
+r13                             0x30
+r14               0xfffffd807eb0bea8
+r15               0xffff80000007c168
+rip               0xffffffff8100921a    wdcstart+0x19
+cs                               0x8
+rflags                       0x10282    __ALIGN_SIZE+0xf282
+rsp               0xffff80002171a920
+ss                                 0
+wdcstart+0x19:  movl    0x58(%rdi),%eax
+ddb> show proc
+PROC (ftp) pid=159390 stat=onproc
+    flags process=100003<CONTROLT,EXEC,PLEDGE> proc=0
+    pri=17, usrpri=50, nice=20
+    forw=0x0, list=0xffff8000216cd318,0xffff8000216cd898
+    process=0xffff8000217247e8 user=0xffff800021716000, vmspace=0xfffffd807e9e3
+9e0
+    estcpu=0, cpticks=0, pctcpu=0.49
+    user=0, sys=0, intr=0
 ```
 
-Here is thread:
+
+
+Here is thread (with older stacktrace):
 
 - https://marc.info/?t=168400453600002&r=1&w=2
 
@@ -598,6 +637,206 @@ wdcstart():
      e0a:	8b 47 58             	mov    0x58(%rdi),%eax
      e0d:	a8 01                	test   $0x1,%al
      e0f:	75 40                	jne    e51 <wdcstart+0x60>
+```
+
+I will now switch build machine and use sources from CVS (so I can easily make diffs of my changes):
+
+- following https://www.openbsd.org/anoncvs.html
+- added myself (`ssduser`) to these groups:
+
+  - `wsrc` - to be able to modify `/usr/src`
+  - `wobj` - to be able to build - write to `/usr/obj`
+  - `wheel` - to be able to become root with `doas sh`
+
+- created this `/etc/doas.conf`:
+  ```
+  permit nopass :wheel
+  ```
+- added `softdep` ("journaling" metadata) and `noatime` (like Linux `relatime` - update
+  access time only when ctime or mtime changed to reduce disk I/O) to `/etc/fstab`
+- cleaned up existing src and obj: `rm -rf /usr/src/* /usr/obj/*`
+- checkout latest stable (`-z3` uses compression to transfer data faster):
+  ```bash
+  cd /usr
+  cvs -z3 -d anoncvs@anoncvs.ca.openbsd.org:/cvs checkout -rOPENBSD_7_3 -P src
+  ```
+- we can also add to `~/.cvsrc`:
+  ```
+  cvs -z3
+  ```
+- making backup of pristine 7.3-stable sources (it never hurts):
+  ```bash
+  cd / 
+  tar cvzf ~/cvs-src-stable-7.3.tar.gz ./usr/src/
+  ```
+- first modification: `cd /usr/src && cvs -qz3 diff`:
+
+```diff
+? .gitignore
+Index: sys/arch/amd64/conf/RAMDISK_CD
+===================================================================
+RCS file: /cvs/src/sys/arch/amd64/conf/RAMDISK_CD,v
+retrieving revision 1.200
+diff -u -p -r1.200 RAMDISK_CD
+--- sys/arch/amd64/conf/RAMDISK_CD	6 Apr 2022 13:23:58 -0000	1.200
++++ sys/arch/amd64/conf/RAMDISK_CD	28 May 2023 06:41:55 -0000
+@@ -3,6 +3,10 @@
+ machine		amd64
+ maxusers	4
+ 
++# HP - added
++option DDB
++option DDB_SAFE_CONSOLE
++
+ option		SMALL_KERNEL
+ option		NO_PROPOLICE
+ option		BOOT_CONFIG
+```
+
+Let's build RAMDISK kernel
+```
+cd /usr/src
+make obj
+# workaround for error "-lstubs not found"
+cd /usr/src/distrib/special/libstubs
+make
+# now back to work...
+cd /usr/src/distrib/amd64/ramdisk_cd/
+# don't do this BUILDUSER=root on production!
+# I was unable to do this as non-root without full release (even when using noperm /dest):
+doas make bsd.gz BUILDUSER=root
+# how to rebuild kernel:
+```
+  
+How to rebuild modified kernel:
+```bash
+doas sh
+cd /usr/src/distrib/amd64/ramdisk_cd/
+rm obj/bsd*
+doas make bsd.gz BUILDUSER=root
+```
+
+And here is artificial panic so we can see what is the timeout path:
+The patch:
+```diff
+```
+
+```
+OpenBSD 7.3-stable (RAMDISK_CD) #1: Sun May 28 09:59:10 CEST 2023
+    ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
+
+Installing bsd           15% |***                       |  3712 KB    00:05 ETA
+
+wdc_atapi_start: not ready, st = 50
+panic: HP: artificial panic on timeout!
+
+Stopped at      db_enter+0x5:   popq    %rbp
+    TID    PID    UID     PRFLAGS     PFLAGS  CPU  COMMAND
+*272956  35811      0         0x3          0    0  sleep
+
+db_enter(ffffffff8140b6ff,0,ffff80002170d4d8,202,8,ffffffff8121424e)
+ at db_enter+0x5
+panic(ffffffff813f9768,ffffffff813f9768,ffff80000007c168,fffffd807df64ea8,2,ffffffff)
+ at panic+0xef
+wdc_atapi_reset(ffff80000007c168,fffffd807df64ea8,1,ffff80002170d5c0,ffff80000007c168,fffffd807df64ea8)
+ at wdc_atapi_reset
+wdc_atapi_the_machine(ffff80000007c168,fffffd807df64ea8,0,ffff80000007c168,ffff80000007c168,fffffd807df64dd8)
+ at wdc_atapi_the_machine+0x8d
+wdc_atapi_the_machine(ffff80000007c168,fffffd807df64dd8,2,ffff80000007c168,ffff80000007c168,fffffd807df64dd8)
+ at wdc_atapi_the_machine+0x14a
+wdc_atapi_intr(ffff80000007c168,fffffd807df64dd8,1,ffff80000007c168,fffffd807df64dd8,ffff80000007c168)
+ at wdc_atapi_intr+0x47
+wdcintr(ffff80000007c168,ffff80000007c168,fffffd807f8406c0,0,6,1)
+ at wdcintr+0xae
+intr_handler(ffff80002170d758,ffff800000065500,ffff800000065680,ffffffff811f91b0,ffffffff81211216,ffff80002170d748)
+ at intr_handler+0x26
+Xintr_ioapic_edge14_untramp(0,ffffffff811f91b0,0,18041969,fffffd807f8406c0,a)
+ at Xintr_ioapic_edge14_untramp+0x18f
+Xspllower(0,0,0,0,ffffffff81211455,7f1f3405)
+ at Xspllower+0xc
+pmap_unmap_ptes(fffffd807f8406c0,0,0,7f1f3405,ffffffff811ef07a,ffff80002170d870)
+ at pmap_unmap_ptes+0x1d
+pmap_enter(fffffd807f8406c0,36a000,7f1f3000,4,20,fffffd807f8406c0)
+ at pmap_enter+0x48e
+uvm_fault_lower_lookup(ffff80002170db58,ffff80002170db90,ffff80002170dad0,ffff80002170db58,0,ffff80002170db58)
+ at uvm_fault_lower_lookup+0x155
+uvm_fault_lower(ffff80002170db58,ffff80002170db90,ffff80002170dad0,0,ffff80002170db58,ffff80002170da50)
+ at uvm_fault_lower+0x41
+end trace frame: 0xffff80002170dc10, count: 0
+ddb> show panic
+*cpu0: HP: artificial panic on timeout!
+
+ddb> show registers
+rdi                                0
+rsi                             0x14
+rbp               0xffff80002170d4d8
+rbx               0xffff80002170d5c0
+rdx                            0x3fd
+rcx               0x4e00000000071002
+rax                             0x29
+r8                 0x101010101010101
+r9                0x8080808080808080
+r10               0xffff80002170d510
+r11                              0x8
+r12               0xfffffd807e923e60
+r13                             0x30
+r14                                0
+r15               0xffffffff813f9768    vga_accessops+0x208b8
+rip               0xffffffff8121424e    db_enter+0x5
+cs                               0x8
+rflags                         0x202
+rsp               0xffff80002170d4d8
+ss                                 0
+db_enter+0x5:   popq    %rbp
+```
+
+Here is simple patch how we can confirm that there is memory corruption:
+```diff
+diff -u -p -r1.136 wdc.c
+--- dev/ic/wdc.c	31 Dec 2019 10:05:32 -0000	1.136
++++ dev/ic/wdc.c	28 May 2023 08:24:04 -0000
+@@ -883,8 +883,10 @@ wdcstart(struct channel_softc *chp)
+ 		return;
+ 	}
+ 
++	printf("HP: xfer=%p orig chp=%p\n",xfer,chp);
+ 	/* adjust chp, in case we have a shared queue */
+ 	chp = xfer->chp;
++	printf("HP: xfer=%p xfer->chp=%p\n",xfer,chp);
+ 
+ 	if ((chp->ch_flags & WDCF_ACTIVE) != 0 ) {
+ 		return; /* channel already active */
+```
+
+And here results:
+```
+HP: xfer=0xfffffd807e020c38 orig chp=0xffff80000007c168
+HP: xfer=0xfffffd807e020c38 xfer->chp=0xffff80000007c168
+HP: xfer=0xfffffd807e020c38 orig chp=0xffff80000007c168
+HP: xfer=0xfffffd807e020c38 xfer->chp=0x6e1e3d12d428657b
+kernel: protection fault trap, code=0
+Stopped at      wdcstart+0x49:  movl    0x58(%r15),%eax
+ddb> trace
+wdcstart(ffff80000007c168,ffff80000007c168,ffff80000007c168,fffffd807e020c38,10,ffff800021707a90)
+ at wdcstart+0x49
+wdc_atapi_the_machine(ffff80000007c168,fffffd807e020c38,2,ffff80000007c168,ffff80000007c168,fffffd807e020c38)
+ at wdc_atapi_the_machine+0x14a
+wdc_atapi_intr(ffff80000007c168,fffffd807e020c38,1,ffff80000007c168,fffffd807e020c38,ffff80000007c168)
+ at wdc_atapi_intr+0x47
+wdcintr(ffff80000007c168,ffff80000007c168,0,0,6,1)
+ at wdcintr+0xaeintr_handler(ffff800021707bf0,ffff800000065500,ffff800000065680,0,ffffffff81212216,ffff800021707be0)
+ at intr_handler+0x26
+Xintr_ioapic_edge14_untramp(0,ffffff9c,ffffffff81483770,0,ffff8000216cd060,75f3d68ef248)
+ at Xintr_ioapic_edge14_untramp+0x18f
+ndinitat(ffff8000216cd060,ffffffffffffff9c,2e96cea10,75f3d68ef248,0,ffff8000216cd060)
+ at ndinitat
+syscall(ffff800021707ef0,ffff800021707ef0,0,ffff8000216cd060,0,0)
+ at syscall+0x201
+Xsyscall(6,26,5,26,2e96cea10,0)
+ at Xsyscall+0x128
+end of kernel
+end trace frame: 0x75f3d68ef2f0, count: -9
+ddb> 
 ```
 
 
