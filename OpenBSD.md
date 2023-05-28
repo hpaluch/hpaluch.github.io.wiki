@@ -192,6 +192,57 @@ vmd: /dev/vmm: Operation not supported by device
 
 So KVM still rules...
 
+# How to use tags in Vim
+
+Vi and Vim allows easy jum to function or variable declaration using so called
+`tags` file. Here is example how to use them for OpenBSD kernel:
+
+- ensure that you have installed Vim with `pkg_add vim--no_x11`
+- apply this small patch to ignore non x86 architectures:
+
+```diff
+diff -u -p -r1.52 Makefile
+--- kern/Makefile       1 Oct 2022 23:49:38 -0000       1.52
++++ kern/Makefile       28 May 2023 14:49:26 -0000
+@@ -7,6 +7,8 @@ ARCH=   alpha amd64 armv7 arm64 \
+        luna88k macppc octeon \
+        sparc64
+ 
++ARCH= amd64 i386
++
+ all:
+        @echo "Doing nothing.  Did you want make syscalls?"
+```
+
+Now prepare `tags` file (may take few minutes):
+```bash
+cd /usr/src/sys
+make tags
+```
+
+Now go to directory where are tags and edit some file with vim, for example:
+```bash
+cd /usr/src/sys/arch/amd64
+ls -l tags
+# use same relative path as in tags file:
+vim ../../dev/ic/wdc.c
+```
+Now move curser to declaration of your interest, for example:
+```
+void
+wdcstart(struct channel_softc *chp)
+HERE            ^
+```
+
+- And press `Ctrl`-`]`
+- you will be automatically moved to `../../dev/ic/wdcvar.h` with
+  `struct channel_softc` declaration
+- to return back to `wdc.c` just press `Ctrl`-`t`
+
+And thats, it!
+
+If in doubt try `:help` - and use `:q` to return from help.
+
 # OpenBSD trap when installing from libvirt/KVM IDE CD
 
 I have found that OpenBSD 7.3 produces fatal trap:
