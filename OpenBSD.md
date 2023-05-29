@@ -431,6 +431,67 @@ instbin.conf: ${LISTS}
         awk -f ${UTILS}/makeconf.awk  ${LISTS} > instbin.conf
 ```
 
+WARNING! Important thing is to keep ROOTSIZE array large enough to be edited.
+
+- We can find in `/usr/src/sys/arch/amd64/conf/RAMDISK_CD`:
+
+  ```
+  option          MINIROOTSIZE=7360
+  ```
+
+- it is in sector as we can see on `/usr/src/sys/dev/rd.c`
+
+  ```c
+  #ifndef MINIROOTSIZE
+  #define MINIROOTSIZE 512
+  #endif
+  
+  #define ROOTBYTES (MINIROOTSIZE << DEV_BSHIFT)
+  
+  /*
+   * This array will be patched to contain a file-system image.
+   * See the program:  src/distrib/common/rdsetroot.c
+   */
+  u_int32_t rd_root_size = ROOTBYTES;
+  char rd_root_image[ROOTBYTES] = "|This is the root ramdisk!\n";
+  ```
+
+- the `MINIROOTSIZE` is passed to cc:
+  
+  ```
+  cc -g -Werror -Wall  ... -DRAMDISK_HOOKS -DMINIROOTSIZE="0x1cc0"
+  ```
+
+- here is debug output from rdsetroot (option `-d`):
+
+  ```shell
+  cp bsd bsd.rd
+  rdsetroot -d bsd.rd mr.fs
+  rd_root_size_off: 0x1770
+  rd_root_image_off: 0x1780
+  rd_root_size  val: 0x398000 (7360 blocks)
+  copying root image...
+  ...copied 3768320 bytes
+  objcopy -g -x -R .comment -R .SUNW_ctf  -K rd_root_size -K rd_root_image  bsd.rd bsd.strip
+  gzip -9cn bsd.strip > bsd.gz
+  ```
+
+- currently it is tip-top, we can see:
+
+  ```shell
+  $ printf '%d\n' 0x1cc0
+
+  7360
+
+  $ expr 7360 \* 512
+
+  3768320
+
+  $ ls -g /usr/src/distrib/amd64/ramdisk_cd/obj/mr.fs  
+
+  -rw-r--r--  1 wobj  3768320 May 28 09:07 /usr/src/distrib/amd64/ramdisk_cd/obj/mr.fs
+  ```
+
 - what is `instbin`? It is like Linux BusyBox - bundled binary containing all base commands
 - reference https://man.openbsd.org/release
 
@@ -768,10 +829,23 @@ doas make bsd.gz BUILDUSER=root
 ```
 
 And here is artificial panic so we can see what is the timeout path:
+
 The patch:
 ```diff
+diff -u -p -r1.120 atapiscsi.c
+--- dev/atapiscsi/atapiscsi.c	16 Apr 2022 19:19:58 -0000	1.120
++++ dev/atapiscsi/atapiscsi.c	28 May 2023 08:05:00 -0000
+@@ -743,6 +743,7 @@ wdc_atapi_real_start_2(struct channel_so
+ 
+ 		sc_xfer->error = XS_TIMEOUT;
+ 		xfer->next = wdc_atapi_reset;
++		panic("HP: artificial panic on timeout!\n");
+ 		return;
+ 	} else {
+ 		wdc_atapi_update_status(chp);
 ```
 
+Console:
 ```
 OpenBSD 7.3-stable (RAMDISK_CD) #1: Sun May 28 09:59:10 CEST 2023
     ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
@@ -890,6 +964,11 @@ end trace frame: 0x75f3d68ef2f0, count: -9
 ddb> 
 ```
 
+Finally found workaround - both ACPI & HPET
+- https://man.openbsd.org/acpihpet.4
+has to be enabled to avoid timeout and trap. Awaiting for feedback...
+- details are here:
+  - https://marc.info/?l=openbsd-bugs&m=168537353225613&w=2
 
 
 
