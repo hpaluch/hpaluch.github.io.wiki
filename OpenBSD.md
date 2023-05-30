@@ -1101,6 +1101,44 @@ Sample outputs:
   kern.timecounter.hardware=acpihpet0
   kern.timecounter.choice=i8254(0) acpihpet0(1000) acpitimer0(1000)
   ```
-- TODO more
+- KVM host, with ACPI=on, HPET=off (problematic configuration):
+  ```
+  OpenBSD 7.3-stable (RAMDISK_CD) #6: Tue May 30 20:08:41 CEST 2023
+      ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
+  
+  # sysctl
+  kern.osrelease=7.3
+  kern.clockrate=tick = 10000, hz = 100, profhz = 1000, stathz = 100
+  kern.timecounter.hardware=i8254
+  kern.timecounter.choice=i8254(0)
+  kern.timecounter.tick=1
+  kern.timecounter.timestepwarnings=0
+  hw.machine=amd64
+  hw.model=Intel(R) Celeron(R) CPU N3450 @ 1.10GHz
+  hw.product=Standard PC (i440FX + PIIX, 1996)
+  hw.disknames=cd0:,sd0:06f652dc156e63c6,rd0:38549a5b73f99166
+  hw.ncpufound=1
+  ```
+- notice different hardware
+- and here is working KVM configuration ACPI=on, HPET=on:
+  ```
+  OpenBSD 7.3-stable (RAMDISK_CD) #6: Tue May 30 20:08:41 CEST 2023
+      ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
 
+  # sysctl
+  kern.osrelease=7.3
+  kern.clockrate=tick = 10000, hz = 100, profhz = 1000, stathz = 100
+  kern.timecounter.hardware=acpihpet0
+  kern.timecounter.choice=i8254(0) acpihpet0(1000)
+  kern.timecounter.tick=1
+  kern.timecounter.timestepwarnings=0
+  hw.machine=amd64
+  hw.model=Intel(R) Celeron(R) CPU N3450 @ 1.10GHz
+  hw.product=Standard PC (i440FX + PIIX, 1996)
+  hw.disknames=cd0:,sd0:06f652dc156e63c6,rd0:38549a5b73f99166
+  hw.ncpufound=1
+  ```
+
+So now we know - RAMDISK kernel works well when acpihpet clock is used and has
+timeout issues when i8254 timer is used.
 
