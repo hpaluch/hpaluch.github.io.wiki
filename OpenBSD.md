@@ -1011,18 +1011,18 @@ How is that possible? There are 2 (yes two!) reasons:
 2. there is special `option SMALL_KERNEL` in case of RAMDISK and
    various parts of kernel are omitted to make it smaller (!)
 
-Here is simple patch, how to add `kern.clockrate` to "special"
-version os sysctl:
+Here is simple patch, how to add `kern.clockrate` and `kern.timecounter.*`
+to "special" version of sysctl:
 
 ```diff
-Index: special/sysctl/sysctl.c
+Index: distrib/special/sysctl/sysctl.c
 ===================================================================
 RCS file: /cvs/src/distrib/special/sysctl/sysctl.c,v
 retrieving revision 1.14
 diff -u -p -r1.14 sysctl.c
---- special/sysctl/sysctl.c	4 Jun 2021 00:29:15 -0000	1.14
-+++ special/sysctl/sysctl.c	30 May 2023 17:12:27 -0000
-@@ -44,10 +44,13 @@ struct var {
+--- distrib/special/sysctl/sysctl.c	4 Jun 2021 00:29:15 -0000	1.14
++++ distrib/special/sysctl/sysctl.c	30 May 2023 17:55:37 -0000
+@@ -44,10 +44,21 @@ struct var {
  
  int	pstring(struct var *);
  int	pint(struct var *);
@@ -1033,10 +1033,18 @@ diff -u -p -r1.14 sysctl.c
  	    { CTL_KERN, KERN_OSRELEASE }},
 +	{ "kern.clockrate", pclock, 2,
 +	    { CTL_KERN, KERN_CLOCKRATE }},
++	{ "kern.timecounter.hardware", pstring, 3,
++	    { CTL_KERN, KERN_TIMECOUNTER, KERN_TIMECOUNTER_HARDWARE }},
++	{ "kern.timecounter.choice", pstring, 3,
++	    { CTL_KERN, KERN_TIMECOUNTER, KERN_TIMECOUNTER_CHOICE }},
++	{ "kern.timecounter.tick", pint, 3,
++	    { CTL_KERN, KERN_TIMECOUNTER, KERN_TIMECOUNTER_TICK }},
++	{ "kern.timecounter.timestepwarnings", pint, 3,
++	    { CTL_KERN, KERN_TIMECOUNTER, KERN_TIMECOUNTER_TIMESTEPWARNINGS }},
  	{ "hw.machine", pstring, 2,
  	    { CTL_HW, HW_MACHINE }},
  	{ "hw.model", pstring, 2,
-@@ -66,6 +69,27 @@ struct var vars[] = {
+@@ -66,6 +77,27 @@ struct var vars[] = {
  
  int	nflag;
  char	*name;
