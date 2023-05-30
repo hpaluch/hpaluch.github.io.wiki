@@ -1087,4 +1087,20 @@ that all public sysctl calls are very well described on
 official manual page: [sysctl(2)](https://man.openbsd.org/sysctl.2)
 
 
+Sample outputs:
+- bare metal machine, (mostly) standard full kernel, MSI-7250, AMD X2, 8GB RAM, AHCI SATA + SSD disk:
+  ```
+  OpenBSD 7.3 (HPCLEAN.MP) #0: Thu May 25 17:34:56 CEST 2023
+      root@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/HPCLEAN.MP
+  
+  sysctl  | grep -E '^kern.*(timecount|clockrate)'
+  
+  kern.clockrate=tick = 10000, hz = 100, profhz = 1000, stathz = 100
+  kern.timecounter.tick=1
+  kern.timecounter.timestepwarnings=0
+  kern.timecounter.hardware=acpihpet0
+  kern.timecounter.choice=i8254(0) acpihpet0(1000) acpitimer0(1000)
+  ```
+- TODO more
+
 
