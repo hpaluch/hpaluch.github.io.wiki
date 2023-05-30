@@ -971,4 +971,112 @@ has to be enabled to avoid timeout and trap. Awaiting for feedback...
   - https://marc.info/?l=openbsd-bugs&m=168537353225613&w=2
 
 
+# Clock info from sysctl using RAMDISK_CD kernel
+
+On already installed system with full kernel it is easy
+to get all clock information using just sysctl, for example:
+
+```bash
+sysctl  | grep -E '^kern.*(timecount|clockrate)'
+
+kern.clockrate=tick = 10000, hz = 100, profhz = 1000, stathz = 100
+kern.timecounter.hardware=pvclock0
+kern.timecounter.choice=i8254(0) pvclock0(1500) acpitimer0(1000)
+kern.timeout_stats=added = 10600, cancelled = 90, deleted = 805, \
+ late = 32, pending = 29, readded = 211, scheduled = 3563, \
+ rescheduled = 70, run_softclock = 9787, run_thread = 501, \
+ softclocks = 6882, thread_wakeups = 449
+```
+
+However, when you try same `sysctl` command on installation CD (which uses `bsd.rd` special ramdisk
+kernel - you will be surprised with very short output:
+```bash
+sysctl
+
+kern.osrelease=7.3
+hw.machine=amd64
+hw.model=Intel(R) Celeron(R) CPU N3450 @ 1.10GHz
+hw.product=Standard PC (i440FX + PIIX, 1996)
+hw.disknames=cd0:,sd0:06f652dc156e63c6,rd0:fde630bc293de162
+hw.ncpufound=1
+```
+Yes - there are total 6 entries only.
+
+How is that possible? There are 2 (yes two!) reasons:
+
+1. ramdisk uses special light version of sysctl command - source
+   is under `/usr/src/distrib/special/sysctl/sysctl.c`,
+   while full version on installed system is under
+   `/usr/src/sbin/sysctl/sysctl.c`
+2. there is special `option SMALL_KERNEL` in case of RAMDISK and
+   various parts of kernel are omitted to make it smaller (!)
+
+Here is simple patch, how to add `kern.clockrate` to "special"
+version os sysctl:
+
+```diff
+Index: special/sysctl/sysctl.c
+===================================================================
+RCS file: /cvs/src/distrib/special/sysctl/sysctl.c,v
+retrieving revision 1.14
+diff -u -p -r1.14 sysctl.c
+--- special/sysctl/sysctl.c	4 Jun 2021 00:29:15 -0000	1.14
++++ special/sysctl/sysctl.c	30 May 2023 17:12:27 -0000
+@@ -44,10 +44,13 @@ struct var {
+ 
+ int	pstring(struct var *);
+ int	pint(struct var *);
++int	pclock(struct var *);
+ 
+ struct var vars[] = {
+ 	{ "kern.osrelease", pstring, 2,
+ 	    { CTL_KERN, KERN_OSRELEASE }},
++	{ "kern.clockrate", pclock, 2,
++	    { CTL_KERN, KERN_CLOCKRATE }},
+ 	{ "hw.machine", pstring, 2,
+ 	    { CTL_HW, HW_MACHINE }},
+ 	{ "hw.model", pstring, 2,
+@@ -66,6 +69,27 @@ struct var vars[] = {
+ 
+ int	nflag;
+ char	*name;
++
++/* Maximum size object to expect from sysctl(2) */
++#define SYSCTL_BUFSIZ	8192
++
++int	pclock(struct var *v)
++{
++	char buf[SYSCTL_BUFSIZ];
++	size_t len = sizeof(buf);
++
++	if (sysctl(v->mib, v->nmib, buf, &len, NULL, 0) != -1) {
++		struct clockinfo *clkp = (struct clockinfo *)buf;
++
++		if (nflag == 0)
++			printf("%s=", v->name);
++		(void)printf(
++		    "tick = %d, hz = %d, profhz = %d, stathz = %d\n",
++		    clkp->tick, clkp->hz, clkp->profhz, clkp->stathz);
++		return (0);
++	}
++	return (1);
++}
+ 
+ int
+ pint(struct var *v)
+```
+
+You can quickly build it (preferably as non-root user) using:
+```bash
+cd /usr/src/distrib/special/sysctl
+make obj # do this only on first build
+make
+obj/sysctl
+```
+
+However be beware that `bsd.rd` may have some sysctl missing. Good news is
+that all public sysctl calls are very well described on
+official manual page: [sysctl(2)](https://man.openbsd.org/sysctl.2)
+
+
 
