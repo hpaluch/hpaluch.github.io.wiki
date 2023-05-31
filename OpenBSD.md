@@ -2,6 +2,98 @@
 
 TODO ...
 
+# Notes on environment
+
+My `/etc/doas.conf`:
+
+```
+permit nopass :wheel
+```
+- this permits anyone in `wheel` group to run `doas` without password.
+
+
+My favourite packages:
+
+```bash
+pkg_add curl wget mc lynx vim--no_x11
+```
+
+My `/etc/rc.conf.local`:
+
+```shell
+ntpd_flags=NO
+smtpd_flags=NO
+sndiod_flags=NO
+slaacd_flags=NO
+```
+
+More challenging package `qemu_ga` under Proxmox VE Host - because it uses latest PCI serial 
+devices by default:
+
+- install is easy:
+
+  ```bash
+  pkg_add qemu_ga
+  ```
+
+- however you must publish QEMU agent port device as ISA (OpenBSD
+  has no PCI serial driver, that is default on Proxmox/KVM host).
+
+  Use any of:
+
+  - in Proxmox VE go to VM -> Options -> Qemu Guest Agent -> Edit
+
+    - select `Enabled`
+    - check on `Advanced`
+    - change Type: to `ISA`
+
+  - or you can directly edit .cfg - here is difference:
+
+    ```diff
+    c1
+    < agent: 1
+    ---
+    > agent: 1,type=isa
+    ```
+
+- power-cycle VM
+- verify that OpenBSD guest kernel detected com port:
+  ```bash
+  dmesg | grep COM 
+  com0 at acpi0 COM1 addr 0x3f8/0x8 irq 4: ns16550a, 16 byte fifo
+  ```
+- now you have to specify this com0 port (as `/dev/cua00`) to QEMU:
+
+- add these two lines to your `/etc/rc.conf.local`
+
+  ```bash
+  pkg_scripts=qemu_ga
+  qemu_ga_flags="-t /var/run/qemu-ga -m isa-serial -p /dev/cua00 -f /var/run/qemu-ga/qemu-ga.pid"
+  ```
+- important are both MODE (`-m isa-serial`) and Path to device (`-p /dev/cua00 `)
+- start service `/etc/rc.d/qemu_ga start`
+- ensure that `ok` appear
+- back in Proxmox - go to VM Summary - you should quickly see assigned IP address
+  (proof that qemu agent is running)
+- or you can try in Proxmox shell:
+  ```shell
+  qm guest cmd MY_VM_ID info
+  # should produce lot of JSON
+  ```
+- or something (OpenBSD 7.2 guest):
+  ```shell
+  qm guest cmd MY_VM_ID get-osinfo
+
+  {
+     "kernel-release" : "7.2",
+     "kernel-version" : "GENERIC#728",
+     "machine" : "amd64"
+  }
+  ```
+
+Congratulations - you are now running QEMU Guest Agent!
+
+
 # Notes on USB pendrive install
 
 When you install OpenBSD from USB pendrive there are two important things:
@@ -754,16 +846,18 @@ wdcstart():
 I will now switch build machine and use sources from CVS (so I can easily make diffs of my changes):
 
 - following https://www.openbsd.org/anoncvs.html
-- added myself (`ssduser`) to these groups:
-
-  - `wsrc` - to be able to modify `/usr/src`
-  - `wobj` - to be able to build - write to `/usr/obj`
-  - `wheel` - to be able to become root with `doas sh`
-
 - created this `/etc/doas.conf`:
   ```
   permit nopass :wheel
   ```
+- added myself (`ssduser`) to these groups:
+
+  - `wsrc` - to be able to modify `/usr/src`, for example
+     with `doas /usr/sbin/usermod -G wsrc $USER`
+  - `wobj` - to be able to build - write to `/usr/obj`,
+     for example with `doas /usr/sbin/usermod -G wobj $USER`
+  - `wheel` - to be able to become root with `doas sh`
+
 - added `softdep` ("journaling" metadata) and `noatime` (like Linux `relatime` - update
   access time only when ctime or mtime changed to reduce disk I/O) to `/etc/fstab`
 - cleaned up existing src and obj: `rm -rf /usr/src/* /usr/obj/*`
