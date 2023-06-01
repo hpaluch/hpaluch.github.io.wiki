@@ -33,7 +33,7 @@ devices by default:
 - install is easy:
 
   ```bash
-  pkg_add qemu_ga
+  pkg_add qemu-ga
   ```
 
 - however you must publish QEMU agent port device as ISA (OpenBSD
@@ -83,15 +83,21 @@ devices by default:
 - or something (OpenBSD 7.2 guest):
   ```shell
   qm guest cmd MY_VM_ID get-osinfo
-
-  {
-     "kernel-release" : "7.2",
-     "kernel-version" : "GENERIC#728",
-     "machine" : "amd64"
-  }
   ```
+  - example output:
+
+    ```json
+    {
+       "kernel-release" : "7.2",
+       "kernel-version" : "GENERIC#728",
+       "machine" : "amd64"
+    }
+    ```
 
 Congratulations - you are now running QEMU Guest Agent!
+
+My post should be soon published here soon:
+- https://forum.proxmox.com/threads/backing-up-openbsd-vm.34534/page-2#post-560977
 
 
 # Notes on USB pendrive install
@@ -111,6 +117,69 @@ When you install OpenBSD from USB pendrive there are two important things:
    - select `a` partition
    - now you can continue as usual - the offered path should be fine.
      - confirm installation without signature check.
+
+# Linux to OpenBSD glossary
+
+Here I will show few Linux commands and their OpenBSD equivalents:
+
+List of open files:
+- Linux: `lsof`
+- OpenBSD: `fstat`
+
+The `fstat` command can be also used to list process listening on TCP/UDP sockets:
+```bash
+fstat | fgrep internet
+
+root     sshd       17658    3* internet stream tcp 0x0 *:22
+root     sshd       17658    4* internet6 stream tcp 0x0 *:22
+_dhcp    dhcpleased 64686    4* internet dgram udp *:0
+_dhcp    dhcpleased 64686   10* internet dgram udp 192.168.0.102:68
+root     dhcpleased  1517    8* internet dgram udp *:0
+```
+
+Show assigned IP addresses:
+- Linux: `ip -br a`
+- OpenBSD: `netstat -in`
+
+Used swap:
+- Linux: `cat /proc/swaps`
+- OpenBSD: `pstat -s`, Example output:
+  ```
+  Device      512-blocks     Used    Avail Capacity  Priority
+  /dev/sd0b      4196288        0  4196288     0%    0
+  ```
+
+Become root (other traditional options is command `su`):
+- Linux `sudo`
+- OpenBSD `doas`
+
+Top with process arguments:
+- Linux: `top -c`
+- OpenBSD: `top -C`
+
+Quickly reboot system (requires root privileges):
+- Linux: `init 6` or `reboot`
+- OpenBSD: `reboot`
+
+Power down system (requires root privileges):
+- Linux: `init 0` (Debian, SUSE) or `poweroff` (Arch, Alpine,..)
+- OpenBSD: `halt -p`
+
+Show PCI devices:
+- Linux: `lspci -v`
+- OpenBSD: `pcidump -v` (requires root privileges)
+
+OpenBSD only commands:
+- `systat` show nice kernel utilization stats (interrupts, forks memory ...)
+- getting list of block devices (disks, floppies, CD ROMs)...
+  ```shell
+  $ sysctl hw.disknames
+
+  hw.disknames=cd0:,sd0:1d9203b36031e65b,fd0:
+  ```
+
+Same commands:
+- all process tree: `ps axf`
 
 # Notes on partitioning
 
@@ -609,7 +678,7 @@ So what I'm doing:
    option		BOOT_CONFIG
   ```
 
-- do not build kernel - i tneeds to get few ramdisk variables to build proeperly...
+- do not build kernel - it needs to get few ramdisk variables to build properly...
 
   ```bash
   cd /usr/src/sys/arch/amd64/conf
