@@ -52,6 +52,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Nginx root vs alias]]
   * [[Replacing HDD in Zyxel NSA310]]
   * [[EDID]]
+  * [[Firefox]]
 
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
