@@ -10,6 +10,7 @@ My `/etc/doas.conf`:
 permit nopass :wheel
 ```
 - this permits anyone in `wheel` group to run `doas` without password.
+- for example `doas id`
 
 
 My favourite packages:
@@ -17,6 +18,9 @@ My favourite packages:
 ```bash
 pkg_add curl wget mc lynx vim--no_x11
 ```
+
+> NOTE: `tmux` is part of base system, so there is no Package for it.
+
 
 My `/etc/rc.conf.local`:
 
@@ -168,6 +172,17 @@ Power down system (requires root privileges):
 Show PCI devices:
 - Linux: `lspci -v`
 - OpenBSD: `pcidump -v` (requires root privileges)
+
+Strace alternative
+- descirbed here: http://www.yak.net/fqa/298.html
+- use these two commands:
+  ```shell
+  cd
+  # -i - follow child processes
+  ktrace -i /bin/ls 
+  # and then decode create created 'ktrace.out'
+  kdump -f ktrace.out
+  ```
 
 OpenBSD only commands:
 - `systat` show nice kernel utilization stats (interrupts, forks memory ...)
@@ -927,8 +942,13 @@ I will now switch build machine and use sources from CVS (so I can easily make d
      for example with `doas /usr/sbin/usermod -G wobj $USER`
   - `wheel` - to be able to become root with `doas sh`
 
-- added `softdep` ("journaling" metadata) and `noatime` (like Linux `relatime` - update
+- added `async` (all data written asynchronously) and `noatime` (like Linux `relatime` - update
   access time only when ctime or mtime changed to reduce disk I/O) to `/etc/fstab`
+
+  > NOTE: the `softdep` was underperforming on my bare-metal with SSD (when building kernel
+  > the system CPU is around 30%). I don't mind loosing data so I rather use `async` instead
+  > of `softdep`. In such case system cpu dropped to 5% while building kernel.
+
 - cleaned up existing src and obj: `rm -rf /usr/src/* /usr/obj/*`
 - checkout latest stable (`-z3` uses compression to transfer data faster):
   ```bash
@@ -1304,4 +1324,27 @@ Sample outputs:
 
 So now we know - RAMDISK kernel works well when acpihpet clock is used and has
 timeout issues when i8254 timer is used.
+
+Yes, it is the case - I started new thread:
+- https://marc.info/?l=openbsd-bugs&m=168564039922088&w=2
+
+# Resources
+
+Interesting resources:
+
+- https://www.openbsd.org/innovations.html
+- https://man.openbsd.org/gcc-local.1
+
+  - I really appreciate:
+
+  > The `-O2` option does not include -fstrict-aliasing, as this option causes issues on some legacy code.
+  > `-fstrict-aliasing` is very unsafe with code that plays tricks with casts, bypassing the already weak
+  > type system of C.
+
+  - strict aliasing basically means that two pointers are not allowed to point to same address (data). If
+    you violate that - for example write data using 1st pointer and read data using 2nd pointer the compiler
+    may not work properly (it may use value cached in register for example). This situation may occur
+    even when you write one member of union and read data using other member of same union (!)
+
+- https://playground.boxtec.ch/lib/exe/fetch.php/publ/practical_gsec_2508.pdf
 

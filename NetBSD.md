@@ -54,6 +54,14 @@ Listing pci devices (like `lspci` in Linux):
 pcictl pci0 list
 ```
 
+Listing process tree: `ps axd`
+
+To see systat like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
+```bash
+systat vmstat
+```
+
+
 ## Tiny fonts on console
 
 Unfortunately NetBSD imported Linux DRM that overtakes console and sets
@@ -638,6 +646,29 @@ NVMM: SVM-NP not supported
 autoconfiguration error: nvmm: cpu not supported
 WARNING: module error: modcmd(CMD_INIT) failed for `nvmm', error 86
 ```
+
+# Quirks
+
+## smartctl: device is busy
+
+If you install smartctl with:
+```shell
+pkgin install smartmontools
+```
+If you follow manual page literally:
+```bash
+smartctl -a /dev/wd0d
+
+Smartctl open device: /dev/wd0d failed: Device busy
+```
+Solution is offered here:
+- https://mail-index.netbsd.org/netbsd-users/2012/05/02/msg010545.html
+You have to use RAW device (`rwd0d` instead of `wd0d`):
+```shell
+smartctl -a /dev/rwd0d
+```
+
+
 
 # Resources
 
