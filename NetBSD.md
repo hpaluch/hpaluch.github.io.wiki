@@ -668,6 +668,94 @@ You have to use RAW device (`rwd0d` instead of `wd0d`):
 smartctl -a /dev/rwd0d
 ```
 
+# NetBSD on Raspberry PI
+
+I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
+
+- let's start here: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index2h2
+- download SD card image from: http://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-9/202306020140Z/evbarm-earmv6hf/binary/gzimg/rpi.img.gz
+- I ungzip this image, keeping original (with `-k` - keep):
+  ```shell
+  gzip -dk rpi.img.gz
+  ls -lh rpi.img
+
+  -rw-r--r-- 1 hpaluch users 1.2G Jun  3 08:50 rpi.img
+  ```
+- as pointed out in official docs, at least 2GB SD card required.
+- you can login on local HDMI console using `root` - first time you will be defined,
+  but second time you can login as `root` without password
+- first look:
+  ```
+  $ uname -a
+
+  NetBSD rpi 9.3_STABLE NetBSD 9.3_STABLE (RPI) #0: Sun May 28 10:23:12 UTC 2023 \
+    mkrepro@mkrepro.NetBSD.org:/usr/src/sys/arch/evbarm/compile/RPI evbarm
+
+  $ dmesg -t | fgrep cpu
+
+  cpus0 at simplebus0
+  cpu0 at cpus0: 700 MHz ARM1176JZ-S r0p7 (ARM11J V6ZK core)
+  cpu0: DC enabled IC enabled WB enabled LABT
+  cpu0: 16KB/32B 4-way L1 VIPT Instruction cache
+  cpu0: 16KB/32B 4-way write-back-locking-C L1 VIPT Data cache
+  vfp0 at cpu0: VFP11, rounding, exceptions
+
+  $ dmesg -t | fgrep memory
+
+  total memory = 448 MB
+  avail memory = 434 MB
+
+  $ sysctl hw.disknames
+
+  hw.disknames = ld0
+
+  $ dmesg -t | fgrep ld0
+
+  ld0 at sdmmc0: <0x41:0x3432:SD4GB:0x10:0x21c004d2:0x084>
+  ld0: 3859 MB, 1960 cyl, 64 head, 63 sec, 512 bytes/sect x 7903232 sectors
+  ld0: 4-bit width, High-Speed/SDR25, 50.000 MHz
+  boot device: ld0
+  root on ld0a dumps on ld0b
+
+  $ doas gpt show ld0
+
+  GPT not found, displaying data from MBR.
+  
+      start     size  index  contents
+          0        1         MBR
+          1    32767         Unused
+      32768   163840      1  MBR part 12 (active)
+     196608  7706624      2  MBR part 169
+  
+  $ doas disklabel ld0 | sed '1,/^$/d'
+
+  8 partitions:
+  #        size    offset     fstype [fsize bsize cpg/sgs]
+   a:   7706624    196608     4.2BSD      0     0     0  # (Cyl.     96 -   3858)
+   c:   7903232         0     unused      0     0        # (Cyl.      0 -   3858)
+   d:   7903232         0     unused      0     0        # (Cyl.      0 -   3858)
+   e:    163840     32768      MSDOS                     # (Cyl.     16 -     95)
+  ```
+- added `sync` to `/etc/fstab` (`noatime` was already there)
+
+NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
+
+- content of `/boot/config.txt`
+  
+  ```
+  # UART settings, see https://www.raspberrypi.org/documentation/configuration/uart.md
+  enable_uart=1
+  force_turbo=0
+  ```
+
+- content of `/boot/cmdline.txt`
+
+  ```
+  root=ld0a console=fb
+  #fb=1280x1024           # to select a mode, otherwise try EDID
+  #fb=disable             # to disable fb completely
+  ```
+- once system looks fine I removed HDMI output (removing the `console=fb` from `/boot/cmdline.txt`
 
 
 # Resources
