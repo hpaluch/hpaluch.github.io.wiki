@@ -6,9 +6,11 @@ NetBSD is BSD Unix where main priority is portability.
 To avoid delaying release on popular platforms caused
 by less active platforms - they use tiered release
 management:
+
 - https://wiki.netbsd.org/ports/
 
 Unique NetBSD Features:
+
 - cross-building not just for other architecture, but even
   from other Host system (say Linux) to NetBSD (!).
   See [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
@@ -33,10 +35,12 @@ $ fc -l
 ```
 
 When command-line editing does not work:
+
 - when your Bourne shell does not support command-line editing
   it is because it was not enabled in `/etc/shrc` - it normally works
   for login-shell only (shell started with `-`)
 - in such case you need to invoke manually:
+
   ```bash
   # enables command-line editing
   set -o emacs
@@ -134,6 +138,7 @@ pkgin search vim
 pkgin install vim
 ```
 Typically I install those packages using `pkgin install ...`:
+
 - `curl`
 - `doas` (sudo alternative)
 - `git`
@@ -156,6 +161,7 @@ pkgin install mozilla-rootcerts-openssl
 # Building system using sysbuid/sysupgrade
 
 We are trying to follow:
+
 - https://www.netbsd.org/docs/guide/en/chap-updating.html#updating-sysinst
 
 First install these two packages:
@@ -201,6 +207,7 @@ doas mount -u -o log,noatime /
 ```
 
 Note that there are too distinct guides in NetBSD manual:
+
 1. [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) - when binaries will be installed
    to other target machine.
 1. [Chapter 35. Updating an existing system from sources](https://www.netbsd.org/docs/guide/en/chap-updating.html) - to update system where
@@ -273,6 +280,7 @@ you can watch:
 
 
 Now we will follow guide:
+
 1. Build userland (if you have more than 2 cores you can
    adjust `-j 2` parameter for your environment):
    ```shell
@@ -357,14 +365,17 @@ found that it is not that way:
   on its own MBR bootloader)
 
 How GPT+BIOS boot works, really useful:
+
 - http://www.netbsd.org/~mishka/gptboot/howto.html
   Quote of the day:
   > GPT have no bootable flag like on MBR,
   > but by convention this role is assigned to the EFI System Partition type.
   > Also, you can make `mbr_gpt` read PBR from any GPT partition.
 - important source in `sys/arch/i386/stand/mbr/mbr_gpt`
+
   - see http://cvsweb.netbsd.org/bsdweb.cgi/src/sys/arch/i386/stand/mbr/gptmbr.S?rev=1.2&content-type=text/x-cvsweb-markup&only_with_tag=MAIN
 - you can GPT see structure here:
+
   - http://cvsweb.netbsd.org/bsdweb.cgi/src/sys/sys/disklabel_gpt.h?rev=1.15&content-type=text/x-cvsweb-markup&only_with_tag=MAIN
 - and here is GPT + BIOS with installed NetBSD (output of `gpt show wd0`:
   ```
@@ -380,12 +391,14 @@ How GPT+BIOS boot works, really useful:
   976773167          1         Sec GPT header
   ```
 - notice that:
+
   - 1st sector is used for fake MBR with single partition that contains
     while disk (so GPT unaware BIOS or OS will not treat disk as empty)
   - GPT has 2 copies - ("Pri" and "Sec" GPT table/header) - at the beginning
     and of this. Thus wiping just beginning of disk will not erase GPT!
 
 The problem is that NetBSD's `gpt_mbr` expects:
+
 - only one "bootable" partition (more than 1 causes error)
 - which hat to have at offset 48decimal (`ent_attr`):
   ```
@@ -531,6 +544,7 @@ So far we can train in building NetBSD kernel:
   ```
 
 Using null-modem cable to capture console messages:
+
 - on Client (so far openSUSE LEAP 15.4) I installed
   ```bash
   sudo zypper in minicom
@@ -573,6 +587,7 @@ have full kernel log in logs/netbsd-TIMESTAMP.log
 
 
 Now we will try to use  [ddb(4) -- in-kernel debugger](https://man.netbsd.org/ddb.4):
+
 - reset Target computer and again go to boot menu in NetBSD CD.
 - again start Minicom on Client using already shown command
 - again enter on Target:  `consdev com0,9600`
@@ -756,7 +771,11 @@ NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
   #fb=disable             # to disable fb completely
   ```
 - once system looks fine I removed HDMI output (removing the `console=fb` from `/boot/cmdline.txt`
-
+- here is how I connect to RPi from Minicom on Linux:
+  ```shell
+  minicom -b 115200 -8 -D /dev/ttyUSB0
+  # for logging add: -C console.log
+  ```
 
 # Resources
 
