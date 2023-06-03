@@ -60,10 +60,13 @@ pcictl pci0 list
 
 Listing process tree: `ps axd`
 
-To see systat like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
+To see systat(1) like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
 ```bash
 systat vmstat
 ```
+
+For `top` command I recommend `-c` (show command args, same as under Linux)
+and `-1` - show perc/cpu utilization.
 
 
 ## Tiny fonts on console
@@ -696,11 +699,20 @@ I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
 
   -rw-r--r-- 1 hpaluch users 1.2G Jun  3 08:50 rpi.img
   ```
-- as pointed out in official docs, at least 2GB SD card required.
+- as pointed out in official docs, at least 2GB SD card required tested on 4GB.
 - you can login on local HDMI console using `root` - first time you will be defined,
   but second time you can login as `root` without password
+- note: `hf` means "hardware float" - that CPU has hardware support for floating point
+  math
 - first look:
   ```
+  $ sysctl hw.machine hw.model hw.byteorder hw.machine_arch
+
+  hw.machine = evbarm
+  hw.model = raspberrypi,model-b
+  hw.byteorder = 1234
+  hw.machine_arch = earmv6hf
+
   $ uname -a
 
   NetBSD rpi 9.3_STABLE NetBSD 9.3_STABLE (RPI) #0: Sun May 28 10:23:12 UTC 2023 \
@@ -751,6 +763,15 @@ I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
    d:   7903232         0     unused      0     0        # (Cyl.      0 -   3858)
    e:    163840     32768      MSDOS                     # (Cyl.     16 -     95)
   ```
+- WARNING! There are contradicting reports regarding
+  swap - from: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index7h2
+
+  > Note that swap is after /boot and before /, and not contained in the NetBSD fdisk partition.
+
+  But I can't see reserved space for swap (the ID=169 partition is immediately 
+  after FAT32 partition (ID=12) and no swap is seen in disklabel. Anyway SD cards
+  are so slow and so unreliable that it probably does not matter...
+
 - added `sync` to `/etc/fstab` (`noatime` was already there)
 
 NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
@@ -776,6 +797,148 @@ NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
   minicom -b 115200 -8 -D /dev/ttyUSB0
   # for logging add: -C console.log
   ```
+
+Cross building kernel for for RPi 1b.
+
+- according to: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index2h2
+  the hardware platform use for RPi 1b is called `earmv6hf`  
+- for Host system we have to obtain sources first
+  using: https://www.netbsd.org/docs/guide/en/chap-fetch.html
+- use your favorite browser to see 9-stable sources
+  on: https://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/
+- now on your NetBSD 9.3 Host (tested amd64 machine) try:
+
+  ```shell
+  # Host NetBSD 9.3 system (amd64), non-privileged user
+  mkdir ~/9-stable
+  cd ~/9-stable/
+  curl -kfLO https://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/src.tar.gz
+  tar xzf src.tar.gz
+  cd src
+  ```
+- now we have to build toolchain following: https://www.netbsd.org/docs/guide/en/chap-build.html#chap-build-tools
+
+  ```shell
+  # again follow CPU table on https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index2h1
+  # for RPi 1b we are looking for 'earmv6hf
+
+  ./build.sh list-arch | fgrep earmv6hf
+  MACHINE=evbarm          MACHINE_ARCH=earmv6hf   ALIAS=evbearmv6hf-el    ALIAS=evbarmv6hf-el
+  MACHINE=evbarm          MACHINE_ARCH=earmv6hfeb ALIAS=evbearmv6hf-eb    ALIAS=evbarmv6hf-eb
+  ```
+
+- to build _toolchain_ (cross-gcc to make ARM binaries for RPi 1.b)
+  it is strongly recommended to start tmux session on host and issue suitable cross-build command:
+  ```shell
+  tmux
+  cd ~/9-stable/src
+  # the -j2 invokes parallel build for 2 core CPU (my case)
+  time ./build.sh -U -O ~/obj -j2 -m evbarm -a earmv6hf tools 
+  # it took 30minutes on 2 core Athlon, 2GHz per core, 8GB RAM, SSD disk
+  ```
+- now we will try to just build same kernel (to verify that we can build it properly)
+- recall, how to find current kernel arch/config
+
+  ```shell
+  # run on RPi 1.b target
+
+  $ uname -a
+
+  NetBSD rpi 9.3_STABLE NetBSD 9.3_STABLE (RPI) #0: Sun May 28 10:23:12 UTC 2023 \
+    mkrepro@mkrepro.NetBSD.org:/usr/src/sys/arch/evbarm/compile/RPI evbarm
+
+  ```
+- to cross-build kernel follow https://www.netbsd.org/docs/guide/en/chap-build.html#chap-boot-cross-build-kernel
+- note: we will skip cloning and/or modifying kernel config for that 1st build
+- you can review used kernel config file `$HOME/9-stable/src/sys/arch/evbarm/conf/RPI`
+- and then cross-build RPI kernel using:
+  ```shell
+  cd ~/9-stable/src
+  time ./build.sh -U -u -j2 -O ~/obj -m evbarm -a earmv6hf kernel=RPI
+  # around 8 minutes
+  
+         Kernels built from RPI:
+          $HOME/obj/sys/arch/evbarm/compile/RPI/netbsd
+
+  $ file ~/obj/sys/arch/evbarm/compile/RPI/netbsd
+
+  ~/obj/sys/arch/evbarm/compile/RPI/netbsd: ELF 32-bit LSB executable, \
+   ARM, EABI5 version 1 (SYSV), statically linked, for NetBSD 9.3, not stripped
+  ```
+- WARNING! As pointed out on https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index16h2
+  for boot you need `netbsd.img` (image for Boardcom bootlader on RPi).  It is not
+    possible to boot ELF kernel called `netbsd` on RPi!
+- copy `~/obj/sys/arch/evbarm/compile/RPI/netbsd.img` to your RPi target and do something like:
+  ```shell
+  # on RPi 1.b target:
+  cd /boot
+  cp /home/USER/netbsd.img kernel.img
+  sync  
+  cd / # allow umount of /boot
+  ```
+- spoiler alert - in my case that `netbsd.img` had exactly same size as original `kernel.img`
+- and finally on RPi try `reboot` and watch your (serial) console...
+- verify kernel version - that FQDN is your build machine. In my case:
+  
+  ```shell
+  # run on RPi
+
+  $ uname -v | fold -s -w 80
+
+  NetBSD 9.3_STABLE (RPI) #0: Sat Jun  3 13:34:17 UTC 2023 
+  ssduser@netbsd-ssd.example.com:/home/ssduser/obj/sys/arch/evbarm/compile/RPI
+  ```
+
+TODO: 
+
+- I want to access LM75 (I2C temperature) sensors from NetBSD in similar
+  way as from Raspbian as documented on: https://github.com/hpaluch/pi-lm75a
+- so far I have to study:
+  - `man iic` - this looks good:  `iic* at bcmi2c? # evbarm`
+    - from [iic(4)](https://man.netbsd.org/iic.4)
+  - `man lmtemp`
+    - from [lmtemp(4)](https://man.netbsd.org/lmtemp.4)
+- in kernel config `RPI` there is interesting commented out examples:
+  ```
+  # 'DS3231 Raspberry Pi RTC Board Real Time Clock Module for Arduino'
+  # sold by linksprite.com
+  #dsrtc* at iic1 addr 0x68 flags 3231
+  ```
+- and manual page for lmtemp(4) shows:
+  ```
+  mtemp0 at iic? addr 0x48 flags 0x0000
+  ```
+- where flags from manual page are:
+  ```
+  Device    addr           flags
+  LM75      0x48 - 0x4f    0x0000
+  LM75A     0x48 - 0x4f    0x0000 ### This I have
+  DS75      0x48 - 0x4f    0x0001
+  LM77      0x48 - 0x4b    0x0002
+  ```
+- so theoretically this in `RPI` config would work in my case:
+  ```
+  mtemp0 at iic1 addr 0x48 flags 0x0000
+  ```
+- the only problem will be to find right I2C bus, because my kernel
+  show 3 I2C busses:
+  ```
+  bsciic0 at simplebus1: Broadcom Serial Controller
+  iic0 at bsciic0: I2C bus
+  bsciic1 at simplebus1: Broadcom Serial Controller
+  iic1 at bsciic1: I2C bus
+  bsciic2 at simplebus1: Broadcom Serial Controller
+  iic2 at bsciic2: I2C bus
+  ```
+- maybe look here: https://www.raspberrypi.com/documentation/computers/raspberry-pi.html
+- I2C has to be enabled - normally with `raspi-config` - kernel module (applies for Linux only)
+  but also multipurpose pin configuration - from https://github.com/fivdi/i2c-bus/blob/master/doc/raspberry-pi-i2c.md
+- add to `/boot/config.txt`
+- `dtparam=i2c_arm=on`
+- also here: 
+  - https://learn.sparkfun.com/tutorials/raspberry-pi-spi-and-i2c-tutorial/tr
+
+
 
 # Resources
 
