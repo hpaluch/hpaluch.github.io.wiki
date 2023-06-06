@@ -616,6 +616,32 @@ cp kernel kernel.old
 cp /root/kernel .
 ```
 
+# Booting FreeBSD from Linux/GRUB
+
+For long time I was able to boot FreeBSD 13.2 from GRUB only in chainloader mode
+which is tricky when using GPT+BIOS partitioning. When I tried obvious way - booting FreeBSD
+kernel using `kfreebsd` GRUB loader it just reset computer without any helpful
+message.
+
+However finally I found the trick of the trick on:
+https://forums.freebsd.org/threads/grub-boot-s.76496/
+The key idea is to boot `/boot/loader` (!) - which is LUA loader for FreeBSD instead of
+`/boot/kernel/kernel` (!).  Here is example of my Proxmox VE's
+`/etc/grub.d/40_custom` entry for FreeBSD:
+
+```
+# FreeBSD is on 1st drive (SSD), GPT+BIOS mode
+menuentry "FreeBSD - SSD" {
+        # root points to partition holding /boot/grub/i386-pc
+        set root='hd0,gpt3'
+        insmod ufs2
+        insmod bsd
+        # now root points to FreeBSD FFS partition
+        set root='(hd0,gpt9)'
+        kfreebsd ($root)/boot/loader
+        boot
+}
+```
 
 # Resources
 
