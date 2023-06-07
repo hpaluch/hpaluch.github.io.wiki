@@ -325,9 +325,46 @@ root     sshd       832   4  tcp4   *:22
 NOTE: Other BSD systems use `fstat` to show both open files and
 sockets including listening.
 
-# X-Windows on FreeBSD
+# FreeBSD console notes
 
-Tested: FreeBSD 13.2 on ZFS
+Here is list of my favourite packages that I install on all FreeBSD systems (tested 13.2 RELEASE):
+```bash
+pkg install curl doas lynx mc-nox11 smartmontools tmux vim wget
+```
+To allow all users in group `wheel` to run `doas` (like sudo)
+without password I create `/usr/local/etc/doas.conf` with contents:
+```
+permit nopass :wheel
+```
+
+Keep you base system up-to-date using:
+```bash
+freebsd-update fetch
+```
+If you suspect that some core binary is corrupted you can verify checksums using:
+```bash
+script ~/ids.log
+freebsd-update IDS
+exit # quit logging to ~/ids.log by exiting redirected shell process
+```
+Nice full-screen overview of system load:
+
+```bash
+systat -vmstat
+```
+
+Notice that FreeBSD version of systat requires dash (-) before `vmstat` "display".
+Also use `:q` followed by ENTER (like Vi(m)) to quit systat.
+
+For `top` I use `top -aP` command where
+
+- `-a` will show command arguments
+- `-P` will show per/cpu statistics.
+
+
+# X-Window on FreeBSD with NVIDIA GT218 card
+
+Tested: FreeBSD 13.2 on ZFS and another one on UFS (on SSD)
 
 Card:
 ```bash
@@ -347,13 +384,87 @@ Setup as root
 ```bash
 pkg install xorg
 pw groupmod video -m USERNAME
-pkg install x86-video-nv
-pkg install xf86-video-nv-2.1.21_5
+pkg install xf86-video-nv
 ```
-Now reloging as USERNAME and issue `startx` - this should
+Now relogin as USERNAME and issue `startx` - this should
 be enough to start X-Window.
 
-Additionally I like XFCE so let's try:
+But in my case after `startx` command there was error in `/var/log/Xorg.0.log`
+```
+(EE) NV: The PCI device 0x10de0a65 (GeForce 210) at 06@00:00:0 has a kernel module claiming it.
+(EE) NV: This driver cannot operate until it has been unloaded.
+(EE) open /dev/dri/card0: No such file or directory
+(WW) Falling back to old probe method for modesetting
+(EE) open /dev/dri/card0: No such file or directory
+```
+
+And it used VESA mode... Trying to fix lazy way (kernel moduels are often very sensitive to kernel
+version mismatch):
+```bash
+pkg install drm-kmod
+```
+Ehm, for nvidia there are 2 choices:
+- https://wiki.freebsd.org/Graphics#NVIDIA_graphics
+- or https://badland.io/announcing_nvidia_drm.md
+
+Trying:
+```bash
+pkg install nvidia-driver
+kldload nvidia-modeset
+kldstat # look for nvidia.ko and nvidia-modeset.ko
+```
+Eh, got this on dmesg:
+```
+NVRM: The NVIDIA GeForce 210 GPU installed in this system is
+NVRM:  supported through the NVIDIA 340.xx Legacy drivers. Please
+NVRM:  visit http://www.nvidia.com/object/unix.html for more
+NVRM:  information.  The 515.86.01 NVIDIA driver will ignore
+NVRM:  this GPU.  Continuing probe...
+```
+So have to install:
+```
+pkg install nvidia-driver-340
+# confirm replace of 515 version with older 340 version
+```
+After reboot:
+```bash
+kldload nvidia
+dmesg
+
+nvidia0: <GeForce 210> on vgapci0
+vgapci0: child nvidia0 requested pci_enable_io
+vgapci0: child nvidia0 requested pci_enable_io
+
+pkg install nvidia-xconfig
+# run it
+nvidia-xconfig
+```
+Hmmm:
+```
+This server has a video driver ABI version of 25.2 that this
+driver does not officially support.  Please check
+http://www.nvidia.com/ for driver updates or downgrade to an X
+server with a supported driver ABI.
+```
+
+Hmm, so my nVidia card GT218 is supported by old driver only, but
+it does not support current X-Server...
+
+So my only option was to follow advice (two dashes are used to pass arguments
+to X-Server):
+```
+startx -- -ignoreABI
+```
+And yes! it started! :-)
+
+So now we can add `nvidia` module to `/etc/rc.conf` using recommended command:
+```bash
+sysrc -f /etc/rc.conf kld_list+=nvidia
+```
+
+## Installing XFCE environment
+
+Additionally I like XFCE (or LXDE as fallback) so let's try:
 ```bash
 # as root
 pkg install xfce
@@ -361,31 +472,53 @@ pkg install xfce
 See https://docs.freebsd.org/en/books/handbook/desktop/ for full list of
 available environments.
 
-However to start XFCE4 instead of `twm` you have to modify
-```diff
-diff -u /usr/local/etc/X11/xinit/xinitrc{.orig,}
---- /usr/local/etc/X11/xinit/xinitrc.orig	2023-05-01 15:08:45.476207000 +0200
-+++ /usr/local/etc/X11/xinit/xinitrc	2023-05-01 15:09:24.455381000 +0200
-@@ -48,9 +48,12 @@
- 	unset f
- fi
- 
--twm &
--xclock -geometry 50x50-1+1 &
--xterm -geometry 80x50+494+51 &
--xterm -geometry 80x20+494-0 &
--exec xterm -geometry 80x66+0+0 -name login
-+exec /usr/local/bin/xfce4-session
-+exit 1
-+
-+#twm &
-+#xclock -geometry 50x50-1+1 &
-+#xterm -geometry 80x50+494+51 &
-+#xterm -geometry 80x20+494-0 &
-+#exec xterm -geometry 80x66+0+0 -name login
+There are 2 ways how to start X-Window +XFCE4 from local console
+
+1. using just `startxfce4`
+2. or use standard `startx` but first you have to patch global configuration file as 
+   shown below:
+
+  ```diff
+  diff -u /usr/local/etc/X11/xinit/xinitrc{.orig,}
+  --- /usr/local/etc/X11/xinit/xinitrc.orig	2023-05-01 15:08:45.476207000 +0200
+  +++ /usr/local/etc/X11/xinit/xinitrc	2023-05-01 15:09:24.455381000 +0200
+  @@ -48,9 +48,12 @@
+   	unset f
+   fi
+   
+  -twm &
+  -xclock -geometry 50x50-1+1 &
+  -xterm -geometry 80x50+494+51 &
+  -xterm -geometry 80x20+494-0 &
+  -exec xterm -geometry 80x66+0+0 -name login
+  +exec /usr/local/bin/xfce4-session
+  +exit 1
+  +
+  +#twm &
+  +#xclock -geometry 50x50-1+1 &
+  +#xterm -geometry 80x50+494+51 &
+  +#xterm -geometry 80x20+494-0 &
+  +#exec xterm -geometry 80x66+0+0 -name login
+  ```
+  
+I selected 1st option and did this dirty thing to start XFCE also with `startx`:
+```bash
+cd /usr/local/bin/
+mv startx startx.orig
+ln -s startxfce4 startx
 ```
 
-Now when you type `startx` on local console the XFCE4 should start up.
+
+Once you are familiar with X-Window environment here is list of may favourite X-apps:
+```bash
+# use firefox-esr if you want rather stable conservative version
+pkg install firefox evince-lite
+```
+Winamp like mp3 player - will also install Pulse Audio and all Qt5 dependencies (around 100MB):
+```bash
+pkg install qmmp-qt5
+```
+NOTE: It will also install Video player `mplayer` (legend from around 2000 year :-)
 
 # Virtualization
 
