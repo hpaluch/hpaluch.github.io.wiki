@@ -6,7 +6,7 @@ are another threat to freedom).
 
 Currently I use openSUSE 15.4 + XFCE4 as main GUI. But I'm more more and more scared by
 
-- https://en.opensuse.org/openSUSE:ALP/BuildDesign
+- https://documentation.suse.com/alp/bedrock/
 
 Which locks everything and forces users to use selected container registries (bye bye freedom of choice)...
 
@@ -26,7 +26,7 @@ advanced users:
   more and more critical components are moved to online container repositories (snap in Ubuntu case). So
   when old snap applications are purged from container registry you will be no able to reinstall old system.
   It is situation similar to XP Activation - even if you own original installation CD - it is now useless
-  because you can pass through activation - because XP activation servers were shut down.
+  because you may no longer pass through activation - because XP activation servers were shut down.
 
 So in future I will have only 2 options:
 
@@ -62,7 +62,7 @@ Pacman is Arch Linux's Package manager. Nice feature is that it is fast.
   pacman -Ql alsa-utils
   ```
 
-Vairous things I install:
+Various things I install:
 ```bash
 sudo pacman -S --needed lsof curl wget mc vim wget tmux
 ```
@@ -244,7 +244,7 @@ video, Firefox, LibreOffice - to see how it will compare to existing openSUSE
 
 ## Sound
 
-Let's start with sound card support - today standard is ALSA (which replaced OSS
+Let's start with sound card support - on kernel side,  today standard is ALSA (which replaced OSS
 some time ago). Following https://wiki.archlinux.org/title/ALSA we have to:
 
 ```bash
@@ -322,6 +322,16 @@ Usefull CLI sound application:
   
 - please see section on AUR on this wiki, how to build and install AUR streamripper package.
 
+
+Please note that situation is much worse on X-Windows side, because:
+- Gnome pushed their own `esound` daemon as new standard, how should X-apps access sound device
+  (to solve problem with exclusive device access)
+- also KDE pushed their own `arts` sound daemon (of course incompatible with `esound`)
+- later there was another innovation - `Pulse Audio`
+- and now we have another innovation `Pipe Wire`
+
+So far it seems that most X-apps prefer `Pulse Audio` with fallback do direct access to
+kernel ALSA device. However nobody knows for how long.
 
 ## X-Window
 
