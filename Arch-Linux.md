@@ -58,6 +58,47 @@ Pacman is Arch Linux's Package manager. Nice feature is that it is fast.
   pacman -Ql alsa-utils
   ```
 
+Vairous things I install:
+```bash
+sudo pacman -S --needed lsof curl wget mc vim wget tmux
+```
+
+To have SMB client install
+```bash
+sudo pacman -S --needed smbclient
+```
+However there is  missing `/etc/samba/smb.conf` as pointed out on:
+- https://bbs.archlinux.org/viewtopic.php?id=234432
+- you can download it using:
+  ```bash
+  cd
+  curl -fsSL 'https://git.samba.org/samba.git/?p=samba.git;a=blob_plain;f=examples/smb.conf.default;hb=HEAD' > smb.conf
+  ```
+- and install:
+  ```bash
+  sudo mkdir -p /etc/samba
+  sudo cp smb.conf /etc/samba
+  ```
+- in my case I need to enable NT1 protocol to connect to very old NAS:
+  ```diff
+  diff -u /etc/samba/smb.conf{.orig,}
+  --- /etc/samba/smb.conf.orig    2023-06-07 12:44:39.969302787 +0200
+  +++ /etc/samba/smb.conf 2023-06-07 12:46:08.328958183 +0200
+  @@ -21,6 +21,8 @@
+   #
+   #======================= Global Settings =====================================
+   [global]
+  +client min protocol = NT1
+  +server min protocol = NT1
+   
+   # workgroup = NT-Domain-Name or Workgroup-Name, eg: MIDEARTH
+      workgroup = MYGROUP
+  ```
+- and test it:
+  ```bash
+  smbclient -N -L IP_OF_YOUR_SMB_SERVER
+  ```
+
 # Use AUR (Community) repositories
 
 Many packages are available on 3rd party repositories
@@ -362,12 +403,80 @@ To start X-Window:
 - login on LOCAL console as non-root user
 - run `startx`
 - after a while you should see `xfce4-terminal`
-- few seconds later XFCE4 Window manager with menus should initalize
+- few seconds later XFCE4 Window manager with menus should initialize
+
+If you are lucky you can test 3D graphics:
+```bash
+sudo pacman -S --needed mesa-demos
+```
+Ant try something famous - for example `gears` (you can use Arrows keys
+to rotate view and ESC to quit) or also famous `teapot`.
 
 ## Customizing X-Window
 
+
+
+There is already installed Thunar file manager (included with XFCE). To support:
+
+- MTP (Android devices connected via USB)
+- SMB (Windows shares)
+
+We have to install Gnome VFS packages:
+```bash
+pacman -S --needed gvfs-mtp gvfs-smb
+```
+- WARNING! You may need to restart whole system in some cases so Thunar will now support `smb://...`
+  or some gvfsd services.
+
 New we will gradually add various components to have comfort X-Environment
 
+Installing additional fonts: I tried:
+```bash
+# traditonal X-Window fonts
+pacman -S --needed xorg-font-util xorg-fonts-100dpi xorg-fonts-75dpi xorg-fonts-misc xorg-fonts-type1
+# various fixed size fonts for terminals
+pacman -S --needed terminus-font
+pacman -S --needed ttf-fantasque-sans-mono ttf-fira-mono ttf-jetbrains-mono ttf-monofur ttf-monoid
+pacman -S --needed otf-crimson-pro ttf-anonymous-pro ttf-crimson-pro
+```
 
+Best PDF viewer:
+```bash
+sudo pacman -S --needed evince
+```
 
+WinAmp like player:
+```bash
+pacman -S --needed qmmp
+```
+
+To install right Firefox  + uBlock plugin we may follow:
+
+```bash
+pacman -S --needed firefox firefox-ublock-origin
+```
+WARNING! If you install `firefox-developer-edition` you will need
+to install external plugins - those one provided packages (for example above
+`firefox-ublock-origin` will not work, becasue there is different path:
+- plugin packages install into `/usr/lib/firefox/browser/extensions/`
+- but `firefox-developer-edition` uses `/usr/lib/firefox-developer-edition/browser/....`
+
+To be able to download videos from various sites (that are flooded with ads
+and thus unusable):
+```bash
+sudo pacman -S --needed ffmpeg yt-dlp
+```
+NOTE: `yt-dlp` is not X-Windows application - you can happily use it even from CLI
+
+If you like GUI for SMART disk utility (`smartctl` on CLI) you can install:
+```bash
+sudo pacman -S --needed gsmartcontrol
+```
+
+Now something controversial: There are some websites and applications that do not work
+under Firefox (Teams, Skype) or have issues under Firefox (tme.eu e-shop). For such cases
+I have to install Chromium (open-source base for Chrome):
+```bash
+sudo pacman -S --needed chromium
+```
 
