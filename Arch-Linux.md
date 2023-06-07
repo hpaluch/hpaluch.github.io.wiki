@@ -1,14 +1,18 @@
 # Arch Linux
 
 I'm currently playing with https://archlinux.org/ to see if it will fit my needs (simple
-customizable and fast Linux distribution without containers - another threat to freedom).
+customizable and fast Linux distribution without containers - because containers
+are another threat to freedom).
 
 Currently I use openSUSE 15.4 + XFCE4 as main GUI. But I'm more more and more scared by
+
 - https://en.opensuse.org/openSUSE:ALP/BuildDesign
+
 Which locks everything and forces users to use selected container registries (bye bye freedom of choice)...
 
 There is no single benefit of using containers for end users and it is disaster for
 advanced users:
+
 - containers are very hard to mirror (when compared to RPM or DEB packages) - because
   they are accessed  via API. This API is not subject of open-source license - just using
   request signing with proprietary key, bar any competition from customizing or
@@ -18,7 +22,7 @@ advanced users:
 - containers (or their registries) creates walled garden that prevents users/developers
   from doing any custom spins or forks. It is similar unhappy situation as with smart phones
   and "Windows S" editions.
-- even if you will own original installation medium (say Ubuntu server), it will be pretty useless because
+- even if you will own original installation medium (say Ubuntu server DVD), it will be pretty useless because
   more and more critical components are moved to online container repositories (snap in Ubuntu case). So
   when old snap applications are purged from container registry you will be no able to reinstall old system.
   It is situation similar to XP Activation - even if you own original installation CD - it is now useless
@@ -68,6 +72,7 @@ To have SMB client install
 sudo pacman -S --needed smbclient
 ```
 However there is  missing `/etc/samba/smb.conf` as pointed out on:
+
 - https://bbs.archlinux.org/viewtopic.php?id=234432
 - you can download it using:
   ```bash
@@ -458,6 +463,7 @@ pacman -S --needed firefox firefox-ublock-origin
 WARNING! If you install `firefox-developer-edition` you will need
 to install external plugins - those one provided packages (for example above
 `firefox-ublock-origin` will not work, becasue there is different path:
+
 - plugin packages install into `/usr/lib/firefox/browser/extensions/`
 - but `firefox-developer-edition` uses `/usr/lib/firefox-developer-edition/browser/....`
 
@@ -467,6 +473,12 @@ and thus unusable):
 sudo pacman -S --needed ffmpeg yt-dlp
 ```
 NOTE: `yt-dlp` is not X-Windows application - you can happily use it even from CLI
+
+TODO: Proper audio support - testing:
+```bash
+sudo pacman -S --needed pulseaudio-alsa pavucontrol
+```
+
 
 If you like GUI for SMART disk utility (`smartctl` on CLI) you can install:
 ```bash
