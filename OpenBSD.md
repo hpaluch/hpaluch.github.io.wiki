@@ -1328,6 +1328,85 @@ timeout issues when i8254 timer is used.
 Yes, it is the case - I started new thread:
 - https://marc.info/?l=openbsd-bugs&m=168564039922088&w=2
 
+# OpenBSD as GUI Workstation
+
+I plan to evaluate [[Arch Linux]], [[FreeBSD]], [[NetBSD]] and [[OpenBSD]] as alternative
+to container dictatorship that is appearing on Linux (not mentioning systemd).
+So here is my experience with OpenBSD as workstation.
+
+## Sound support
+
+Official page is here: https://www.openbsd.org/faq/faq13.html
+
+Here is my on-board sound-card - on `MSI-7250` board with `nVidia MCP55` chipset:
+
+```shell
+$ dmesg | fgrep Audio
+
+azalia0 at pci0 dev 6 function 1 "NVIDIA MCP55 HD Audio" rev 0xa2: apic 2 int 11
+```
+
+More information is on `man azalia` - link here:
+
+- https://man.openbsd.org/azalia.4
+
+NOTE: to have working audio ensure that daemon [sndiod(8)](https://man.openbsd.org/sndiod.8)
+is running (should be default).
+
+To see mixer settings try:
+```shell
+sndioctl -d                                                                                               
+
+009:input[0].level=0..255 (120)
+010:input[1].level=0..255 (120)
+011:input[0].mute=0..1 (0)
+012:input[1].mute=0..1 (0)
+005:output[0].level=0..255 (120)
+006:output[1].level=0..255 (120)
+007:output[0].mute=0..1 (0)
+008:output[1].mute=0..1 (0)
+001:server.device=0
+002:server.device=1
+003:server.device=2
+004:server.device=3
+```
+It looks promising - output levels are non-zero and mute=0 (so should be off).
+
+By following official manual we can try to play sound
+using [aucat(1)](https://man.openbsd.org/aucat)
+with `aucat -i file.wav`
+
+To get some sound WAV files you can try:
+```bash
+doas pkg_add asterisk-core-sounds-en-wav
+```
+To list available files you can try:
+```bash
+pkg_info -L asterisk-core-sounds-en-wav
+```
+And finally try (in plain shell - `/bin/sh`):
+```bash
+for i in /usr/local/share/asterisk/sounds/en/*.wav;do aucat -i $i;done
+```
+
+Wow! It works!
+
+Or you can try to install my favourite:
+```bash
+doas pkg_add mpg123
+```
+
+And try my favourite Heavy Metal radio (from [[Arch Linux]]:
+```shell
+mpg123 http://stream.antenne.de:80/heavy-metal
+```
+
+Or even better to record songs for later play (it is OK as long it is for personal use):
+```shell
+doas pkg_add streamripper
+... and ...
+```
+
 # Resources
 
 Interesting resources:
