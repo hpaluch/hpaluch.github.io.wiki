@@ -1346,6 +1346,44 @@ $ dmesg | fgrep Audio
 azalia0 at pci0 dev 6 function 1 "NVIDIA MCP55 HD Audio" rev 0xa2: apic 2 int 11
 ```
 
+> WARNING! When using VM under libvirt/KVM the default `ich6` will not work:
+>
+> ```bash
+> dmesg | fgrep azalia
+> azalia0 at pci0 dev 4 function 0 "Intel 82801FB HD Audio" rev 0x01: apic 0 int 11
+> azalia0: No codecs found
+> ```
+>
+> What is strange that it is there: https://man.openbsd.org/OpenBSD-7.3/azalia.4
+> > Intel 82801FB/GB/H/I/JI (ICH6, ICH7, ICH8, ICH9, ICH10)
+> for this libvirt configuration:
+>
+> ```xml
+> <sound model='ich6'>
+>   <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x0'/>
+> </sound>
+> ```
+>
+> FIX: had luck with this one (see https://libvirt.org/formatdomain.html):
+>
+> ```xml
+> <sound model='ac97'>
+>   <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x0'/>
+> </sound>
+> ```
+>
+> Now `sndioctl -d` works and dmesg shows:
+>
+> ```shell
+> dmesg | grep -iE '(auich0|ac97)'
+> 
+> auich0 at pci0 dev 4 function 0 "Intel 82801AA AC97" rev 0x01: apic 0 int 11, ICH
+> ac97: codec id 0x83847600 (SigmaTel STAC9700)
+> audio0 at auich0
+> ```
+>
+> Wow!
+
 More information is on `man azalia` - link here:
 
 - https://man.openbsd.org/azalia.4
