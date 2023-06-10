@@ -556,6 +556,11 @@ doas pkg_add streamripper
 ## X-Window support
 
 You need to have right graphics card. What is right is not easy to define.
+I'm unlucky one to have NVidia card and despite 2D driver `nv(4)` support it is
+slow as VESA (for example when moving Window). There are many discussions, but not sure
+if useful:
+- https://marc.info/?t=120982699800003&r=1&w=2
+
 
 Getting running `startx(1)`
 
@@ -597,6 +602,8 @@ Useful applications:
 
   ```bash
   doas pkg_add firefox
+  # Firefox expects that this directory already exists
+  mkdir -p ~/.local/share/applications
   ```
 
 - or mp3 player:
