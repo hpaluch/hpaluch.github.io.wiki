@@ -148,6 +148,81 @@ inetd=NO
 ```
 And restart NetBSD using `init 6`
 
+Custom firewall - quickstart:
+
+- first copy this configuration (blacklistd is used from example npf.conf):
+
+  ```shell
+  cp /usr/share/examples/blacklist/blacklistd.conf /etc/
+  ```
+
+- now I used `/usr/share/examples/npf/host-npf.conf` as template for `/etc/npf.conf`
+- here is my copy of `/etc/npf.conf` - you will need at least change network
+  card name (`nfe0`) on both lines:
+  ```
+  $wired_if = "nfe0"
+  $wired_addrs= ifaddrs(nfe0)
+  
+  alg "icmp"
+  
+  procedure "log" {
+      # Send log events to npflog0, see npfd(8)
+      log: npflog0
+  }
+  
+  group "wired" on $wired_if {
+      # Placeholder for blacklistd (configuration separate) to add blocked hosts
+      ruleset "blacklistd"
+  
+      # Allow SSH on wired interface and log all connection attempts
+      #pass stateful in on $wired_if proto tcp to $wired_addrs port ssh apply "log"
+      # Skip logging
+      pass stateful in on $wired_if proto tcp to $wired_addrs port ssh
+  }
+  
+  group default {
+      # Default deny, otherwise last matching rule wins
+      block all apply "log"
+  
+      # Don't block loopback
+      pass on lo0 all
+  
+      # Allow incoming DHCP server responses
+      pass in family inet4 proto udp from any port bootps to any port bootpc
+      pass in family inet6 proto udp from any to any port "dhcpv6-client"
+  
+      # Allow IPv6 ICMP
+      pass family inet6 proto ipv6-icmp all
+  
+      # Allow incoming IPv4 pings
+      pass in family inet4 proto icmp icmp-type echo all
+  
+      # Allow being tracerouted
+      pass in proto udp to any port 33434-33600
+  
+      # Allow incoming mDNS traffic from neighbours
+      pass in proto udp to any port mdns
+  
+      # Allow all outbound traffic
+      pass stateful out all
+  }
+  ```
+- now you need to append 3 lines at the end of `/etc/rc.conf`:
+  ```shell
+  # NPF firewall
+  npf=YES
+  npfd=YES
+  blacklistd=YES
+  ```
+- and finally reboot
+- I had small problem that on reboot I see `dhcp6_sendmessage: IFNAME0: sendmsg: Network is unreachable`
+- but it seems to proceed - interface gets both IPv4 and IPV6 address(es) assigned
+- to see firewall log use command like this:
+
+  ```shell
+  doas tcpdump -n -e -tttt -r /var/log/npflog0.pcap
+  ```
+
 ## Custom hostname
 
 Default hostname is `localhost`. To change it to `netbsd` use this command:
