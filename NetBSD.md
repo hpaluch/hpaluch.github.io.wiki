@@ -20,6 +20,43 @@ Unique NetBSD Features:
   See https://github.com/rumpkernel/wiki/wiki/Tutorial:-Getting-Started
   and also PDF intro: https://web.archive.org/web/20160305110026if_/http://rumpkernel.org/misc/usenix-login-2014/login_1410_03_kantee.pdf
 
+
+> Also NetBSD 9.3 is the only BSD that offers same 2D nVidia driver (`nouveau`) as Linux.
+> My card is `GT 218` made by Zotac (nice passive card without fan!). Here is info:
+> 
+> ```shell
+> dmesg -t | fgrep GT2 | tail -1
+> 
+> nouveau0: info: NVIDIA GT218 (0a8280b1)
+> ```
+> Also note that on PCI it is identified as GT210 card:
+> ```shell
+> pcictl pci0 list | fgrep VGA
+> 
+> 006:00:0: NVIDIA GeForce 210 (VGA display, revision 0xa2)
+> ```
+> 
+> In other BSDs the situation is not good:
+>
+> - on FreeBSD there is proprietary `nvidia` driver support (so it includes even 3D
+>   acceleration) - see https://wiki.freebsd.org/Graphics#NVIDIA_graphics.
+>   But nVidia dropped GT218 card support from versions above 340.
+>   So it is only matter of time, when this driver will stop working with latest
+>   Xorg servers. This is another reminder why closed-source proprietary drivers are
+>   awful - they may drop your card support any time and you can do nothing about it.
+> - on OpenBSD there is similar driver called `nv` see https://man.openbsd.org/nv.4,
+>   but it is somehow extremely slow (when moving
+>   Window - which is clearly 2D operation, so it should be fast). Same
+>   as reported here: https://marc.info/?l=openbsd-misc&m=120982696625080&w=2 on this thread
+>   from 2008, but not resolution. I need to retest it under different Window manager
+>   (old Window managers seems to work much better - possible that Xfce uses 3D API even for 
+>   Window movement).
+>
+> Well some recommend Radeon from ATI (now AMD), but I remember very well that around 2007
+> even Radeon used binary blobs under Linux (and it broke badly with every new Linux kernel release)
+> 
+
+
 ## Commands for Linux users
 
 History command in Bourne shell:
@@ -88,7 +125,7 @@ The solution is described here:
 - https://man.netbsd.org/boot.cfg.5
 
 In my case DRM is provided as `nouveau*` (NVIDIA Graphics) - to disable it
-append to `/boot/boot.cfg`:
+append to `/boot.cfg`:
 ```
 # Disable Direct Rendering Manager (DRM) drivers
 userconf=disable i915drmkms*
@@ -938,7 +975,195 @@ TODO:
 - also here: 
   - https://learn.sparkfun.com/tutorials/raspberry-pi-spi-and-i2c-tutorial/tr
 
+# NetBSD as workstation
 
+I'm evaluating all 3 BSDs as GUI Workstation (to escape from systemd and forced containerization that
+is happening on Linux).
+
+Let's start with sound support:
+
+- https://www.netbsd.org/docs/guide/en/chap-audio.html#chap-audio-configuring-device
+- here is my Audio hardware:
+
+  ```shell
+  pcictl pci0 list | fgrep Audio
+
+  # onboard sound-card - MSI-7250 board:
+  000:06:1: NVIDIA nForce MCP55 High Definition Audio Controller (mixed mode multimedia, HD Audio 1.0, revision 0xa2)
+  # HDMI audio on graphics card (I never used it):
+  006:00:1: NVIDIA GeForce 210 High Definition Audio Controller (mixed mode multimedia, HD Audio 1.0, revision 0xa1)
+  ```
+
+- in my case:
+
+  ```shell
+  audiocfg list
+
+  0: [*] audio0 @ hdafg0: Realtek ALC883
+         playback: 2ch, 48000Hz
+         record:   2ch, 48000Hz
+  ...
+  ```
+
+- now we can just follow guide and try:
+
+  ```shell
+  audiocfg test 0
+  ```
+
+- it will play sound for 2 seconds on channel (not sure which one should be left
+  and right
+- somewhow my mixer has too many outputs:
+  ```shell
+  mixerctl -av | fgrep -w outputs
+  outputs.master=248,248 volume delta=8
+  outputs.master2=0,0 volume delta=256
+  outputs.master2.mute=off  [ off on ]
+  outputs.master3=0,0 volume delta=256
+  outputs.master3.mute=off  [ off on ]
+  outputs.master4=248,248 volume delta=8
+  outputs.master5=0,0 volume delta=256
+  outputs.master5.mute=off  [ off on ]
+  outputs.master6=0,0 volume delta=256
+  outputs.master6.mute=off  [ off on ]
+  outputs.master7=248,248 volume delta=8
+  outputs.master8=0,0 volume delta=256
+  outputs.master8.mute=off  [ off on ]
+  outputs.master9=0,0 volume delta=256
+  outputs.master9.mute=off  [ off on ]
+  outputs.master10=248,248 volume delta=8
+  outputs.master11=0,0 volume delta=256
+  outputs.master11.mute=off  [ off on ]
+  outputs.master12=0,0 volume delta=256
+  outputs.master12.mute=off  [ off on ]
+  outputs.master13=0,0 volume delta=256
+  outputs.master13.mute=off  [ off on ]
+  outputs.master14=0,0 volume delta=256
+  outputs.master14.mute=off  [ off on ]
+  outputs.master15=0,0 volume delta=256
+  outputs.master15.mute=off  [ off on ]
+  outputs.master16=0,0 volume delta=256
+  outputs.master16.mute=off  [ off on ]
+  outputs.dacsel=DAC00,DAC01,DIG02  { DAC00 DAC01 DIG02 }
+  ```
+
+How to test free samples:
+
+- install Ogg audio + player:
+
+  ```shell
+  doas pkgin in sound-theme-freedesktop vorbis-tools
+  ```
+- list samples:
+  ```shell
+  pkg_info -L sound-theme-freedesktop
+  ```
+
+- and run:
+  ```shell
+  ogg123 /usr/pkg/share/sounds/freedesktop/stereo/*.oga
+  ```
+
+And here my favourite console audio apps:
+```shell
+doas pkgin in mpg123 streamripper
+```
+
+Example playing online Heavy metal radio:
+```shell
+mpg123 http://stream.antenne.de:80/heavy-metal
+```
+
+If you find it too loud you can try command like:
+```shell
+mixerctl -w outputs.master=140
+# my range is 0,0 to 248,248
+```
+
+We will follow guide to set this volume on boot:
+
+- create file `/etc/mixerctl.conf` with content like:
+
+  ```
+  outputs.master=140,140
+  ```
+- and set `mixerctl=YES` in `/etc/rc.conf`
+
+## Using X-Window on NetBSD
+
+In my case I did not install X so I needed to add them later using:
+- run as root `sysinst`
+- select `>c: Re-install sets or install additional sets`
+- confirm `Yes`
+- select `>a: current system`
+- *Deselect all existing sets* - from `a` to `e` !!!
+- select `>d: Custom installation`
+- select `>m: X11 sets` and confirm all
+- then start install selecting `x: Install selected sets`
+- install from: I used `b: HTTP` (I was lazy to search for CD-ROM)
+- confirm Host and follow `x: Get Distribution`
+- after installation select `Exit system`
+- after installation reboot your system (just to be sure)
+
+
+If you see warning that some shared libraries under `/usr/X11R7/lib` are missing
+it means that you did not install X-Window sets. In such example follow instructions from
+begining of this chapter.
+
+Also add few usful tools:
+```shell
+doas pkgin in firefox
+doas pkgin in xmms xmix
+```
+
+Finally login to local console and try `startx`
+
+The default Window manager is called `ctwm`. To add Firefox and xmms to menu we need to first found
+which configuration file it uses. Please ignore manual page (`man ctwm`) - there are bogus paths that
+don't exists on real system. Here is geek way how to find it:
+
+```shell
+strings /usr/X11R7/bin/ctwm | fgrep ctwmrc
+
+/etc/X11/ctwm/system.ctwmrc
+%s/.ctwmrc.%d
+```
+
+So let's copy system wide configuration and modify it:
+```shell
+cp /etc/X11/ctwm/system.ctwmrc ~/.ctwmrc
+```
+
+Here is my modification - adding Firefox and XMMS to main menu:
+```diff
+diff -u /etc/X11/ctwm/system.ctwmrc ~/.ctwmrc
+--- /etc/X11/ctwm/system.ctwmrc 2022-08-04 15:30:37.000000000 +0000
++++ /home/ssduser/.ctwmrc       2023-06-10 13:47:55.013533958 +0000
+@@ -207,7 +207,9 @@
+     " Terminal"                        !"uxterm &"
+     " Calculator"              !"xcalc &"
+     " Clock"                   !"xclock -digital &"
+-    " XEyes"                   !"xeyes &"
++    " Firefox"                 !"firefox &"
++    " XMMS"                    !"xmms &"
++    " Mixer"                   !"xmix &"
+     ""                         f.separator
+     " Applications"            f.menu "appmenu"
+     ""                         f.separator
+```
+
+And Quit and `startx` again.
+
+XMix (`xmix`) tips:
+- `xmix` used Athena Widget set, which has specific way how scroll-bars work:
+   - the more down of scrollbar you click the biggger move it will be (however
+     I was unable to observe this effect on `xmix`)
+   - the diretion of scroll is determined by mouse buttons:
+     - `Left` button scrolls up
+     - `Right` mouse button scrolls down
+
+CTWM tips:
+- to switch workspace, press `Win` key (known as `mod4` key in `.ctwmrc` and `Down` arrow or `Up` arror
 
 # Resources
 
