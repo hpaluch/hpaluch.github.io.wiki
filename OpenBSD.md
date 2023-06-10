@@ -1271,7 +1271,9 @@ official manual page: [sysctl(2)](https://man.openbsd.org/sysctl.2)
 
 
 Sample outputs:
+
 - bare metal machine, (mostly) standard full kernel, MSI-7250, AMD X2, 8GB RAM, AHCI SATA + SSD disk:
+
   ```
   OpenBSD 7.3 (HPCLEAN.MP) #0: Thu May 25 17:34:56 CEST 2023
       root@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/HPCLEAN.MP
@@ -1284,7 +1286,9 @@ Sample outputs:
   kern.timecounter.hardware=acpihpet0
   kern.timecounter.choice=i8254(0) acpihpet0(1000) acpitimer0(1000)
   ```
+
 - KVM host, with ACPI=on, HPET=off (problematic configuration):
+
   ```
   OpenBSD 7.3-stable (RAMDISK_CD) #6: Tue May 30 20:08:41 CEST 2023
       ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
@@ -1302,8 +1306,10 @@ Sample outputs:
   hw.disknames=cd0:,sd0:06f652dc156e63c6,rd0:38549a5b73f99166
   hw.ncpufound=1
   ```
+
 - notice different hardware
 - and here is working KVM configuration ACPI=on, HPET=on:
+
   ```
   OpenBSD 7.3-stable (RAMDISK_CD) #6: Tue May 30 20:08:41 CEST 2023
       ssduser@openbsd-ssd.example.com:/usr/src/sys/arch/amd64/compile/RAMDISK_CD
@@ -1326,6 +1332,7 @@ So now we know - RAMDISK kernel works well when acpihpet clock is used and has
 timeout issues when i8254 timer is used.
 
 Yes, it is the case - I started new thread:
+
 - https://marc.info/?l=openbsd-bugs&m=168564039922088&w=2
 
 # OpenBSD as GUI Workstation
@@ -1444,6 +1451,118 @@ Or even better to record songs for later play (it is OK as long it is for person
 doas pkg_add streamripper
 ... and ...
 ```
+
+## X-Window support
+
+You need to have right graphics card. What is right is not easy to define.
+
+Getting running `startx(1)`
+
+- Disclaimer: recommended way to start X-Window is to use `xenodm`, so follow instructions below
+  on your own risk!
+- you need to ensure that aperture (direct access to card memory) is allowed.
+  Here is my content of `/etc/sysctl.conf`:
+
+  ```
+  machdep.allowaperture=2 # See xf86(4)
+  ```
+
+- please be aware that you are not allowed increase aperture on booted system, because its securelevel
+  is > 0 (must be less or equal 0, which is on early boot only). So if you changed `/etc/sysctl.conf`
+  you have to reboot your OpenBSD to apply those changes.
+- next: X-server must run as root to have bot access to `/dev/xf86` and right to do I/O
+  (this privilege is normally rised with `amd64_iopl(2)` call). The later requires root
+  privilege unconditionally.
+- so I have to do this:
+
+  ```bash
+  doas chmod u+s /usr/X11R6/bin/Xorg 
+  ls -l /usr/X11R6/bin/Xorg 
+
+   -rwsr-xr-x  1 root  bin  3067520 Mar 25 17:55 /usr/X11R6/bin/Xorg
+  ```
+
+- WARNING! Above is security risk (Xorg server is notoriously known for various security bugs)!
+- now on local console you should be able to use `startx` - as bonus it will run `fvwm(1)` manager
+  which I really like - it is there since early 90ties and it does exactly what it should do.
+- this is additional benefit of using `startx` instead of `xenodm` because `xenodm` starts `cwm`
+  Window manager as default which I'm no familiar with...
+- to see how fast or slow your X-Window are you can run OpenGL demo, command `glxgears` you will
+  see current FPS on terminal where you run it.
+
+Useful applications:
+
+- you will likely to need install at least browser, for example:
+
+  ```bash
+  doas pkg_add firefox
+  ```
+
+- or mp3 player:
+
+  ```bash
+  # Warning! Has lot of dependencies
+  doas pkg_add xmms2
+  ```
+
+How to add Firefox to Fvwm's menu:
+
+- to convert icons from .png to .xpm install ImageMagick using:
+  ```shell
+  doas pkg_add ImageMagick
+  ```
+- convert .png to .xpm:
+  ```shell
+  cd /usr/local/share/pixmaps/
+  doas convert -scale 16 firefox.png mini.firefox.xpm
+  ```
+- copy system wide configuration file to your home directory:
+  ```shell
+  cp /usr/X11R6/lib/X11/fvwm/.fvwmrc ~/.fvwmrc
+  chmod u+w ~/.fvwmrc
+  ```
+- apply following patch:
+  ```
+  diff -u /usr/X11R6/lib/X11/fvwm/.fvwmrc .fvwmrc              
+  --- /usr/X11R6/lib/X11/fvwm/.fvwmrc	Sat Mar 25 17:58:48 2023
+  +++ .fvwmrc	Sat Jun 10 09:45:34 2023
+  @@ -5,7 +5,7 @@
+   
+   # be sure to customize these paths for your installation:
+   ModulePath /usr/X11R6/lib/X11/fvwm
+  -PixmapPath /usr/X11R6/include/X11/pixmaps
+  +PixmapPath /usr/X11R6/include/X11/pixmaps:/usr/local/share/pixmaps
+   IconPath   /usr/X11R6/include/X11/bitmaps
+   
+   EdgeResistance 250 10
+  @@ -95,6 +95,7 @@
+   ######################## Menus ###################
+   AddToMenu RootMenu	"Root Menu"	Title
+   +			"XTerm%mini.xterm.xpm%"		Exec exec xterm
+  ++			"Firefox%mini.firefox.xpm%"	Exec exec /usr/local/bin/firefox
+   #+			"Rxvt"		Exec exec rxvt
+   +			""		Nop
+   #+			"Remote Logins"	Popup Remote-Logins
+  ```
+
+# Unsorted tips
+
+Installing sets after install
+
+> WARNING! It is not that easy as just expanding `set.tar.gz`, because some files have
+> different target directories,
+> especially those under `/etc` - because of merging files.
+>
+> So please avoid temptation to just unpack `.tar.gz` somewhoere (I know what I'm talking about)...
+
+Recommended way is described here: https://www.openbsd.org/faq/faq4.html#FilesNeeded
+
+> Adding a File Set After Install
+>
+> If you chose to skip some file sets at install time,
+> you might realize later that you really do need them after all.
+> Simply boot `bsd.rd` from your root file system and choose `(U)pgrade`.
+> When you get to the list of file sets, select the ones you need.
 
 # Resources
 
