@@ -467,23 +467,47 @@ root     sshd       500    4 tcp    *.ssh                 *.*
 Experiment: cross-build NetBSD/amd64 on Debian 11 Linux,
 following [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
 
+First we will try build without X-Window (X-Window requires 2 additional arguments: `-X /path_to/xsrc`
+and `-x` - enable building X11)
+
 On your (Debian 11) Linux try:
 ```shell
-sudo apt-get install cvs build-essential zlib1g-dev
+sudo apt-get install curl cvs build-essential tmux zlib1g-dev
 mkdir ~/netbsd-9-stable
 cd ~/netbsd-9-stable
-# will take 10 minutes or so even on 1Gbit link
-cvs -z3 -d 'anoncvs@anoncvs.NetBSD.org:/cvsroot' checkout -r netbsd-9 -P src
+# takes around 2minutes on backbone (Azure Debian 11 VM in Germany)
+# VM type: Standard D8s v3 (8 vcpus, 32 GiB memory)), OS Disk: Premium SSD LRS, 64GB
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/src.tar.gz
+tar xzf src.tar.gz
+# unpacked src takes round 3GB
 cd src
 ./build.sh list-arch | fgrep amd64
-# will take lot of time
-./build.sh -U -O ~/obj -j2 -m amd64 -a x86_64 tools
-# TODO: 
-# kernel:
-./build.sh -U -u -j2 -O ~/obj -m amd64 -a x86_64 kernel=GENERIC
-# building system (userland)
-./build.sh -U -u -j2 -O ~/obj -m amd64 -a x86_64 release
+# recommended: run in tmux
+# line below (toolchain build) took 7 min on 8-core, and needed 0.5GB under ~/obj
+./build.sh -U -O ~/obj -j`nproc` -m amd64 -a x86_64 tools
+# building system (userland) around 55 minutes, will create ~/obj/releasedir sets + boot.iso
+# requires around total 8GB under ~/obj
+./build.sh -U -u -j`nproc` -O ~/obj -m amd64 -a x86_64 release
+# building USB pendrive IMG - it takes just around 5 minutes and it uses
+# around 18GB space in ~/obj
+./build.sh -U -u -j`nproc` -O ~/obj -m amd64 -a x86_64 install-image
+# building ISO image:
+./build.sh -U -u -j`nproc` -O ~/obj -m amd64 -a x86_64 iso-image
+
 ```
+There should be now:
+- result of `install-image` target: USB pendrive image both unpacked and gzipped:
+  ```
+  ~/obj/distrib/amd64/installimage-bios/NetBSD-9.3_STABLE-amd64-bios-install.img (1.8GB)
+  ~/obj/distrib/amd64/installimage-bios/NetBSD-9.3_STABLE-amd64-bios-install.img.gz (290GB)
+  ```
+-  result of `iso-image` target:
+   ```
+   ~/obj/distrib/amd64/cdroms/installcd/NetBSD-9.3_STABLE-amd64.iso (404MB)
+   # you can compress it and keep original (with -k) - will save around 33%
+   gzip -9vk NetBSD-9.3_STABLE-amd64.iso
+   ~/obj/distrib/amd64/cdroms/installcd/NetBSD-9.3_STABLE-amd64.iso.gz (270MB)
+   ```
 
 # GPT + BIOS details
 
