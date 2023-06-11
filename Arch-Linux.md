@@ -10,24 +10,6 @@ Currently I use openSUSE 15.4 + XFCE4 as main GUI. But I'm more more and more sc
 
 Which locks everything and forces users to use selected container registries (bye bye freedom of choice)...
 
-There is no single benefit of using containers for end users and it is disaster for
-advanced users:
-
-- containers are very hard to mirror (when compared to RPM or DEB packages) - because
-  they are accessed  via API. This API is not subject of open-source license - just using
-  request signing with proprietary key, bar any competition from customizing or
-  adding 3rd party repositories
-- containers are designed for online installation - no guarantee that offline installation
-  will be ever possible
-- containers (or their registries) creates walled garden that prevents users/developers
-  from doing any custom spins or forks. It is similar unhappy situation as with smart phones
-  and "Windows S" editions.
-- even if you will own original installation medium (say Ubuntu server DVD), it will be pretty useless because
-  more and more critical components are moved to online container repositories (snap in Ubuntu case). So
-  when old snap applications are purged from container registry you will be no able to reinstall old system.
-  It is situation similar to XP Activation - even if you own original installation CD - it is now useless
-  because you may no longer pass through activation - because XP activation servers were shut down.
-
 So in future I will have only 2 options:
 
 1. Use Linux distribution that will keep using packages - currently Debian and/or Arch and several
