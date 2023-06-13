@@ -582,19 +582,92 @@ Getting running `startx(1)`
 - so I have to do this:
 
   ```bash
-  doas chmod u+s /usr/X11R6/bin/Xorg 
+  doas chmod o-rwx /usr/X11R6/bin/Xorg
+  doas chgrp wheel /usr/X11R6/bin/Xorg
+  doas chmod u+s /usr/X11R6/bin/Xorg
   ls -l /usr/X11R6/bin/Xorg 
 
-   -rwsr-xr-x  1 root  bin  3067520 Mar 25 17:55 /usr/X11R6/bin/Xorg
+  -rwsr-x---  1 root  wheel  3067520 Mar 25 17:55 /usr/X11R6/bin/Xorg
   ```
 
 - WARNING! Above is security risk (Xorg server is notoriously known for various security bugs)!
+  However I at least minimize it that only group `wheel` (that is already powerful) may run it.
 - now on local console you should be able to use `startx` - as bonus it will run `fvwm(1)` manager
   which I really like - it is there since early 90ties and it does exactly what it should do.
 - this is additional benefit of using `startx` instead of `xenodm` because `xenodm` starts `cwm`
   Window manager as default which I'm no familiar with...
 - to see how fast or slow your X-Window are you can run OpenGL demo, command `glxgears` you will
   see current FPS on terminal where you run it.
+
+Here is important output from `/var/log/Xorg.0.log`
+
+```
+[   110.231] (--) NV: Found NVIDIA GeForce 210 at 06@00:00:0
+[   110.231] (WW) Falling back to old probe method for vesa
+```
+
+- you can find source-code here: https://cdn.openbsd.org/pub/OpenBSD/7.3/xenocara.tar.gz
+- use these instructions to unpack it: https://www.openbsd.org/faq/faq5.html
+- the 'nv' driver is under `/usr/xenocara/driver/xf86-video-nv/src`
+- for example:
+  ```
+  cd /usr/xenocara/driver/xf86-video-nv/src
+  fgrep 'GeForce 210' *      
+
+  nv_driver.c:  { 0x10DE0A23, "GeForce 210" },
+  nv_driver.c:  { 0x10DE0A65, "GeForce 210" },
+  ```
+
+Possible reason of slow rendering:
+```
+(II) LoadModule: "xaa"
+(WW) Warning, couldn't open module xaa
+(EE) NV: Failed to load module "xaa" (module does not exist, 0)
+```
+- so here is reason: https://www.phoronix.com/news/MTA0NDg to quote:
+
+> 18 January 2012
+> 
+> The XAA 2D acceleration architecture is finally set to be stripped out
+> of X.Org Server 1.13 and upstream open-source X.Org drivers. 
+
+- and from Xorg.0.log: 
+
+  ```
+  X.Org X Server 1.21.1.6
+  ```
+
+- on EXA very little docs is there: `/usr/xenocara/xserver/hw/xfree86/doc/exa-driver.txt`
+
+Got idea:
+- what about trying to build and run X.Org Server 1.12 - last one that supports XAA?
+- this one seems to support it: https://www.x.org/archive/individual/xserver/xorg-server-1.12.0.tar.gz
+  (beware that version 1.12.99 is screwed - no XAA there).
+- XAA seems to be under `xorg-server-1.12.0/hw/xfree86/xaa/`
+- or trying this:
+  ```shell
+  curl -fLO https://www.x.org/releases/X11R7.7/src/xserver/xorg-server-1.12.2.tar.bz2
+  curl -fLO https://www.x.org/releases/X11R7.7/src/driver/xf86-video-nv-2.1.18.tar.bz2
+  tar xfj xorg-server-1.12.2.tar.bz2
+  tar xfj xf86-video-nv-2.1.18.tar.bz2
+  # this one should be able to build everything
+  curl -fLO https://www.x.org/releases/X11R7.7/src/util/util-macros-1.17.tar.bz2
+  tar xjf util-macros-1.17.tar.bz2
+  TODO
+  ```
+- Ehm, not that easy:
+  - outdated instructions: https://www.x.org/wiki/Building_the_X_Window_System/
+  - possibly here: https://gitlab.freedesktop.org/xorg/util/modular
+  - has to select right branch
+  - version for selected branch can be seen here:
+    - https://gitlab.freedesktop.org/xorg/util/modular/-/blob/master/module-list.txt
+
+Or maybe trying old Xenocara?
+- https://xenocara.org/
+- hmm, cvsweb: 410 gone
+  - link: https://www.openbsd.org/cgi-bin/cvsweb/xenocara/
+  - correct link: https://cvsweb.openbsd.org/xenocara/
+- building xenocara is described here: https://man.openbsd.org/release
 
 Useful applications:
 
