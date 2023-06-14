@@ -639,35 +639,80 @@ Possible reason of slow rendering:
 
 - on EXA very little docs is there: `/usr/xenocara/xserver/hw/xfree86/doc/exa-driver.txt`
 
-Got idea:
-- what about trying to build and run X.Org Server 1.12 - last one that supports XAA?
-- this one seems to support it: https://www.x.org/archive/individual/xserver/xorg-server-1.12.0.tar.gz
-  (beware that version 1.12.99 is screwed - no XAA there).
-- XAA seems to be under `xorg-server-1.12.0/hw/xfree86/xaa/`
-- or trying this:
-  ```shell
-  curl -fLO https://www.x.org/releases/X11R7.7/src/xserver/xorg-server-1.12.2.tar.bz2
-  curl -fLO https://www.x.org/releases/X11R7.7/src/driver/xf86-video-nv-2.1.18.tar.bz2
-  tar xfj xorg-server-1.12.2.tar.bz2
-  tar xfj xf86-video-nv-2.1.18.tar.bz2
-  # this one should be able to build everything
-  curl -fLO https://www.x.org/releases/X11R7.7/src/util/util-macros-1.17.tar.bz2
-  tar xjf util-macros-1.17.tar.bz2
-  TODO
-  ```
-- Ehm, not that easy:
-  - outdated instructions: https://www.x.org/wiki/Building_the_X_Window_System/
-  - possibly here: https://gitlab.freedesktop.org/xorg/util/modular
-  - has to select right branch
-  - version for selected branch can be seen here:
-    - https://gitlab.freedesktop.org/xorg/util/modular/-/blob/master/module-list.txt
 
-Or maybe trying old Xenocara?
-- https://xenocara.org/
-- hmm, cvsweb: 410 gone
-  - link: https://www.openbsd.org/cgi-bin/cvsweb/xenocara/
-  - correct link: https://cvsweb.openbsd.org/xenocara/
-- building xenocara is described here: https://man.openbsd.org/release
+How to build Xenocara  (I plan to play little with NV driver to know what exactly is slow):
+
+> *WARNING!* Xenocara build will overwrite all files in existing `/usr/X11R6` installation and
+>  also in `/etc/X11/`!
+
+- therefore dedicated machine/VM is strongly recommended for building it !
+- install fresh OpenBSD 7.3 (`install73.iso` or `install73.img`)
+- I used VM with 2 CPUs and 1GB of RAM, 50GB disk.
+- you may allow SSH login for `root` because Xenocara must be build as root anyway.
+- I use single slice layout ('a' for '/' - 2GB, and 2GB used for slice `b` as swap)
+- Deselect X-Win packages (with `-x*`) - they will be overwritten anyway and games (with `-g*`)
+- after reboot install at least `curl(1)`, I also add `vim(1)`
+
+  ```shell
+  pkg_add curl vim--no_x11
+  ```
+- run system binary updates with: `syspatch` just to be sure...
+- install sources
+
+  ```shell
+  # speed-up unpacking tars a bit - valid if you use single filesystem
+  mount -u -o async,noatime /
+  cd
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/src.tar.gz
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/sys.tar.gz
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/xenocara.tar.gz
+  tar xpfz src.tar.gz -C /usr/src
+  tar xpfz sys.tar.gz -C /usr/src
+  mkdir -p /usr/xenocara /usr/xobj
+  tar xpzf xenocara.tar.gz -C /usr/xenocara
+  chgrp -R wsrc /usr/src /usr/xenocara
+  chgrp -R wobj /usr/obj /usr/xobj
+  ```
+
+- *now BACKUP your system* - really!!! (in case of VM - snapshot is handy)
+- after boot, and issue (following `release(8)`):
+
+  ```shell
+  # all as root
+  cd /usr/xenocara
+  make bootstrap
+  make obj
+  # now run in tmux - it will take lot of time:
+  time make build 
+  ```
+
+- TODO...
+
+Here is little patch to know what card I have:
+
+```patch
+--- /usr/xenocara/driver/xf86-video-nv/src/nv_driver.c.orig	Wed Jun 14 16:49:32 2023
++++ /usr/xenocara/driver/xf86-video-nv/src/nv_driver.c	Wed Jun 14 16:51:31 2023
+@@ -941,8 +941,8 @@ NVPciProbe(DriverPtr drv, int entity, struct pci_devic
+         name = "Unknown GPU";
+ 
+     xf86DrvMsg(0, X_PROBED,
+-               NV_NAME ": Found NVIDIA %s at %2.2d@%2.2d:%2.2d:%1.1d\n",
+-               name, dev->bus, dev->domain, dev->dev, dev->func);
++               NV_NAME ": HP1: Found NVIDIA %s at %2.2d@%2.2d:%2.2d:%1.1d id=%d (0x%x)\n",
++               name, dev->bus, dev->domain, dev->dev, dev->func, id, id);
+ 
+     if(NVIsG80(id))
+         return G80GetScrnInfoRec(NULL, entity);
+```
+
+And here message from `/var/log/Xorg.0.log`:
+```
+fgrep HP /var/log/Xorg.0.log
+
+(--) NV: HP1: Found NVIDIA GeForce 210 at 06@00:00:0 id=282987109 (0x10de0a65)
+```
+
 
 Useful applications:
 
