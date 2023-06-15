@@ -639,6 +639,32 @@ Possible reason of slow rendering:
 
 - on EXA very little docs is there: `/usr/xenocara/xserver/hw/xfree86/doc/exa-driver.txt`
 
+How to enable EXA acceleration
+- the above behaviour (trying only XAA acceleration) as default is properly
+  described on manual page: https://man.openbsd.org/nv.4
+  `Option "AccelMethod" "string"` -> `Default: XAA`
+- to enable EXA we have to create file, for example `/etc/X11/xorg.conf.d/15-nv-exa.conf`
+  with contents:
+  ```
+  Section "Device"
+  	Identifier "nv"
+  	Driver "nv"
+  	Option "AccelMethod" "EXA"
+  EndSection
+  ```
+- and again `startx` - check in `/var/log/Xorg.0.log` that there are
+  these messages:
+  ```
+  (**) NV(0): Option "AccelMethod" "EXA"
+  ...
+  (II) EXA(0): Offscreen pixmap area of 201320448 bytes
+  (II) EXA(0): Driver registered support for the following operations:
+  (II)         Solid
+  (II)         Copy
+  (II)         UploadToScreen
+  ```
+- however in my case this driver has quite high CPU usage for some time...
+
 
 How to build Xenocara  (I plan to play little with NV driver to know what exactly is slow):
 
@@ -648,9 +674,13 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
 - therefore dedicated machine/VM is strongly recommended for building it !
 - install fresh OpenBSD 7.3 (`install73.iso` or `install73.img`)
 - I used VM with 2 CPUs and 1GB of RAM, 50GB disk.
-- you may allow SSH login for `root` because Xenocara must be build as root anyway.
+- you may allow SSH login for `root` because Xenocara must be run as root anyway
+  (for build it will use `build` user, however intermediate build results are
+  installed as root into `/usr/X11R6/` target - which is likely reason why
+  Xenocara must be invoked as `root`).
 - I use single slice layout ('a' for '/' - 2GB, and 2GB used for slice `b` as swap)
-- Deselect X-Win packages (with `-x*`) - they will be overwritten anyway and games (with `-g*`)
+- Deselect X-Win packages from sets (with `-x*`) - they will be overwritten anyway
+  and also skip games set (with `-g*`)
 - after reboot install at least `curl(1)`, I also add `vim(1)`
 
   ```shell
@@ -675,7 +705,7 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
   ```
 
 - *now BACKUP your system* - really!!! (in case of VM - snapshot is handy)
-- after boot, and issue (following `release(8)`):
+- after snapshot/backup boot, and issue (mostly following `release(8)` guide):
 
   ```shell
   # all as root
@@ -684,9 +714,10 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
   make obj
   # now run in tmux - it will take lot of time:
   time make build 
+  # build time:
+  # - bare-metal: 2 core AMD X2 @ 2GHz, 8GB RAM, SATA3 SSD disk: 2h:30m (same time with HDD)
+  # -         vm: 2 core Celeron @ 1GHz, 1GB RAM, libvirt/kvm: 3h+ TODO
   ```
-
-- TODO...
 
 Here is little patch to know what card I have:
 
@@ -713,6 +744,12 @@ fgrep HP /var/log/Xorg.0.log
 (--) NV: HP1: Found NVIDIA GeForce 210 at 06@00:00:0 id=282987109 (0x10de0a65)
 ```
 
+TODO: How to rebuild just driver:
+- it seems that this command is run in every directory:
+  ```shell
+  su build -c 'exec make  -f Makefile.bsd-wrapper all'
+  ```
+- I will try it for `/usr/xenocara/driver/xf86-video-nv/`
 
 Useful applications:
 
