@@ -557,10 +557,10 @@ doas pkg_add streamripper
 
 You need to have right graphics card. What is right is not easy to define.
 I'm unlucky one to have NVidia card and despite 2D driver `nv(4)` support it is
-slow as VESA (for example when moving Window). There are many discussions, but not sure
-if useful:
-- https://marc.info/?t=120982699800003&r=1&w=2
+slow because it defaults to XAA acceleration that is no longer supported by X-Server.
+Please see text below for analysis and workaround (using EXA acceleration).
 
+Or go directly to my post: https://marc.info/?l=openbsd-tech&m=168685386609760&w=2
 
 Getting running `startx(1)`
 
@@ -603,28 +603,22 @@ Here is important output from `/var/log/Xorg.0.log`
 
 ```
 [   110.231] (--) NV: Found NVIDIA GeForce 210 at 06@00:00:0
-[   110.231] (WW) Falling back to old probe method for vesa
 ```
 
-- you can find source-code here: https://cdn.openbsd.org/pub/OpenBSD/7.3/xenocara.tar.gz
-- use these instructions to unpack it: https://www.openbsd.org/faq/faq5.html
-- the 'nv' driver is under `/usr/xenocara/driver/xf86-video-nv/src`
-- for example:
-  ```
-  cd /usr/xenocara/driver/xf86-video-nv/src
-  fgrep 'GeForce 210' *      
+Important cause of slow rendering - XAA acceleration fails:
 
-  nv_driver.c:  { 0x10DE0A23, "GeForce 210" },
-  nv_driver.c:  { 0x10DE0A65, "GeForce 210" },
-  ```
-
-Possible reason of slow rendering:
 ```
 (II) LoadModule: "xaa"
 (WW) Warning, couldn't open module xaa
 (EE) NV: Failed to load module "xaa" (module does not exist, 0)
 ```
-- so here is reason: https://www.phoronix.com/news/MTA0NDg to quote:
+
+The above behaviour (trying only XAA acceleration) as default is properly
+described on manual page: https://man.openbsd.org/nv.4
+
+>   `Option "AccelMethod" "string"` -> `Default: XAA`
+
+Here is reason why XAA always fails: https://www.phoronix.com/news/MTA0NDg to quote:
 
 > 18 January 2012
 > 
@@ -637,12 +631,7 @@ Possible reason of slow rendering:
   X.Org X Server 1.21.1.6
   ```
 
-- on EXA very little docs is there: `/usr/xenocara/xserver/hw/xfree86/doc/exa-driver.txt`
-
-How to enable EXA acceleration
-- the above behaviour (trying only XAA acceleration) as default is properly
-  described on manual page: https://man.openbsd.org/nv.4
-  `Option "AccelMethod" "string"` -> `Default: XAA`
+So we have to enable EXA acceleration (that is still supported):
 - to enable EXA we have to create file, for example `/etc/X11/xorg.conf.d/15-nv-exa.conf`
   with contents:
   ```
@@ -663,7 +652,27 @@ How to enable EXA acceleration
   (II)         Copy
   (II)         UploadToScreen
   ```
-- however in my case this driver has quite high CPU usage for some time...
+- however in my case this driver has quite high CPU usage for some time... But anyway
+  it seems to be better. TODO: How to benchmark...
+
+> Whole analysis and workaround
+> posted here: https://marc.info/?l=openbsd-tech&m=168685386609760&w=2
+
+
+Gory details for peoople that want to browse X11 sources:
+
+- you can find source-code here: https://cdn.openbsd.org/pub/OpenBSD/7.3/xenocara.tar.gz
+- use these instructions to unpack it: https://www.openbsd.org/faq/faq5.html
+- the 'nv' driver is under `/usr/xenocara/driver/xf86-video-nv/src`
+- for example:
+  ```
+  cd /usr/xenocara/driver/xf86-video-nv/src
+  fgrep 'GeForce 210' *      
+
+  nv_driver.c:  { 0x10DE0A23, "GeForce 210" },
+  nv_driver.c:  { 0x10DE0A65, "GeForce 210" },
+  ```
+
 
 
 How to build Xenocara  (I plan to play little with NV driver to know what exactly is slow):
@@ -716,7 +725,7 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
   time make build 
   # build time:
   # - bare-metal: 2 core AMD X2 @ 2GHz, 8GB RAM, SATA3 SSD disk: 2h:30m (same time with HDD)
-  # -         vm: 2 core Celeron @ 1GHz, 1GB RAM, libvirt/kvm: 3h+ TODO
+  # -         vm: 2 core Celeron @ 1GHz, 2GB RAM, libvirt/kvm: 3h:30m
   ```
 
 Here is little patch to know what card I have:
@@ -751,21 +760,67 @@ TODO: How to rebuild just driver:
   ```
 - I will try it for `/usr/xenocara/driver/xf86-video-nv/`
 
+How to restore corrupted X11:
+- if you interrupted X11 build it may end up with corrupted installation
+- the easisest way is to reinstall 'x*` sets:
+- rename old dirs:
+  ```shell
+  mv /etc/X11 /etc/X11.old
+  mv /usr/X11R6 /usr/X11R6.old
+  ```
+- boot from OpenBSD 7.3 CD (install73.iso) or directly boot `bsd.rd` (RAMDISK) kernel
+  from your disk
+- select Upgrade
+- select proper disk (if you have more than one
+- select media for sets (in my case `cd0`)
+- deselect all sets with `-*`
+- select only X11 sets with `x*`
+- confirm installation without signature
+- confirm that you want skip upgrade of kernels (`bsd*`) and confirm that
+  you want skip upgrade of `base73`
+- reboot after install
+
+
 Useful applications:
 
 - you will likely to need install at least browser, for example:
 
   ```bash
-  doas pkg_add firefox
+  doas pkg_add firefox-esr
   # Firefox expects that this directory already exists
   mkdir -p ~/.local/share/applications
   ```
 
-- or mp3 player:
+- WARNING! In my case there were too tight permissions (using pledge(2) and unveil(2) that
+  prevented Firefox to create and access important directories under `~/.local` and `~/.config`
+  As workaround I added `disable` keyword at the start of these files:
+
+  - `/etc/firefox-esr/pledge.main`
+  - `/etc/firefox-esr/unveil.main`
+
+- you can watch and scan for Permission denied using commands like:
+  ```shell
+  ktrace /usr/local/bin/firefox-esr
+  # try to open file dialog - it will be empty and exit
+  # after exit:
+  kdump -f ktrace.out > kdump-firefox.lst
+  # WARNING! Those files are huge! in my case .out has 260MB and .lst has 780MB!
+  # now you can try:
+  fgrep -B 4 denied kdump-firefox.lst
+  ```
+- these calls failed because of pledge/unveil:
+  ```shell
+  ~/.local/share/mime
+  ~/.config/gtk-3.0
+  ```
+- also in such setup I have no way to import Bookmarks from other Firefox...
+
+
+- or mp3 player and mixer:
 
   ```bash
   # Warning! Has lot of dependencies
-  doas pkg_add xmms2
+  doas pkg_add audacious cmixer
   ```
 
 How to add Firefox to Fvwm's menu:
@@ -775,20 +830,24 @@ How to add Firefox to Fvwm's menu:
   doas pkg_add ImageMagick
   ```
 - convert .png to .xpm:
+
   ```shell
   cd /usr/local/share/pixmaps/
-  doas convert -scale 16 firefox.png mini.firefox.xpm
+  doas convert -scale 16 firefox-esr.png mini.firefox-esr.xpm
   ```
+
 - copy system wide configuration file to your home directory:
+
   ```shell
   cp /usr/X11R6/lib/X11/fvwm/.fvwmrc ~/.fvwmrc
   chmod u+w ~/.fvwmrc
   ```
+
 - apply following patch:
+
   ```
-  diff -u /usr/X11R6/lib/X11/fvwm/.fvwmrc .fvwmrc              
   --- /usr/X11R6/lib/X11/fvwm/.fvwmrc	Sat Mar 25 17:58:48 2023
-  +++ .fvwmrc	Sat Jun 10 09:45:34 2023
+  +++ .fvwmrc	Sat Jun 17 10:36:48 2023
   @@ -5,7 +5,7 @@
    
    # be sure to customize these paths for your installation:
@@ -798,15 +857,20 @@ How to add Firefox to Fvwm's menu:
    IconPath   /usr/X11R6/include/X11/bitmaps
    
    EdgeResistance 250 10
-  @@ -95,6 +95,7 @@
+  @@ -95,6 +95,9 @@
    ######################## Menus ###################
    AddToMenu RootMenu	"Root Menu"	Title
    +			"XTerm%mini.xterm.xpm%"		Exec exec xterm
-  ++			"Firefox%mini.firefox.xpm%"	Exec exec /usr/local/bin/firefox
+  ++			"Firefox ESR%mini.firefox-esr.xpm%"	Exec exec /usr/local/bin/firefox-esr
+  ++			"Audacious mp3"	Exec exec /usr/local/bin/audacious
+  ++			"Audio mixer"	Exec exec xterm -e /usr/local/bin/cmixer
    #+			"Rxvt"		Exec exec rxvt
    +			""		Nop
    #+			"Remote Logins"	Popup Remote-Logins
   ```
+
+- WARNING! You may have troubles when doing Copy & Paste of above patch, because
+  some characters are spaces and some are tabs.
 
 # Unsorted tips
 
