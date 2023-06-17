@@ -872,6 +872,22 @@ How to add Firefox to Fvwm's menu:
 - WARNING! You may have troubles when doing Copy & Paste of above patch, because
   some characters are spaces and some are tabs.
 
+Optional: run also `xload` (shows system load) on X11 startup:
+
+```diff
+diff -u /etc/X11/xinit/xinitrc{.orig,}
+--- /etc/X11/xinit/xinitrc.orig	Sat Jun 17 10:06:49 2023
++++ /etc/X11/xinit/xinitrc	Sat Jun 17 10:08:58 2023
+@@ -31,6 +31,7 @@
+ fi
+ # start some nice programs
+ xclock -geometry 50x50-1+1 &
++xload -geometry 60x60-1+62 &
+ xconsole -iconic &
+ xterm -geometry 80x24 &
+ fvwm || xterm
+```
+
 # Unsorted tips
 
 Installing sets after install
