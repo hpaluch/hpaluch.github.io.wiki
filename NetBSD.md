@@ -58,10 +58,84 @@ Unique NetBSD Features:
 > even Radeon used binary blobs under Linux (and it broke badly with every new Linux kernel release)
 > 
 
+## Verifying installation sets
+
+I don't know why but there is no handy command to verify integrity of installed files
+(like FreeBSD's `freebsd-update IDS` command). Althouth there are some checks when
+cron or you run `sh /etc/security` they are not verifying installation sets in `/etc/mtree/set.*`.
+
+Thus I wrote simple shell script `check-sets.sh` with contents:
+
+```shell
+!/bin/sh
+set -eu
+err_count=0
+
+for i in /etc/mtree/set.*
+do
+        echo "Checking set '$i' ..."
+        mtree -e -p / -f $i && echo OK || {
+                echo "FAILED" >&2
+                err_count=$(( err_count + 1 ))
+        }
+done
+
+echo "$err_count sets failed."
+if [ $err_count -eq  0 ]
+then
+        echo "OK: all sets validated successfully"
+        exit 0
+else
+        echo "ERROR: Total $err_count set validation failed" >&2
+        exit 1
+fi
+```
+
+And run it.
+What is quite disturbing that it found one unexpected error:
+```shell
+/root/check-sets.sh
+
+hecking set '/etc/mtree/set.base' ...
+usr/lib/i386/libkadm5srv.so.15.0: 
+        sha256 (0xa6bc0eba3aa08db46f668ad10e6002feb62273b23ce020c86ec8b8f394680d2d, 0x5a99994d8af8c44d6a558267ea1a0e0fe3906b0bc3902be1656272b4347f5399)
+./var/run/named missing
+FAILED
+```
+Trying manually:
+
+```shell
+sum -a SHA256 /usr/lib/i386/libkadm5srv.so.15.0
+
+SHA256 (/usr/lib/i386/libkadm5srv.so.15.0) = 5a99994d8af8c44d6a558267ea1a0e0fe3906b0bc3902be1656272b4347f5399
+```
+
+Script to reproduce:
+
+```shell
+cd
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/amd64/binary/sets/base.tar.xz
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/amd64/binary/sets/MD5
+grep -w base.tar.xz MD5 > MD5.base
+# content of MD5.base: MD5 (base.tar.xz) = 1ca2d3cc3d057eb6880da34a2b8012dc
+md5 -c MD5.base
+mkdir -p unpack
+doas tar xpf base.tar.xz -C unpack
+cd unpack && doas mtree -e -f etc/mtree/set.base
+```
+
+
+So 1st hash is expected and 2nd is real.
+
+- Reported here: https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57473
+- found similar reports:
+  - https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=56136
+  - https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=56896
 
 ## Commands for Linux users
 
 History command in Bourne shell:
+
 ```shell
 # verify that you are using Bourne shell (/bin/sh)
 $ echo $SHELL
@@ -244,15 +318,36 @@ line from `/root/.profile` (as root):
 ```shell
 export PKG_PATH="http://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$(uname -p)/$(uname -r|cut -f '1 2' -d.|cut -f 1 -d_)/All"
 ```
+Above line will use `9` as base, I prefer to use `9.3` as base using:
+```shell
+# uname -r returns '9.3_STABLE' and we change it with sed to '9.3'
+export PKG_PATH="http://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$(uname -p)/$(uname -r|sed 's/_.*//')/All"
+```
 
 Then install `pkgin` using:
 ```shell
 pkg_add pkgin
 ```
+
+WARNING! Above `PKG_PATH` variable is used only for `pkg_add` command. However
+`pkgin` commands below use repository path in `/usr/pkg/etc/pkgin/repositories.conf`
+To have latest packages for NetBSD 9.3 I decided to change
+
+- from: `https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/$arch/9.0/All`
+- to: `https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/$arch/9.3/All`
+
+And run:
+```shell
+# update package database
+pkgin up
+# if you want to upgrade existing packages try:
+pkgin ug
+```
+
 Then you can use these commands to search and install vim:
 ```shell
-pkgin search vim
-pkgin install vim
+pkgin se vim
+pkgin in vim
 ```
 Typically I install those packages using `pkgin install ...`:
 
@@ -262,7 +357,7 @@ Typically I install those packages using `pkgin install ...`:
 - `mc` Midnight Commander
 - `mercurial` alternative to Git - can be used to fetch
    NetBSD repository using command `hg`
-- `tmux` - virtual terminal - you can detach any time (using `Ctrl`-`b` and `d`)
+- `tmux` - ALREADY INCLUDED in base system - virtual terminal - you can detach any time (using `Ctrl`-`b` and `d`)
    and attach even from multiple clients at same time (using `tmux attach` command).
    Often I run one tmux on local console and another one remotely - so it is easily visible
    what is going on.
@@ -273,6 +368,12 @@ Also we have to install trusted CA list (empty after NetBSD install):
 # as root
 pkgin install mozilla-rootcerts
 pkgin install mozilla-rootcerts-openssl
+```
+
+If you want to be scared you can try:
+```shell
+pkg_admin fetch-pkg-vulnerabilities
+pkg_admin audit
 ```
 
 # Building system using sysbuid/sysupgrade

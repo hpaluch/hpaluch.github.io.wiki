@@ -912,6 +912,16 @@ TODO: How to rebuild just driver:
   su build -c 'exec make  -f Makefile.bsd-wrapper all'
   ```
 - I will try it for `/usr/xenocara/driver/xf86-video-nv/`
+- Here is nice hint for libX11: https://ftp.openbsd.org/pub/OpenBSD/patches/7.3/common/005_libx11.patch.sig
+
+  ```shell
+  cd /usr/xenocara/lib/libX11
+  make -f Makefile.bsd-wrapper obj
+  make -f Makefile.bsd-wrapper build
+  ```
+
+- so I can likely use something similar for driver.
+
 
 How to restore corrupted X11:
 - if you interrupted X11 build it may end up with corrupted installation
@@ -1090,4 +1100,5 @@ Interesting resources:
 
 - https://playground.boxtec.ch/lib/exe/fetch.php/publ/practical_gsec_2508.pdf
 - https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-upload-openbsd
+- https://calomel.org/ids_mtree.html
 
