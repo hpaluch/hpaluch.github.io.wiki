@@ -1041,6 +1041,16 @@ diff -u /etc/X11/xinit/xinitrc{.orig,}
  fvwm || xterm
 ```
 
+Problems:
+
+- Spotify does not work:
+  
+  - OpenBSD does not support binary DRM plugin (called `widevine`) required to use DRM
+    content in Spotify, Netflix,....
+  - free `ncspot` package requires Premium account.
+    It will throw error `Login failed with reason: Premium account required`
+
+
 # Unsorted tips
 
 Installing sets after install
@@ -1079,4 +1089,5 @@ Interesting resources:
     even when you write one member of union and read data using other member of same union (!)
 
 - https://playground.boxtec.ch/lib/exe/fetch.php/publ/practical_gsec_2508.pdf
+- https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-upload-openbsd
 

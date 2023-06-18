@@ -795,4 +795,5 @@ menuentry "FreeBSD - SSD" {
     ```
   - NOTE: Ports seems to be (paradoxically) lagging behind package version and package
     version is recommended by author.
+* https://www.freebsd.org/news/2012-compromise/
 
