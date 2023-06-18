@@ -31,7 +31,7 @@ sndiod_flags=NO
 slaacd_flags=NO
 ```
 
-More challenging package `qemu_ga` under Proxmox VE Host - because it uses latest PCI serial 
+More challenging package `qemu_ga` under Proxmox VE Host - because it uses latest PCI serial
 devices by default:
 
 - install is easy:
@@ -63,7 +63,7 @@ devices by default:
 - power-cycle VM
 - verify that OpenBSD guest kernel detected com port:
   ```bash
-  dmesg | grep COM 
+  dmesg | grep COM
   com0 at acpi0 COM1 addr 0x3f8/0x8 irq 4: ns16550a, 16 byte fifo
   ```
 - now you have to specify this com0 port (as `/dev/cua00`) to QEMU:
@@ -113,7 +113,7 @@ When you install OpenBSD from USB pendrive there are two important things:
 
 2. When you are asked for location of installation sets:
 
-   - you have to answer `disk` (which can be easily overlooked) 
+   - you have to answer `disk` (which can be easily overlooked)
    - then you have to specify disk - usually `sd1` (second "SCSI")
    - then you will be presented with disklabel - there should be only 2 partitions
      - `a` with FFS
@@ -179,7 +179,7 @@ Strace alternative
   ```shell
   cd
   # -i - follow child processes
-  ktrace -i /bin/ls 
+  ktrace -i /bin/ls
   # and then decode create created 'ktrace.out'
   kdump -f ktrace.out
   ```
@@ -187,10 +187,23 @@ Strace alternative
 OpenBSD only commands:
 - `systat` show nice kernel utilization stats (interrupts, forks memory ...)
 - getting list of block devices (disks, floppies, CD ROMs)...
+
   ```shell
   $ sysctl hw.disknames
 
   hw.disknames=cd0:,sd0:1d9203b36031e65b,fd0:
+  ```
+
+- how to list changed files in `/etc/`:
+
+  ```shell
+  sysmerge -db
+  ```
+
+- how to merge changed filesi in `/etc/` interactively:
+
+  ```shell
+  sysmerge -d
   ```
 
 Same commands:
@@ -228,53 +241,171 @@ However if you have working Linux + Grub2 installation you can nicely boot it vi
 > Update - May 2023: This example now uses AHCI SATA3 controller (was on-board nVidia MCP55 SATA2 controller).
 > Therefore disk name changed from `wd0` to `sd0`.
 
-Setup:
+Here is example of my complex setup. I have installed these OS in specified order (which matches partition
+order):
 
-First I installed Proxmox VE (which is basically Debian). It always creates
-GPT + EFI partitions - even on BIOS system.
+* Proxmox VE (Linux KVM) on LVM with ext4
+* OpenBSD
+* NetBSD
+* FreeBSD
+* Arch LInux
 
-Here is how it looked - I selected ZFS installation of Proxmox VE 7.4-1 and used 500GB of
-1TB disk. Here is fdisk output just after Proxmox on ZFS installation:
+Here is GPT partition layout from Linux fdisk (I used it instead of
+OpenBSD because it knows all GPT ids):
 
 ```
-Device       Start        End    Sectors  Size Type
-/dev/sda1       34       2047       2014 1007K BIOS boot
-/dev/sda2     2048    2099199    2097152    1G EFI System
-/dev/sda3  2099200 1048576000 1046476801  499G Solaris /usr & Apple ZFS
+Command (m for help): Disk /dev/sda: 447.13 GiB, 480103981056 bytes, 937703088 sectors
+Disk model: KINGSTON SA400S3
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: 227D1FFD-48E0-40EE-9D5D-0AF5EF25AE11
+
+Device         Start       End   Sectors  Size Type
+
+# PROXMO VE - Grub - allows GPT+BIOS boot
+/dev/sda1         34      2047      2014 1007K BIOS boot
+
+# unused in case of lvm/ext4 - reserved for UEFI:
+/dev/sda2       2048   2099199   2097152    1G EFI System
+
+# LVM holding Proxmox VE rootfs ans swap:
+/dev/sda3    2099200 314572800 312473601  149G Linux LVM
+
+# OpenBSD UEFI Boot (not used in my case)
+/dev/sda4  314574848 314779647    204800  100M EFI System
+
+# OpenBSD disklabel holding rootfs and swap
+/dev/sda5  314779648 417179647 102400000 48.8G OpenBSD data
+
+# NeetBSD rootfs (direct partition using wedge)
+/dev/sda6  417181696 517844991 100663296   48G NetBSD FFS
+
+# NetBSD swap (direct partition using wedge)
+/dev/sda7  517844992 534622207  16777216    8G NetBSD swap
+
+# FreeBSD GPT Boot (not used in my case)
+/dev/sda8  534622208 534623231      1024  512K FreeBSD boot
+
+# FreeBSD rootfs
+/dev/sda9  534623232 639479807 104856576   50G FreeBSD UFS
+
+# FreeBSD swap
+/dev/sda10 639479808 656257023  16777216    8G FreeBSD swap
+
+# Arch Linux rootfs (it uses swap from Proxmox)
+/dev/sda11 656257024 761114623 104857600   50G Linux filesystem
 ```
 
-Then I normally booted OpenBSD 7.3 CD, selected Manual partition and created
+Important! You should ensure that all swaps and filesystems (with exception
+of boot loaders) are properly aligned!
+
+- for HDD 4KB alignment (sector multiple of 8) is recommended
+- for SSD 1MB alignment (sector multiple of 2048) is recommended
+
+If partitions are not properly aligned than both read and write amplification will
+occur (disk will have to do significantly more I/O than normally).
+
+
+Here is how i verify that under Bash or OpenBSD SH:
+- GRUB BIOS - start on sector 34 not aligned to 1MB - modulo is 34 (should be 0 when aligned)
+  ```
+  echo $(( 34 % 2048 ))
+
+  34
+  ```
+- OpenBSD disklabel - properly aligned to 1MB:
+  ```
+  echo $(( 314779648  % 2048 ))
+
+  0
+  ```
+
+Regarding OpenBSD installation: I normally booted OpenBSD 7.3 CD,
+selected Manual partition and created
 both another EFI + OpenBSD main partition (EFI created just to satisfy
-installer, we will not use it later). Here is OpenBSD fdisk output:
+installer, we will not use it later). You have to create small
+UEFI boot (ID EF) and OpenBSD disklabel (A6) holding all OpenBSD partitions.
 
+On PC, disklabel starts on 2nd sector (offset 512 from partition start) as can be seen
+in /usr/src/sys/arch/amd64/include/disklabel.h
+
+```c
+#define	LABELSECTOR	1	/* sector containing label */
+#define	LABELOFFSET	0	/* offset of label in sector */
+#define	MAXPARTITIONS	16	/* number of partitions */
 ```
-Disk: sd0       Usable LBA: 34 to 1953525134 [1953525168 Sectors]
-   #: type                                 [       start:         size ]
-------------------------------------------------------------------------
-   0: BIOS Boot                            [          34:         2014 ]
-   1: EFI Sys                              [        2048:      2097152 ]
-   2: 6a898cc3-1dd2-11b2-99a6-080020736631 [     2099200:   1046476801 ]
-   3: EFI Sys                              [  1048576001:       200000 ]
-   4: OpenBSD                              [  1048776008:    200000184 ]
-```
-Partition 3 should have EF id and partition 4 should have A6 ID (reserved for OpenBSD disklabel)
 
-> WARNING! Above OpenBSD partition (number 4) should be properly aligned!
-> For modern HDD it should be aligned to 8 sectors (4096 bytes), for SSD
-> It should be 2048 sectors (1MByte). Otherwise disk access will be very slow
-> because of "write amplification"!
-
+It is necessary, because under MBR it is expected that 1st sector contains boot loader and
+its offset can't be changed.
 
 Then I manually edited disklabel using provided disklabel command, with following layout:
-
 ```
 #                size           offset  fstype [fsize bsize   cpg]
-  a:        183222968       1048776008  4.2BSD   2048 16384 12960 # /
-  b:         16777216       1231998976    swap                    # none
-  c:       1953525168                0  unused                    
+  a:         98205696        314779648  4.2BSD   2048 16384 12960 # /
+  b:          4194304        412985344    swap                    # none
+  c:        937703088                0  unused
+  i:             2014               34    boot
+  j:          2097152             2048   MSDOS
+  k:        312473601          2099200 unknown
+  l:           204800        314574848   MSDOS
+  m:        100663296        417181696 unknown
+  n:         16777216        517844992 unknown
+  o:             1024        534622208 unknown
+  p:        104856576        534623232 unknown
 ...
 ```
-Again ensure that offset is properly aligned (8 sectors = 4 KB in this example)
+
+
+Important! These nested partitions (in disklabel) are usually called "slices" to distinguish them
+from MBR or GPT partitions. Please note that:
+- only slices `a:`,`b:`,`d:` to `h:` are "real" slices that are usable for OpenBSD where
+  `b:` slice should be always reserved for swap (because it is expected by kernel)
+- slice `c:` always represents whole disk and is synthetic
+- sliced starting from `i:` are mapped MBR partitions of GPT partitions!
+  - so for example:
+    
+    ```
+    #                size           offset  fstype [fsize bsize   cpg]
+      i:             2014               34    boot
+    ```
+
+  - is actually `Grub` GPT partition in my case:
+
+    ```
+    Device         Start       End   Sectors  Size Type
+    /dev/sda1         34      2047      2014 1007K BIOS boot
+    ```
+- these fake slices are created in /usr/src/sys/kern/subr_disk.c one of those functions:
+
+  ```c
+  // fake GPT slices
+  int
+  spoofgpt(struct buf *bp, void (*strat)(struct buf *), const uint8_t *dosbb,
+      struct disklabel *lp, daddr_t *partoffp)
+  {
+  ...
+  n = 'i' - 'a';  /* Start spoofing at 'i', a.k.a. 8. */
+  ...
+  }
+  
+  // for MBR
+  void
+  spoofmbr(struct buf *bp, void (*strat)(struct buf *), const uint8_t *dosbb,
+      struct disklabel *lp, daddr_t *partoffp)
+  {
+  ...
+  n = 'i' - 'a';
+  ...
+  }
+  ```
+- notice that those "spoofed" slices always start from 'i:' so you can use only
+  slices from `a:` to `h:` (with exception of `c:` which is always whole disk)
+   for OpenBSD
+
+Again - real OpenBSD slices (`a:` and `b:`) should start on 4KB boundary for HDD and 1MB boundary
+on SSD.
 
 > Disclaimer: having just 1 partition for complete filesystem is NOT recommended
 > by OpenBSD maintainers. However I use it for evaluation. Just be warned...
@@ -289,15 +420,15 @@ exec tail -n +3 $0
 # XXX This file provides an easy way to add custom menu entries.  Simply type the
 # menu entries you want to add after this comment.  Be careful not to change
 # the 'exec tail' line above.
-menuentry "OpenBSD" {
-	set root='hd0,gpt3'
-	insmod ufs2
-	insmod bsd
-	set root='(hd0,gpt5)'
-    # wd0a for MCP55, SiI3112 and others
-    # sd0a for AHCI or real SCSI
-	kopenbsd -r sd0a /bsd
-	boot
+menuentry "OpenBSD SSD" {
+        set root='hd0,gpt3'
+        insmod ufs2
+        insmod bsd
+        set root='(hd0,gpt5)'
+        # wd0a for MCP55, SiI3112 and others
+        # sd0a for AHCI or real SCSI
+        kopenbsd -r sd0a /bsd
+        boot
 }
 ```
 Notes:
@@ -358,7 +489,7 @@ vmm0 at mainbus0: SVM
 However verified that:
 ```bash
 rcctl enable vmd
-rcctl start vmd         
+rcctl start vmd
 
 vmd(failed)
 
@@ -370,7 +501,7 @@ So KVM still rules...
 
 # How to use tags in Vim
 
-Vi and Vim allows easy jum to function or variable declaration using so called
+Vi and Vim allows easy jump to function or variable declaration using so called
 `tags` file. Here is example how to use them for OpenBSD kernel:
 
 - ensure that you have installed Vim with `pkg_add vim--no_x11`
@@ -403,7 +534,7 @@ ls -l tags
 # use same relative path as in tags file:
 vim ../../dev/ic/wdc.c
 ```
-Now move curser to declaration of your interest, for example:
+Now move cursor to declaration of your interest, for example:
 ```
 void
 wdcstart(struct channel_softc *chp)
@@ -415,7 +546,7 @@ HERE            ^
   `struct channel_softc` declaration
 - to return back to `wdc.c` just press `Ctrl`-`t`
 
-And thats, it!
+And that's it!
 
 If in doubt try `:help` - and use `:q` to return from help.
 
@@ -433,7 +564,11 @@ dump to dev 17,1 not possible
 rebooting...
 ```
 
-Moved to dedicated wiki page: [[OpenBSD i8254 trap]]
+Explained here:
+
+- https://marc.info/?l=openbsd-bugs&m=168564039922088&w=2
+
+Detailed blog is available here: [[OpenBSD i8254 trap]]
 
 
 # OpenBSD as GUI Workstation
@@ -501,7 +636,7 @@ is running (should be default).
 
 To see mixer settings try:
 ```shell
-sndioctl -d                                                                                               
+sndioctl -d
 
 009:input[0].level=0..255 (120)
 010:input[1].level=0..255 (120)
@@ -555,6 +690,23 @@ doas pkg_add streamripper
 
 ## X-Window support
 
+> NOTE:
+>
+> You can also run X-Window apps remotely without running X-Server on OpenBSD by
+> using SSH with X11 forwarding.
+> However you must first enable it - on `/etc/ssh/sshd_config` put this line:
+> 
+> ```
+> X11Forwarding yes
+> ```
+> 
+> And restart sshd using: `doas /etc/rc.d/sshd restart`
+>
+> Then you can connect from other Unix running X-Window with `ssh -X REMOTE_OPENBSD_IP` or
+> sometimes (Cygwin) `ssh -Y REMOTE_OPENBSD_IP`.
+
+Running X-Winow GUI on OpenBSD:
+
 You need to have right graphics card. What is right is not easy to define.
 I'm unlucky one to have NVidia card and despite 2D driver `nv(4)` support it is
 slow because it defaults to XAA acceleration that is no longer supported by X-Server.
@@ -585,7 +737,7 @@ Getting running `startx(1)`
   doas chmod o-rwx /usr/X11R6/bin/Xorg
   doas chgrp wheel /usr/X11R6/bin/Xorg
   doas chmod u+s /usr/X11R6/bin/Xorg
-  ls -l /usr/X11R6/bin/Xorg 
+  ls -l /usr/X11R6/bin/Xorg
 
   -rwsr-x---  1 root  wheel  3067520 Mar 25 17:55 /usr/X11R6/bin/Xorg
   ```
@@ -623,9 +775,9 @@ Here is reason why XAA always fails: https://www.phoronix.com/news/MTA0NDg to qu
 > 18 January 2012
 > 
 > The XAA 2D acceleration architecture is finally set to be stripped out
-> of X.Org Server 1.13 and upstream open-source X.Org drivers. 
+> of X.Org Server 1.13 and upstream open-source X.Org drivers.
 
-- and from Xorg.0.log: 
+- and from Xorg.0.log:
 
   ```
   X.Org X Server 1.21.1.6
@@ -653,7 +805,8 @@ So we have to enable EXA acceleration (that is still supported):
   (II)         UploadToScreen
   ```
 - however in my case this driver has quite high CPU usage for some time... But anyway
-  it seems to be better. TODO: How to benchmark...
+  it seems to be better. TODO: How to benchmark... However it was rather Firefox
+  issue with `pledge(2)` and `unveil(2)` (more available on text below).
 
 > Whole analysis and workaround
 > posted here: https://marc.info/?l=openbsd-tech&m=168685386609760&w=2
@@ -667,7 +820,7 @@ Gory details for peoople that want to browse X11 sources:
 - for example:
   ```
   cd /usr/xenocara/driver/xf86-video-nv/src
-  fgrep 'GeForce 210' *      
+  fgrep 'GeForce 210' *
 
   nv_driver.c:  { 0x10DE0A23, "GeForce 210" },
   nv_driver.c:  { 0x10DE0A65, "GeForce 210" },
@@ -722,7 +875,7 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
   make bootstrap
   make obj
   # now run in tmux - it will take lot of time:
-  time make build 
+  time make build
   # build time:
   # - bare-metal: 2 core AMD X2 @ 2GHz, 8GB RAM, SATA3 SSD disk: 2h:30m (same time with HDD)
   # -         vm: 2 core Celeron @ 1GHz, 2GB RAM, libvirt/kvm: 3h:30m
