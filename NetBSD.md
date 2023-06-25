@@ -21,6 +21,15 @@ Unique NetBSD Features:
   be tested and evaluated entirely in user-space.
   See https://github.com/rumpkernel/wiki/wiki/Tutorial:-Getting-Started
   and also PDF intro: https://web.archive.org/web/20160305110026if_/http://rumpkernel.org/misc/usenix-login-2014/login_1410_03_kantee.pdf
+- extensive test suite
+
+You can see tests of RUMP kernel in acton on CVS web:
+
+- http://cvsweb.netbsd.org/bsdweb.cgi/src/tests/rump/?only_with_tag=MAIN#dirlist
+- or download tarball for 9.3 release
+  here: http://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/amd64/binary/sets/tests.tar.xz
+- see also manual page: https://man.netbsd.org/tests.7
+
 
 
 > Also NetBSD 9.3 is the only BSD that offers same 2D nVidia driver (`nouveau`) as Linux.
@@ -37,6 +46,8 @@ Unique NetBSD Features:
 > 
 > 006:00:0: NVIDIA GeForce 210 (VGA display, revision 0xa2)
 > ```
+>
+> > But acceleration does not work under 9.3-stable. However 10-Beta is fine (see text at the end of article)
 > 
 > In other BSDs the situation is not good:
 >
@@ -177,6 +188,8 @@ To see systat(1) like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
 ```bash
 systat vmstat
 ```
+
+Or you can try `systat pigs` to see CPU intensive processes...
 
 For `top` command I recommend `-c` (show command args, same as under Linux)
 and `-1` - show perc/cpu utilization.
@@ -1374,6 +1387,62 @@ doas pkgin in xmms xmix
 
 Finally login to local console and try `startx`
 
+PROBLEM:
+
+Unfortunately I had again problems with `nVidia GT218` under NetBSD 9.3-RELEASE
+
+- there is accelerated driver (Nouveau) from Linux on both kernel and X11, but 
+  in `/var/log/Xorg.0.log` found:
+
+```
+(EE) NOUVEAU(0): Error creating GPU channel: -12
+(EE) NOUVEAU(0): Error initialising acceleration.  Falling back to NoAccel
+(**) NOUVEAU(0): [COPY] acceleration disabled
+```
+
+And also `dmesg -t` shows:
+
+```
+nouveau0: autoconfiguration error: error: user: nvif_object_map, -12
+nouveau0: autoconfiguration error: error: user: channel failed to initialise, -12
+```
+
+The errors is reported in:
+- /usr/src/sys/external/bsd/drm2/dist/drm/nouveau/nvif/nouveau_nvif_object.c
+
+```c
+int
+nvif_object_map(struct nvif_object *object)
+{
+// ...
+
+                ret = client->driver->map(client, args.map.tag,
+                    args.map.handle, object->map.size, &object->map.handle,
+                    &object->map.ptr);
+               if (ret) {
+                        printf("HP: P2b %s:%d ret=%d mapfn=0x%p size=0x%x, tag=0x%p, handle=0x%lx\n",
+                                        __FILE__,__LINE__,ret,client->driver->map,
+                                        args.map.length,args.map.tag, (unsigned long) args.map.handle);
+                        nvif_object_unmap(object);
+                        return -ENOMEM;
+                }
+```
+
+Got messages:
+```
+HP: P2b ../../../../external/bsd/drm2/dist/drm/nouveau/nvif/nouveau_nvif_object.c:231
+ ret=-35 mapfn=0x0xffffffff8076fb0c size=0x2000, tag=0x0xffffffff80e01340, handle=0xfdc06000
+nouveau0: autoconfiguration error: error: user: nvif_object_map, -12
+...
+```
+Please note that actual error code (-35) is later rewritten to (-12) ENOMEM.
+
+
+Reported here by someone else:
+- http://gnats.netbsd.org/54981
+
+
+
 The default Window manager is called `ctwm`. To add Firefox and xmms to menu we need to first found
 which configuration file it uses. Please ignore manual page (`man ctwm`) - there are bogus paths that
 don't exists on real system. Here is geek way how to find it:
@@ -1432,6 +1501,97 @@ CTWM tips:
           " Browser Web Browser" !"firefox &"
   }
   ```
+# NFS Server
+
+How to enable NFS server on NetBSD 9.3:
+- DISCLAIMER! Setup below is generally unsafe and suitable for safe isolated
+  network only!
+- you hae to add to `/etc/rc.conf`:
+
+  ```shell
+  rpcbind=YES rpcbind_flags="-l"      # -l logs libwrap
+  # -N is required if your NFS client is behind NAT and thus
+  #    both IP and client ports are translated
+  mountd=YES   mountd_flags="-N" # NFS mount requests daemon
+  nfs_server=YES                 # enable server daemons
+  ```
+- prepare directory for exports
+  
+  ```shell
+  mkdir /backups
+  # allow everybody to create files, but only owner can remove them
+  chmod a+rwxt
+  ```
+
+- now you need to add suitable entry into `/etc/exports`
+
+  ```shell
+  /backups -public
+  ```
+
+- not restart NetBSD or start manually those services in specified order:
+  
+  ```shell
+  /etc/rc.d/rpcbind start
+  /etc/rc.d/mountd start
+  /etc/rc.d/nfsd start
+  ```
+- NOTE: if you use NPF firewall, temporarily disable it with:
+
+  ```shell
+  npfctl stop
+  ```
+
+- from client verify with this command exported directories:
+   
+  ```shell
+  showmount -e IP_OF_NFS_SERVER
+  ```
+
+- and mount it from client:
+
+  ```shell
+  mkdir /mnt/nfs
+  mount -t nfs IP_OF_NFS_SERVER:/backups /mnt/nfs
+  ```
+
+- try to create some file or directory.
+
+# Testing Beta
+
+To get more recent nouveau(4) driver in both kernel & X, trying beta. Downloaded
+and booted:
+- http://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-10/202306250410Z/amd64/installation/cdrom/boot.iso
+- please note that above image is ISO only (there is empty traditional boot sector) - so you need
+  real CD-R(W)
+- I had serious issue to make GPT+BIOS install where was existing Linux so I did this trick:
+
+  - installed NetBSD 10 Beta to VM
+  - setup NFS server on NetBSD 9.3 (on 2nd disk on target)
+  - create tarball on NFS server and extracting it to final NetBSD 10 beta target disk...
+
+Here is kernel ident
+
+```
+NetBSD 10.0_BETA (GENERIC) #0: Fri Jun 23 05:42:34 UTC 2023
+        mkrepro@mkrepro.NetBSD.org:/usr/src/sys/arch/amd64/compile/GENERIC
+```
+
+And here latest nVidia GT218 error message :-/
+
+```
+nouveau0 at pci6 dev 0 function 0: NVIDIA GeForce 210 (rev. 0xa2)
+...
+[drm] Initialized nouveau 1.3.1 20120801 for nouveau0 on minor 0
+nouveaufb0: framebuffer at 0xc0006000, size 1440x900, depth 32, stride 5888
+nouveau0: autoconfiguration error: error: DRM: core notifier timeout
+nouveau0: autoconfiguration error: error: DRM: base-0: timeout
+no data for est. mode 640x480x67
+```
+
+However X-Window seems to work properly(!)
+
+
 
 # Resources
 
