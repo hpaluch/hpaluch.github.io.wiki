@@ -14,7 +14,7 @@ Unique NetBSD Features:
 - simple and efficient [audio(4)](https://man.netbsd.org/audio.4)
   layer - without useless daemons (like esd, arts, pulse, pipewire...)
 - cross-building not just for other architecture, but even
-  from other Host system (say Linux) to NetBSD (!).
+  from other Host system (say Linux - tested on Debian11 host!) to NetBSD.
   See [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
 - RUMP kernel - selected kernel components can be build
   also as user-level libraries - so these components can
@@ -23,16 +23,14 @@ Unique NetBSD Features:
   and also PDF intro: https://web.archive.org/web/20160305110026if_/http://rumpkernel.org/misc/usenix-login-2014/login_1410_03_kantee.pdf
 - extensive test suite
 
-You can see tests of RUMP kernel in acton on CVS web:
+You can see tests of RUMP kernel in action on CVS web:
 
 - http://cvsweb.netbsd.org/bsdweb.cgi/src/tests/rump/?only_with_tag=MAIN#dirlist
 - or download tarball for 9.3 release
   here: http://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/amd64/binary/sets/tests.tar.xz
 - see also manual page: https://man.netbsd.org/tests.7
 
-
-
-> Also NetBSD 9.3 is the only BSD that offers same 2D nVidia driver (`nouveau`) as Linux.
+> Also NetBSD 9.3 seems to be most in par with Linux and its `nouveau(4)` drm/kms driver.
 > My card is `GT 218` made by Zotac (nice passive card without fan!). Here is info:
 > 
 > ```shell
@@ -135,11 +133,11 @@ doas tar xpf base.tar.xz -C unpack
 cd unpack && doas mtree -e -f etc/mtree/set.base
 ```
 
-
 So 1st hash is expected and 2nd is real.
 
 - Reported here: https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57473
 - found similar reports:
+
   - https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=56136
   - https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=56896
 
@@ -189,7 +187,7 @@ To see systat(1) like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
 systat vmstat
 ```
 
-Or you can try `systat pigs` to see CPU intensive processes...
+Or you can try `systat pigs` (what name?) to see CPU intensive processes...
 
 For `top` command I recommend `-c` (show command args, same as under Linux)
 and `-1` - show perc/cpu utilization.
@@ -239,6 +237,9 @@ And restart NetBSD using `init 6`
 
 Custom firewall - quickstart:
 
+- WARNING! In case of NetBSD 10+ (tested Beta) you have to
+  rename all `blacklist*` to `blocklist*` (which is semantically nonsense,
+  if someone insists on renaming it should be `denylist`).
 - first copy this configuration (blacklistd is used from example npf.conf):
 
   ```shell
@@ -248,6 +249,7 @@ Custom firewall - quickstart:
 - now I used `/usr/share/examples/npf/host-npf.conf` as template for `/etc/npf.conf`
 - here is my copy of `/etc/npf.conf` - you will need at least change network
   card name (`nfe0`) on both lines:
+
   ```
   $wired_if = "nfe0"
   $wired_addrs= ifaddrs(nfe0)
@@ -367,19 +369,24 @@ Typically I install those packages using `pkgin install ...`:
 - `curl`
 - `doas` (sudo alternative)
 - `git`
+- `lynx` best text-only browser without JS nonsense. BTW: while google.com refuses
+   to server Firefox with disabled JS, it will happily serve Lynx without JS(!) at all.
 - `mc` Midnight Commander
 - `mercurial` alternative to Git - can be used to fetch
    NetBSD repository using command `hg`
-- `tmux` - ALREADY INCLUDED in base system - virtual terminal - you can detach any time (using `Ctrl`-`b` and `d`)
-   and attach even from multiple clients at same time (using `tmux attach` command).
-   Often I run one tmux on local console and another one remotely - so it is easily visible
-   what is going on.
 - `vim` best editor ever
+
+NOTE: `tmux` - is ALREADY INCLUDED in base system - virtual terminal - you can
+detach any time (using `Ctrl`-`b` and `d`) and attach even from multiple
+clients at same time (using `tmux attach` command).  Often I run one tmux on
+local console and another one remotely - so it is easily visible what is going
+on.
 
 Also we have to install trusted CA list (empty after NetBSD install):
 ```shell
 # as root
 pkgin install mozilla-rootcerts
+# this one is needed for openssl apps - for example lynx
 pkgin install mozilla-rootcerts-openssl
 ```
 
@@ -391,41 +398,7 @@ pkg_admin audit
 
 # Building system using sysbuid/sysupgrade
 
-We are trying to follow:
-
-- https://www.netbsd.org/docs/guide/en/chap-updating.html#updating-sysinst
-
-First install these two packages:
-```bash
-pkgin install sysbuild sysupgrade
-```
-
-Now append to /usr/pkg/etc/sysbuild/default.conf:
-```bash
-# Build as non-root
-# See: https://www.netbsd.org/docs/guide/en/chap-updating.html#building-as-non-root
-SRCDIR="${HOME}/sysbuild/src"
-# Tag extraction is wrong
-CVSTAG="netbsd-9-3-RELEASE"
-```
-
-Now as non-privileged user do this:
-- create file `~/.cvsrc` with contents:
-  ```
-  cvs -z3
-  ```
-- this should enable gzip compression for data transfer, but I can't see it
-- and invoke build with (preferably in `tmux` or `screen`, because
-  it will take time...):
-  ```bash
-  sysbuild build
-  ```
-- TODO:
-  ```bash
-  # become root and then:
-  sysupgrade auto ~/sysbuild/release/$(uname -m)
-  ```
-
+Removed - I prefer to use `/usr/src/build.sh` directly.
 
 # Keeping system up-to-date
 
@@ -511,9 +484,6 @@ cat /usr/xsrc/CVS/Tag | sed 's/^T//'
 netbsd-9
 ```
 (CVS branch is implemented like RCS sticky tag)
-
-
-
 
 To see what changed you need to have some TAG from history
 or use DATE (CVS does not have Commit-ID because each file has
@@ -630,7 +600,9 @@ and OpenBSD) to single disk with GPT+BIOS partitioning. But I quickly
 found that it is not that way:
 
 * OpenBSD has very limited GPT support (actually only GPT+UEFI) - as of 2023
+
   - However we can boot it directly from Linux/GRUB2 - see [[OpenBSD]]
+
 * NetBSD uses its own `mbr_bpt` bootloader and is capable to seek and
   boot GPT NetBSD partition only
 * Linux GRUB uses its own way (dedicated "BIOS boot partition").
@@ -641,9 +613,11 @@ How GPT+BIOS boot works, really useful:
 
 - http://www.netbsd.org/~mishka/gptboot/howto.html
   Quote of the day:
+
   > GPT have no bootable flag like on MBR,
   > but by convention this role is assigned to the EFI System Partition type.
   > Also, you can make `mbr_gpt` read PBR from any GPT partition.
+
 - important source in `sys/arch/i386/stand/mbr/mbr_gpt`
 
   - see http://cvsweb.netbsd.org/bsdweb.cgi/src/sys/arch/i386/stand/mbr/gptmbr.S?rev=1.2&content-type=text/x-cvsweb-markup&only_with_tag=MAIN
@@ -688,8 +662,8 @@ The problem is that NetBSD's `gpt_mbr` expects:
 
 
 How Linux GRUB boots from GPT+BIOS (very different way!):
-- https://en.wikipedia.org/wiki/BIOS_boot_partition
 
+- https://en.wikipedia.org/wiki/BIOS_boot_partition
 
 Here is when I installed FreeBSD on GPT+BIOS after NetBSD, but 
 does not know yet, how to boot FreeBSD:
@@ -717,21 +691,26 @@ gpt show wd0
 
 NetBSD 9.3 does not work with 1TB Seagate (other disks on same SATA controller - nVidia MCP55
 work fine). It just hangs with:
+
 ```
 viaide2: BSY never cleared, status 0x80
 ```
+
 NOTE: after 5 minutes or so, kernel will ignore this disk and continue boot. However without HDD it is
 not much use...
 
 It seems that I'm not alone:
+
 - https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk
 
 Also others posts (unclear which NetBSD versions are affected):
+
 - https://mail-index.netbsd.org/netbsd-users/2015/03/27/msg015987.html
 
 > Latest news!
 >
 > I think that I found fix! See
+>
 > - https://www.unitedbsd.com/d/605-netbsd-92-amd64-does-not-recognize-hard-disk/5
 > - reported here: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57407
 > - simply apply this patch to NetBSD 9.3-RELEASE kernel:
@@ -764,6 +743,7 @@ How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
   You can also increase message verbosity with `-v` or even more with `-x`
 - once it freezes on message `BSY never cleared` - our time has come. Here is output
   from null-modem cable connection (see text below):
+
   ```
   viaide2 at pci0 dev 5 function 1: NVIDIA MCP55 Serial ATA Controller (rev. 0xa2)
   viaide2: using ioapic0 pin 21 for native-PCI interrupt
@@ -772,6 +752,7 @@ How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
   viaide2 port 1: device present, speed: 3.0Gb/s
   viaide2: BSY never cleared, status 0x80
   ```
+
 - just press `Ctrl`-`Alt`-`ESC` to invoke DDB
 - you should see prompt `db{0}>`
 - now enter command `show all procs`
@@ -781,6 +762,7 @@ How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
   PID    LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
   0       35 3   1       200   ffff88d0d467c1a0            atabus4 atarst
   ```
+
 - notice LWP number `35` and more important address: `ffff88d0d467c1a0`
 - to show stacktrace for this LWP you have to type `trace/a ffff88d0d467c1a0 `
 - now you should see nice stacktrace like this:
@@ -798,12 +780,15 @@ How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
   ```
   
 And this is so far all. I need to
+
 - bring Null-modem serial cable
 - configure KGDB - kernel debugger with GNU GDB support as described on:
+
   - https://www.netbsd.org/docs/kernel/kgdb.html
   - this is only options to see local variables and source code
 
 So far we can train in building NetBSD kernel:
+
 - https://www.netbsd.org/docs/kernel/#how_to_build_a_kernel
   ```bash
   cd /usr/src/sys/arch/amd64/conf
@@ -819,6 +804,7 @@ So far we can train in building NetBSD kernel:
 Using null-modem cable to capture console messages:
 
 - on Client (so far openSUSE LEAP 15.4) I installed
+
   ```bash
   sudo zypper in minicom
   # give yourself access to USB CDC serial device:
@@ -826,29 +812,37 @@ Using null-modem cable to capture console messages:
   # relogin or run in current shell
   newgrp dialout
   ```
+
 - running Client on RS-232 (using USB CDC<->RS232 + null-modem
   cable connected directly to COM1 port on Target (where NetBSD
   will boot)
+
   ```bash
   minicom -C logs/netbsd-`date '+%s'`.log -b 115200 -8 -D /dev/ttyUSB0
   ```
+
   - remember to use `Ctrl`-`a` followed by `z` (without holding
     Ctrl to get Minicom help.
+
 - now on Target: boot FreeBSD from CD this way:
 - at boot prompt select `3` to enter boot menu
 - press `?` to see help.
 - now enter:
+
   ```
   consdev com0,115200
   ```
+
 - immediately your console should be redirected from VGA to 1st serial port
   (known as `COM1` under DOS/Windows... and you should see output like:
+
   ```
   >> NetBSD/x86 BIOS Boot, Revision 5.11 (Thu Aug  4 15:30:37 UTC 2022) (from NetBSD 9.3)
   >> Memory: 639/3111744 k
   ```
 
 As first task we want to just grab all console messages until lockup, so enter:
+
 ```
 dev cd0a:
 boot
@@ -865,42 +859,55 @@ Now we will try to use  [ddb(4) -- in-kernel debugger](https://man.netbsd.org/dd
 - again start Minicom on Client using already shown command
 - again enter on Target:  `consdev com0,9600`
 - and type (on Minicom) to break at debugger on kernel startup:
+
   ```
   boot -d
   ```
+
 - after a while you should see DDB prompt:
+
   ```
   Stopped in pid 0.1 (system) at  netbsd:breakpoint+0x5:  leave
   db{0}>
   ```
+
 - now we will try to enable debug messages by modifying various kernel variables:
+
   ```
   write wdcdebug_atapi_mask ff
   write atadebug_mask ff
   ```
+
 - and continue boot by issuing `c` and ENTER
 - we should see more detailed messages
 
 - trying again and dumping stuck code (`-v` is for verbose messages):
+
   ```
   boot -dv
   ```
+
 - in DDB issue again these 3 commands:
+
   ```
   write wdcdebug_atapi_mask ff
   write atadebug_mask ff
   c
   ```
+
 - after freeze on `BSY never cleared` issue `Ctrl`-`f` to send
   break and stop at DDB again:
+
   ```
   show procs
   ```
+
 - notice these lines:
   ```
   PID    LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
   0       35 3   1       200   ffff88d0d467c1a0            atabus4 atarst
   ```
+
 - to get stacktrace try:
   ```
   trace/a ffff88d0d467c1a0
@@ -918,6 +925,7 @@ Now we will try to use  [ddb(4) -- in-kernel debugger](https://man.netbsd.org/dd
   but without detecting our HDD....
 
 Here is recommended patch
+
 - from: https://marc.info/?l=netbsd-bugs&m=168408442616931&w=2
 - by Matthew Green
 
@@ -931,6 +939,7 @@ Here is recommended patch
 >  `options SATA_FORCE_SPD=SControl_SPD_G1`
  
 And the kernel patch from same source:
+
 ```diff
 Index: sys/dev/ata/sata_subr.c
 ===================================================================
@@ -976,18 +985,24 @@ WARNING: module error: modcmd(CMD_INIT) failed for `nvmm', error 86
 ## smartctl: device is busy
 
 If you install smartctl with:
+
 ```shell
 pkgin install smartmontools
 ```
+
 If you follow manual page literally:
+
 ```bash
 smartctl -a /dev/wd0d
 
 Smartctl open device: /dev/wd0d failed: Device busy
 ```
+
 Solution is offered here:
+
 - https://mail-index.netbsd.org/netbsd-users/2012/05/02/msg010545.html
 You have to use RAW device (`rwd0d` instead of `wd0d`):
+
 ```shell
 smartctl -a /dev/rwd0d
 ```
@@ -999,18 +1014,21 @@ I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
 - let's start here: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index2h2
 - download SD card image from: http://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-9/202306020140Z/evbarm-earmv6hf/binary/gzimg/rpi.img.gz
 - I ungzip this image, keeping original (with `-k` - keep):
+
   ```shell
   gzip -dk rpi.img.gz
   ls -lh rpi.img
 
   -rw-r--r-- 1 hpaluch users 1.2G Jun  3 08:50 rpi.img
   ```
+
 - as pointed out in official docs, at least 2GB SD card required tested on 4GB.
 - you can login on local HDMI console using `root` - first time you will be defined,
   but second time you can login as `root` without password
 - note: `hf` means "hardware float" - that CPU has hardware support for floating point
   math
 - first look:
+
   ```
   $ sysctl hw.machine hw.model hw.byteorder hw.machine_arch
 
@@ -1069,6 +1087,7 @@ I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
    d:   7903232         0     unused      0     0        # (Cyl.      0 -   3858)
    e:    163840     32768      MSDOS                     # (Cyl.     16 -     95)
   ```
+
 - WARNING! There are contradicting reports regarding
   swap - from: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index7h2
 
@@ -1097,8 +1116,10 @@ NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
   #fb=1280x1024           # to select a mode, otherwise try EDID
   #fb=disable             # to disable fb completely
   ```
+
 - once system looks fine I removed HDMI output (removing the `console=fb` from `/boot/cmdline.txt`
 - here is how I connect to RPi from Minicom on Linux:
+
   ```shell
   minicom -b 115200 -8 -D /dev/ttyUSB0
   # for logging add: -C console.log
@@ -1122,6 +1143,7 @@ Cross building kernel for for RPi 1b.
   tar xzf src.tar.gz
   cd src
   ```
+
 - now we have to build toolchain following: https://www.netbsd.org/docs/guide/en/chap-build.html#chap-build-tools
 
   ```shell
@@ -1135,6 +1157,7 @@ Cross building kernel for for RPi 1b.
 
 - to build _toolchain_ (cross-gcc to make ARM binaries for RPi 1.b)
   it is strongly recommended to start tmux session on host and issue suitable cross-build command:
+
   ```shell
   tmux
   cd ~/9-stable/src
@@ -1142,6 +1165,7 @@ Cross building kernel for for RPi 1b.
   time ./build.sh -U -O ~/obj -j2 -m evbarm -a earmv6hf tools 
   # it took 30minutes on 2 core Athlon, 2GHz per core, 8GB RAM, SSD disk
   ```
+
 - now we will try to just build same kernel (to verify that we can build it properly)
 - recall, how to find current kernel arch/config
 
@@ -1154,6 +1178,7 @@ Cross building kernel for for RPi 1b.
     mkrepro@mkrepro.NetBSD.org:/usr/src/sys/arch/evbarm/compile/RPI evbarm
 
   ```
+
 - to cross-build kernel follow https://www.netbsd.org/docs/guide/en/chap-build.html#chap-boot-cross-build-kernel
 - note: we will skip cloning and/or modifying kernel config for that 1st build
 - you can review used kernel config file `$HOME/9-stable/src/sys/arch/evbarm/conf/RPI`
@@ -1171,10 +1196,12 @@ Cross building kernel for for RPi 1b.
   ~/obj/sys/arch/evbarm/compile/RPI/netbsd: ELF 32-bit LSB executable, \
    ARM, EABI5 version 1 (SYSV), statically linked, for NetBSD 9.3, not stripped
   ```
+
 - WARNING! As pointed out on https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index16h2
   for boot you need `netbsd.img` (image for Boardcom bootlader on RPi).  It is not
     possible to boot ELF kernel called `netbsd` on RPi!
 - copy `~/obj/sys/arch/evbarm/compile/RPI/netbsd.img` to your RPi target and do something like:
+
   ```shell
   # on RPi 1.b target:
   cd /boot
@@ -1182,6 +1209,7 @@ Cross building kernel for for RPi 1b.
   sync  
   cd / # allow umount of /boot
   ```
+
 - spoiler alert - in my case that `netbsd.img` had exactly same size as original `kernel.img`
 - and finally on RPi try `reboot` and watch your (serial) console...
 - verify kernel version - that FQDN is your build machine. In my case:
@@ -1200,21 +1228,29 @@ TODO:
 - I want to access LM75 (I2C temperature) sensors from NetBSD in similar
   way as from Raspbian as documented on: https://github.com/hpaluch/pi-lm75a
 - so far I have to study:
+
   - `man iic` - this looks good:  `iic* at bcmi2c? # evbarm`
+
     - from [iic(4)](https://man.netbsd.org/iic.4)
   - `man lmtemp`
+
     - from [lmtemp(4)](https://man.netbsd.org/lmtemp.4)
 - in kernel config `RPI` there is interesting commented out examples:
+
   ```
   # 'DS3231 Raspberry Pi RTC Board Real Time Clock Module for Arduino'
   # sold by linksprite.com
   #dsrtc* at iic1 addr 0x68 flags 3231
   ```
+
 - and manual page for lmtemp(4) shows:
+
   ```
   mtemp0 at iic? addr 0x48 flags 0x0000
   ```
+
 - where flags from manual page are:
+
   ```
   Device    addr           flags
   LM75      0x48 - 0x4f    0x0000
@@ -1222,12 +1258,16 @@ TODO:
   DS75      0x48 - 0x4f    0x0001
   LM77      0x48 - 0x4b    0x0002
   ```
+
 - so theoretically this in `RPI` config would work in my case:
+
   ```
   mtemp0 at iic1 addr 0x48 flags 0x0000
   ```
+
 - the only problem will be to find right I2C bus, because my kernel
   show 3 I2C busses:
+
   ```
   bsciic0 at simplebus1: Broadcom Serial Controller
   iic0 at bsciic0: I2C bus
@@ -1236,12 +1276,14 @@ TODO:
   bsciic2 at simplebus1: Broadcom Serial Controller
   iic2 at bsciic2: I2C bus
   ```
+
 - maybe look here: https://www.raspberrypi.com/documentation/computers/raspberry-pi.html
 - I2C has to be enabled - normally with `raspi-config` - kernel module (applies for Linux only)
   but also multipurpose pin configuration - from https://github.com/fivdi/i2c-bus/blob/master/doc/raspberry-pi-i2c.md
 - add to `/boot/config.txt`
 - `dtparam=i2c_arm=on`
 - also here: 
+
   - https://learn.sparkfun.com/tutorials/raspberry-pi-spi-and-i2c-tutorial/tr
 
 # NetBSD as workstation
@@ -1283,6 +1325,7 @@ Let's start with sound support:
 - it will play sound for 2 seconds on channel (not sure which one should be left
   and right
 - somewhow my mixer has too many outputs:
+
   ```shell
   mixerctl -av | fgrep -w outputs
   outputs.master=248,248 volume delta=8
@@ -1361,6 +1404,7 @@ We will follow guide to set this volume on boot:
 ## Using X-Window on NetBSD
 
 In my case I did not install X so I needed to add them later using:
+
 - run as root `sysinst`
 - select `>c: Re-install sets or install additional sets`
 - confirm `Yes`
@@ -1374,16 +1418,15 @@ In my case I did not install X so I needed to add them later using:
 - after installation select `Exit system`
 - after installation reboot your system (just to be sure)
 
-
-If you see warning that some shared libraries under `/usr/X11R7/lib` are missing
-it means that you did not install X-Window sets. In such example follow instructions from
-begining of this chapter.
-
 Also add few usful tools:
 ```shell
 doas pkgin in firefox
 doas pkgin in xmms xmix
 ```
+
+If you see warning that some shared libraries under `/usr/X11R7/lib` are missing
+it means that you did not install X-Window sets. In such example follow instructions from
+begining of this chapter.
 
 Finally login to local console and try `startx`
 
@@ -1391,6 +1434,7 @@ PROBLEM:
 
 Unfortunately I had again problems with `nVidia GT218` under NetBSD 9.3-RELEASE
 
+- seems to be resolved in NetBSD 10 beta (see chapter below)
 - there is accelerated driver (Nouveau) from Linux on both kernel and X11, but 
   in `/var/log/Xorg.0.log` found:
 
@@ -1440,7 +1484,6 @@ Please note that actual error code (-35) is later rewritten to (-12) ENOMEM.
 
 Reported here by someone else:
 - http://gnats.netbsd.org/54981
-
 
 
 The default Window manager is called `ctwm`. To add Firefox and xmms to menu we need to first found
@@ -1561,6 +1604,7 @@ How to enable NFS server on NetBSD 9.3:
 
 To get more recent nouveau(4) driver in both kernel & X, trying beta. Downloaded
 and booted:
+
 - http://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-10/202306250410Z/amd64/installation/cdrom/boot.iso
 - please note that above image is ISO only (there is empty traditional boot sector) - so you need
   real CD-R(W)
@@ -1589,9 +1633,17 @@ nouveau0: autoconfiguration error: error: DRM: base-0: timeout
 no data for est. mode 640x480x67
 ```
 
-However X-Window seems to work properly(!)
+However X-Window seems to work properly(!) There are messages in `Xorg.0.log` confirming
+that 2D EXA acceleration is used, etc. And YT seems to be able to play video with usable FPS.
 
+More info:
+```
+cd /usr/src/sys/
+fgrep -rn 'core notifier timeout'
 
+./external/bsd/drm2/dist/drm/nouveau/dispnv50/\
+nouveau_dispnv50_disp.c:1924:		NV_ERROR(drm, "core notifier timeout\n");
+```
 
 # Resources
 
