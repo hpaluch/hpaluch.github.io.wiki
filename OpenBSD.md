@@ -2,6 +2,13 @@
 
 TODO ...
 
+Problems:
+
+- OpenBSD can't access more than 8 partitions on GPT partition table, because
+  disklabel supports 16 entries from slice `a:` to slice `p:`. BUT: synthetic slices
+  (other partitions from GPT than OpenBSD disklabel partition) are starting with `i:`.
+  So there are available only 8 slices for (non-OpenBSD) GPT  partitions...
+
 # Notes on environment
 
 My `/etc/doas.conf`:
@@ -1079,6 +1086,83 @@ Recommended way is described here: https://www.openbsd.org/faq/faq4.html#FilesNe
 > you might realize later that you really do need them after all.
 > Simply boot `bsd.rd` from your root file system and choose `(U)pgrade`.
 > When you get to the list of file sets, select the ones you need.
+
+# exFAT support
+
+Motivation:
+- having dedicated disk for backup
+- problem is which filesystem is supported by all operating systems
+- my candidate is exFAT (supported well under Linux and of course under Win7+)
+
+Seems to be there: https://romanzolotarev.com/openbsd/exfat.html
+
+```shell
+# to install
+doas pkg_add exfat-fuse
+# to list files in installed package
+pkg_info -L exfat-fuse
+```
+
+Example for my disk - finding disklabel (last partition it correct in my case):
+
+```shell
+# getting list of disks, cd's and Floppy!
+
+sysctl hw.disknames
+
+hw.disknames=cd0:,sd0:0de15a47afbba18c,sd1:c8447de41b7ea394,sd2:,fd0:
+
+dmesg | fgrep sd1
+# yes looks like right disk
+
+# how it looks under fdisk
+Disk: sd1       Usable LBA: 34 to 1953525134 [1953525168 Sectors]
+   #: type                                 [       start:         size ]
+------------------------------------------------------------------------
+...
+  12: Microsoft basic data                 [  1830813696:     83886080 ]
+
+# Finding right partition name:
+doas disklabel sd1
+
+...
+#                size           offset  fstype [fsize bsize   cpg]
+...
+p:        209714168       1491076096 unknown
+
+### IT IS WRONG letter - see text below...
+
+doas mkdir -p /mnt/exfat
+doas /usr/local/sbin/mount.exfat-fuse /dev/sd1p /mnt/exfat/ 
+
+FUSE exfat 1.2.8
+WARN: partition type is not 0x07 (NTFS/exFAT); you can fix this with fdisk(8).
+ERROR: exFAT file system is not found.
+```
+
+PROBLEM:
+- OpenBSD disklabel support only 16 slices - from `a:` to `p:`
+- but becuase synthetic slices starts from `i:` you are
+  simply out of luck if you have GPT with more than 8 partitions (it is my case)
+
+Here is correct partition id:
+- from https://en.wikipedia.org/wiki/Microsoft_basic_data_partition
+- it should be EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 which is `basic data partition (BDP)`
+- under Linux it is `Microsoft basic data`
+
+```
+doas fdisk sd1
+Disk: sd1       Usable LBA: 34 to 1953525134 [1953525168 Sectors]
+   #: type                                 [       start:         size ]
+------------------------------------------------------------------------
+ 12: Microsoft basic data                 [  1830813696:     83886080 ]
+```
+
+The problem - not all partitions are shown in disklabel (only from `i:` to `p:`) so I can't
+access it.
+
+
+
 
 # Resources
 
