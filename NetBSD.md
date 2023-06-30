@@ -1644,6 +1644,181 @@ fgrep -rn 'core notifier timeout'
 ./external/bsd/drm2/dist/drm/nouveau/dispnv50/\
 nouveau_dispnv50_disp.c:1924:		NV_ERROR(drm, "core notifier timeout\n");
 ```
+# exFAT support
+
+I'm planning to setup big backup disk with small NetBSD 9.3 at the begin for recovery and administration
+and several bit exFAT partition (on GPT+BIOS scheme).
+
+And NetBSD is preferred over Linux (yes!) because NetBSD kernel has all drivers
+compiled in - so having backup disk with small bootable NetBSD can be
+beneficial when tried on different PCs.
+
+So I started with test VM under KVM - 30 GB disk, only 20 GB used for installation:
+- booted NetBSD 9.3 ISO
+- installed in GPT + BIOS mode
+- here is view from NetBSD 9.3 right after installation (no exFAT GPT partition created yet):
+
+```
+gpt show ld0
+     start      size  index  contents
+         0         1         PMBR
+         1         1         Pri GPT header
+         2        32         Pri GPT table
+        34        30         Unused
+        64  40960000      1  GPT part - NetBSD FFSv1/FFSv2
+  40960064   2097152      2  GPT part - NetBSD swap
+  43057216  19857311         Unused
+  62914527        32         Sec GPT table
+  62914559         1         Sec GPT header
+
+dkctl ld0 listwedges
+/dev/rld0: 2 wedges:
+dk0: a049e2ba-d8cd-45c5-a312-f6b53ff9d61d, 40960000 blocks at 64, type: ffs
+dk1: 59169732-4e80-4f36-a945-9c1ee89fe07c, 2097152 blocks at 40960064, type: swap
+```
+
+Now lets add new GPT partition for exFAT:
+- we must first note 1st free block at the end of disk:
+
+  ```
+     start      size  index  contents
+  ...
+  40960064   2097152      2  GPT part - NetBSD swap
+  43057216  19857311         Unused
+  ```
+
+- in our case it is the first number of "Unused" partition so 
+  it is `43057216 `
+- to create exFAT partition from this block run (we MUST specify starting block with -b,
+  because it will otherwise create parition in first free space - just few sectors):
+
+  ```
+  gpt add -a 4k -t windows -l exfat1 -b 43057216 ld0
+
+  /dev/rld0: Partition 3 added: ebd0a0a2-b9e5-4433-87c0-68b6b72699c7 43057216 19857304
+  ```
+
+- NOTE: I use 4KB align (`-a 4k`) because I will use it on 1TB Seagate HDD which has 512 logical
+  but 4096 physical sectors. So we have to avoid write amplification with 4KB alignemnt.
+
+- now again list whole GPT partition table:
+
+  ```
+  gpt show ld0
+     start      size  index  contents
+         0         1         PMBR
+         1         1         Pri GPT header
+         2        32         Pri GPT table
+        34        30         Unused
+        64  40960000      1  GPT part - NetBSD FFSv1/FFSv2
+  40960064   2097152      2  GPT part - NetBSD swap
+  43057216  19857304      3  GPT part - Windows basic data
+  62914520         7         Unused
+  62914527        32         Sec GPT table
+  62914559         1         Sec GPT header
+  ```
+
+- our new partition is number 3 called `GPT part - Windows basic data`
+- now let's see if it was added to wedge (dkX) device:
+
+  ```
+  dkctl ld0 listwedges
+  
+  /dev/rld0: 3 wedges:
+  dk0: a049e2ba-d8cd-45c5-a312-f6b53ff9d61d, 40960000 blocks at 64, type: ffs
+  dk1: 59169732-4e80-4f36-a945-9c1ee89fe07c, 2097152 blocks at 40960064, type: swap
+  dk2: exfat1, 19857304 blocks at 43057216, type: ntfs
+  ```
+- looks good - `dk21 is our future exFAT filesystem.
+
+Let's format that partition:
+```shell
+# first install package
+
+pkgin in fuse-exfat
+# to see all installed files try:
+pkg_info -L fuse-exfat
+
+# again find right device
+dkctl ld0 listwedges
+  
+/dev/rld0: 3 wedges:
+dk0: a049e2ba-d8cd-45c5-a312-f6b53ff9d61d, 40960000 blocks at 64, type: ffs
+dk1: 59169732-4e80-4f36-a945-9c1ee89fe07c, 2097152 blocks at 40960064, type: swap
+dk2: exfat1, 19857304 blocks at 43057216, type: ntfs
+ 
+# !!!
+# replace 'dk2' with PROPER device !!
+# !!!
+mkexfatfs -n EXFAT1 /dev/dk2
+mkexfatfs 1.3.0
+Creating... done.
+Flushing... done.
+File system created successfully.
+```
+
+And finally mount it and try to put something there:
+```shell
+mkdir -p /mnt/exfat
+mount.exfat-fuse /dev/dk2 /mnt/exfat/
+
+FUSE exfat 1.3.0
+
+df -h /mnt/exfat
+
+Filesystem         Size       Used      Avail %Cap Mounted on
+/dev/puffs         4.7T       157M       4.7T   0% /mnt/exfat
+```
+Looks good! Now try copying few files etc... Example if you 
+have still NetBSD 9.3 install CD inserted:
+
+```shell
+mount /cdrom
+cd /cdrom/amd64/binary/sets
+# WARNING! This is unexpected but true:
+md5 -c MD5
+(MD5) debug.tar.xz: FAILED
+(MD5) xdebug.tar.xz: FAILED
+# similarly
+cksum -a SHA512 -c SHA512 
+(SHA512) debug.tar.xz: FAILED
+(SHA512) xdebug.tar.xz: FAILED
+
+mkdir -p /mnt/exfat/NetBSD-9.3/sets
+cp -v /cdrom/amd64/binary/sets/* /mnt/exfat/NetBSD-9.3/sets
+cd /mnt/exfat/NetBSD-9.3/sets/
+
+md5 -c MD5
+# HUH! - it is OK - see above :-|
+(MD5) debug.tar.xz: FAILED
+(MD5) xdebug.tar.xz: FAILED
+```
+
+WARNING! You have to unmount exFAT manually before reboot - the system will not do it alone:
+
+```shell
+cd / # step away from unmounted exFAT volume
+umount /mnt/exfat/
+```
+
+If you are brave you can try on unmounted filesystem:
+
+```shell
+exfatfsck -n /dev/dk2
+
+exfatfsck 1.3.0
+Checking file system on /dev/dk2.
+File system version           1.0
+Sector size                 512 bytes
+Cluster size                128 KB
+Volume size                4848 GB
+Used space                  368 MB
+Available space            4848 GB
+Totally 2 directories and 21 files.
+File system checking finished. No errors found.
+```
+
+Looks good!
 
 # Resources
 
