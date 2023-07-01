@@ -1769,8 +1769,9 @@ df -h /mnt/exfat
 Filesystem         Size       Used      Avail %Cap Mounted on
 /dev/puffs         4.7T       157M       4.7T   0% /mnt/exfat
 ```
-Looks good! Now try copying few files etc... Example if you 
-have still NetBSD 9.3 install CD inserted:
+WARNING! The reported size (4.7TB) is definitely wrong! Need to investiage
+
+If have still NetBSD 9.3 install CD inserted you can try copy of few files:
 
 ```shell
 mount /cdrom
@@ -1818,7 +1819,7 @@ Totally 2 directories and 21 files.
 File system checking finished. No errors found.
 ```
 
-Looks good!
+Again! volume sie is incorrect (4.8TB - should be 20GB) and available space is WRONG!
 
 # Resources
 
