@@ -1763,17 +1763,9 @@ Flushing... done.
 File system created successfully.
 ```
 
-But problem:
-```shell
-
-```
-
-
 And finally mount it and try to put something there:
 ```shell
 mkdir -p /mnt/exfat
-
-
 
 mount.exfat-fuse /dev/dk2 /mnt/exfat/
 
@@ -1784,31 +1776,7 @@ df -h /mnt/exfat
 Filesystem         Size       Used      Avail %Cap Mounted on
 /dev/puffs         4.7T       157M       4.7T   0% /mnt/exfat
 ```
-WARNING! The reported size (4.7TB) is definitely wrong! Need to investiage
-
-If have still NetBSD 9.3 install CD inserted you can try copy of few files:
-
-```shell
-mount /cdrom
-cd /cdrom/amd64/binary/sets
-# WARNING! This is unexpected but true:
-md5 -c MD5
-(MD5) debug.tar.xz: FAILED
-(MD5) xdebug.tar.xz: FAILED
-# similarly
-cksum -a SHA512 -c SHA512 
-(SHA512) debug.tar.xz: FAILED
-(SHA512) xdebug.tar.xz: FAILED
-
-mkdir -p /mnt/exfat/NetBSD-9.3/sets
-cp -v /cdrom/amd64/binary/sets/* /mnt/exfat/NetBSD-9.3/sets
-cd /mnt/exfat/NetBSD-9.3/sets/
-
-md5 -c MD5
-# HUH! - it is OK - see above :-|
-(MD5) debug.tar.xz: FAILED
-(MD5) xdebug.tar.xz: FAILED
-```
+PROBLEM! The reported size (4.7TB) is definitely wrong! Need to investiage
 
 WARNING! You have to unmount exFAT manually before reboot - the system will not do it alone:
 
@@ -1834,7 +1802,82 @@ Totally 2 directories and 21 files.
 File system checking finished. No errors found.
 ```
 
-Again! volume sie is incorrect (4.8TB - should be 20GB) and available space is WRONG!
+PROBLEM! Volume size is incorrect (4.8TB - should be 20GB) and available space is WRONG!
+
+Here is my experimental patch:
+
+```diff
+--- libexfat/io.c.orig	2023-07-01 15:28:46.089450095 +0200
++++ libexfat/io.c	2023-07-01 16:11:06.598265322 +0200
+@@ -36,7 +36,9 @@
+ #include <sys/dkio.h>
+ #include <sys/ioctl.h>
+ #elif defined(__NetBSD__)
++#include <sys/disk.h>
+ #include <sys/param.h>
++#include <sys/ioctl.h>
+ #include <util.h>
+ #include "nbpartutil.h"
+ #elif __linux__
+@@ -239,11 +241,40 @@ struct exfat_dev* exfat_open(const char*
+ 			char device[MAXPATHLEN];
+ 			u_int secsize;
+ 			off_t dksize;
++			int err;
++			const char *WEDGE_PREFIX = "/dev/rdk";
+ 
+ 			/* mkexfatfs can only use the block device, but */
+ 			/* getdisksize() needs the raw device name      */
+-			getdiskrawname(device, sizeof(device), spec);
+-			getdisksize(device, &secsize, &dksize);
++			if (getdiskrawname(device, sizeof(device), spec)==NULL){
++				exfat_error("getdiskrawname('%s'): %s",spec,strerror(errno));
++				return NULL;
++			}
++
++			err = getdisksize(device, &secsize, &dksize);
++			if (err){
++				exfat_error("getdisksize('%s'): error=%d",device,err);
++				return NULL;
++			}
++
++			/* NOTE: dksize is incorrect for wedges - we have to use dedicated ioctl */
++			if (strncmp(device,WEDGE_PREFIX,strlen(WEDGE_PREFIX)) == 0){
++				int fd;
++				struct dkwedge_info dkw;
++				if ((fd = open_ro(device)) == -1){
++					exfat_error("wedge: open_ro('%s'): %s",
++							device,strerror(errno));
++					return NULL;
++				}
++				if (ioctl(fd, DIOCGWEDGEINFO, &dkw) < 0) {
++					exfat_error("wedge: ioctl('%s',DIOCGWEDGEINFO): %s",
++							device,strerror(errno));
++					close(fd);
++					return NULL;
++				}
++				close(fd);
++				dksize = dkw.dkw_size;
++			}
+ 			dev->size = secsize * dksize;
+ 		}
+ 		if (dev->size <= 0) {
+```
+Need to do more testing though...
+
+Reported here:
+- https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57496
+
+Resources:
+
+- package info: https://cdn.netbsd.org/pub/pkgsrc/current/pkgsrc/filesystems/fuse-exfat/index.html
+- related sources: http://cvsweb.netbsd.org/bsdweb.cgi/pkgsrc/filesystems/fuse-exfat/patches/#dirlist
+- example wedge code: https://www.netbsd.org/~haad/lvm2_dev-io.diff
+
+## fuse-exfat: wrong attempt
+
+Below is attempt to reproduce it on regular file. But it uses different
+path - so there will be no error in this case !
 
 Attempt to reproduce on image file:
 
@@ -1876,6 +1919,8 @@ are deeply incorrect...
 Example of using wedges:
 - https://www.netbsd.org/~haad/lvm2_dev-io.diff
 
+Original package url:
+- https://cdn.netbsd.org/pub/pkgsrc/current/pkgsrc/filesystems/fuse-exfat/index.html
 
 # Rebuilding pkgsrc
 
