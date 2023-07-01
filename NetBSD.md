@@ -1750,6 +1750,12 @@ dk2: exfat1, 19857304 blocks at 43057216, type: ntfs
 # !!!
 # replace 'dk2' with PROPER device !!
 # !!!
+/usr/pkg/sbin/mkexfatfs -n EXFAT1 /dev/rdk2
+
+mkexfatfs 1.3.0
+ERROR: Unable to determine file system size.
+# Hmm, ...
+
 mkexfatfs -n EXFAT1 /dev/dk2
 mkexfatfs 1.3.0
 Creating... done.
@@ -1757,9 +1763,18 @@ Flushing... done.
 File system created successfully.
 ```
 
+But problem:
+```shell
+
+```
+
+
 And finally mount it and try to put something there:
 ```shell
 mkdir -p /mnt/exfat
+
+
+
 mount.exfat-fuse /dev/dk2 /mnt/exfat/
 
 FUSE exfat 1.3.0
@@ -1820,6 +1835,163 @@ File system checking finished. No errors found.
 ```
 
 Again! volume sie is incorrect (4.8TB - should be 20GB) and available space is WRONG!
+
+Attempt to reproduce on image file:
+
+- create quickly 4GB image file using holes:
+
+  ```shell
+  # convert 20 GB to number of sectors (= blocks for dd )
+  echo $(( 20 * 1024 * 1024 * 2 ))
+
+  41943040 # number of sectors for 20GB
+
+  cd
+  dd if=/dev/zero count=1 of=exfat.img seek=41943040
+  ls -lh exfat.img
+
+  ls -lh exfat.img
+  -rw-r--r--  1 root  wheel   20G Jul  1 07:39 exfat.img
+
+  mkexfatfs -n TEST_EXFAT exfat.img
+
+  exfatfsck -n exfat.img
+  exfatfsck 1.3.0
+  Checking file system on exfat.img.
+  File system version           1.0
+  Sector size                 512 bytes
+  Cluster size                 32 KB
+  Volume size                  20 GB
+  Used space                 2785 KB
+  Available space              20 GB
+  Totally 0 directories and 0 files.
+  File system checking finished. No errors found.
+  ```
+- so it is not problem of exfatfsck...
+
+
+The problem occurs only with wedges, because exfat routines
+are deeply incorrect...
+
+Example of using wedges:
+- https://www.netbsd.org/~haad/lvm2_dev-io.diff
+
+
+# Rebuilding pkgsrc
+
+The NetBSD's package system is called pkgsrc (packages that you install with `pkg_add` or `pkgin` command).
+There is some documentation at:
+
+- https://www.netbsd.org/docs/pkgsrc/using.html
+- https://www.netbsd.org/docs/pkgsrc/ftp-layout.html
+
+But few items are missing.
+
+There is very likely to occur conflict between installed binary packages and build source
+packages - because they use same path for installation. Therefore I strongly recommend
+to use different target for build source packages to avoid clashing versions:
+
+- as root install userful programs to download source:
+
+  ```shell
+  pkgin in mozilla-rootcerts mozilla-rootcerts-openssl curl
+  ```
+
+- so create dedicated user for building, in my case:
+  ```shell
+  /usr/sbin/useradd -s /bin/sh -m builder
+  passwd builder
+  ```
+- and prepare unique target directories:
+  ```shell
+  mkdir -p /opt/pkg /var/opt/pkg
+  chown builder /opt/pkg /var/opt/pkg
+  ```
+
+- now as user `builder` download and unpack source packages:
+
+  ```shell
+  cd 
+  curl -fLO https://cdn.netbsd.org/pub/pkgsrc/stable/pkgsrc.tar.bz2
+  tar xf pkgsrc.tar.bz2
+  ```
+
+- change target directories to avoid packages conflicts:
+
+```diff
+diff -u pkgsrc/mk/defaults/mk.conf.orig pkgsrc/mk/defaults/mk.conf
+--- pkgsrc/mk/defaults/mk.conf.orig     2023-07-01 07:42:05.832164577 +0000
++++ pkgsrc/mk/defaults/mk.conf  2023-07-01 07:58:18.628059865 +0000
+@@ -362,7 +362,7 @@
+ #
+ # Keywords: work tmp
+ 
+-LOCALBASE?=    /usr/pkg
++LOCALBASE?=    /opt/pkg
+ #      This is the base directory where all packages will be installed.
+ #
+ #      Possible values: Any absolute path that does not contain special
+@@ -376,7 +376,7 @@
+ # Possible: any path
+ # Default: ${LOCALBASE}/cross
+ 
+-VARBASE?=      /var
++VARBASE?=      /var/opt/pkg
+ # Where files containing local state information are installed
+ # Possible: any path
+ # Default: /var
+@@ -1810,7 +1810,7 @@
+ # Possible: any group name
+ # Default: ucspissl
+ 
+-UNPRIVILEGED?= NO
++UNPRIVILEGED?= YES
+ # Set this to YES to enable unprivileged support (see mk/unprivileged.mk).
+ # Possible: YES, NO
+ # Default: NO
+```
+
+Example of build for `fuse-exfat` package:
+
+```shell
+find pkgsrc -type d -a -name 'fuse-exfat'
+
+  pkgsrc/filesystems/fuse-exfat
+
+cd pkgsrc/filesystems/fuse-exfat/
+unset PKG_PATH
+```
+Now tricky part - find dependencies (see https://wiki.netbsd.org/pkgsrc/targets/ for full list of targets):
+```shell
+make show-depends
+# empty :-/
+make clean-depends
+# much better: output
+===> Cleaning for cwrappers-20220403
+===> Cleaning for mktools-20220614
+===> Cleaning for digest-20220214
+===> Cleaning for gmake-4.4.1
+===> Cleaning for perl-5.36.1
+===> Cleaning for p5-gettext-1.07nb7
+===> Cleaning for help2man-1.49.3
+===> Cleaning for m4-1.4.19nb1
+===> Cleaning for autoconf-2.71nb2
+===> Cleaning for automake-1.16.5nb3
+===> Cleaning for libtool-base-2.4.7nb1
+===> Cleaning for pkgconf-1.9.5
+```
+
+So try build:
+
+```shell
+# in subdir: pkgsrc/filesystems/fuse-exfat
+# fetch and install dependencies
+make depends
+# fetch and build fuse-exfat
+make
+# install our version of fuse-exfat...
+...
+```
 
 # Resources
 
