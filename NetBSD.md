@@ -1804,69 +1804,66 @@ File system checking finished. No errors found.
 
 PROBLEM! Volume size is incorrect (4.8TB - should be 20GB) and available space is WRONG!
 
-Here is my experimental patch:
+Here is my experimental patch, version 2:
 
 ```diff
---- libexfat/io.c.orig	2023-07-01 15:28:46.089450095 +0200
-+++ libexfat/io.c	2023-07-01 16:11:06.598265322 +0200
-@@ -36,7 +36,9 @@
- #include <sys/dkio.h>
- #include <sys/ioctl.h>
- #elif defined(__NetBSD__)
-+#include <sys/disk.h>
- #include <sys/param.h>
-+#include <sys/ioctl.h>
- #include <util.h>
- #include "nbpartutil.h"
- #elif __linux__
-@@ -239,11 +241,40 @@ struct exfat_dev* exfat_open(const char*
- 			char device[MAXPATHLEN];
- 			u_int secsize;
- 			off_t dksize;
-+			int err;
-+			const char *WEDGE_PREFIX = "/dev/rdk";
- 
- 			/* mkexfatfs can only use the block device, but */
+--- /home/builder/orig/io.c	2023-07-01 08:28:46.534337339 +0000
++++ libexfat/io.c	2023-07-02 07:39:07.883316521 +0000
+@@ -244,7 +244,7 @@ struct exfat_dev* exfat_open(const char*
  			/* getdisksize() needs the raw device name      */
--			getdiskrawname(device, sizeof(device), spec);
--			getdisksize(device, &secsize, &dksize);
-+			if (getdiskrawname(device, sizeof(device), spec)==NULL){
-+				exfat_error("getdiskrawname('%s'): %s",spec,strerror(errno));
-+				return NULL;
-+			}
-+
-+			err = getdisksize(device, &secsize, &dksize);
-+			if (err){
-+				exfat_error("getdisksize('%s'): error=%d",device,err);
-+				return NULL;
-+			}
-+
-+			/* NOTE: dksize is incorrect for wedges - we have to use dedicated ioctl */
-+			if (strncmp(device,WEDGE_PREFIX,strlen(WEDGE_PREFIX)) == 0){
-+				int fd;
-+				struct dkwedge_info dkw;
-+				if ((fd = open_ro(device)) == -1){
-+					exfat_error("wedge: open_ro('%s'): %s",
-+							device,strerror(errno));
-+					return NULL;
-+				}
-+				if (ioctl(fd, DIOCGWEDGEINFO, &dkw) < 0) {
-+					exfat_error("wedge: ioctl('%s',DIOCGWEDGEINFO): %s",
-+							device,strerror(errno));
-+					close(fd);
-+					return NULL;
-+				}
-+				close(fd);
-+				dksize = dkw.dkw_size;
-+			}
- 			dev->size = secsize * dksize;
+ 			getdiskrawname(device, sizeof(device), spec);
+ 			getdisksize(device, &secsize, &dksize);
+-			dev->size = secsize * dksize;
++			dev->size = dksize;
  		}
  		if (dev->size <= 0) {
+ 			exfat_error("Unable to determine file system size");
 ```
+
+The problem is, that getdisksize() already returns _scaled_ value in `&dksize`...
+
 Need to do more testing though...
 
 Reported here:
 - https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57496
+- https://mail-index.netbsd.org/pkgsrc-bugs/2023/07/02/msg072116.html
+
+Another problem:
+
+- it si impossible to call `getcwd()` on exFAT in subdirectory:
+
+```shell
+cd /mnt/exfat/
+pwd
+
+/mnt/exfat # OK
+
+
+# but in subdir:
+mkdir test
+cd test
+pwd
+
+pwd: getcwd() failed: No such file or directory
+```
+
+There is nothing wrong in puffs log (when mount.exfat-fuse is called with `-d`), but
+ktrace of shell confirms problem:
+
+```
+   991      1 sh       NAMI  "/mnt/exfat/test"
+   991      1 sh       RET   __stat50 0
+   991      1 sh       CALL  chdir(0x11ee2e7a0)
+   991      1 sh       NAMI  "/mnt/exfat/test"
+   991      1 sh       RET   chdir 0
+   991      1 sh       CALL  __getcwd(0x11ee2e7a0,0x100)
+   991      1 sh       RET   __getcwd -1 errno 2 No such file or directory
+```
+
+Have to study:
+- https://man.netbsd.org/NetBSD-9.3/refuse.3
+- https://man.netbsd.org/NetBSD-9.3/puffs.3
+
 
 Resources:
 
