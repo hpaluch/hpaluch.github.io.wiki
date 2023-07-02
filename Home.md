@@ -42,6 +42,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Running ProdigyView examples on Debian]]
   * [[Install Ceph Poc on Debian]]
   * [[Skip Xen Partitions in Grub OS Prober]]
+  * [[Local repo on Debian]]
 
 * Documentation tools
   * [[Antora Quick Start]]
