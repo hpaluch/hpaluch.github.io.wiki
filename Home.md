@@ -121,6 +121,7 @@ Here shall be published my tips manuals and tutorials.
     - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
     - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
+    - [dsPIC33FJ DSP gradual tutorial](https://github.com/hpaluch/dsPIC33fj-tutorial)
   * dsPIC33CH (Dual Core) Curiosity board projects:
     - [dsPIC33CH Curiosity demos](https://github.com/hpaluch/dsPIC33CH-Curiosity) - including ADC, PWM,...
     - old Demos: https://github.com/hpaluch-pil/dsPIC33CH-Curiosity-Demo
