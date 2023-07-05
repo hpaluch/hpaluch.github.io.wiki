@@ -58,6 +58,9 @@ Here shall be published my tips manuals and tutorials.
   * [[EDID]]
   * [[Firefox]]
 
+* Projects with `Digilent Analog Discovery 2` scope:
+  * [AM Demodulator](https://github.com/hpaluch/digilent-ad2-demodulator)
+
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
   * [[Getting started with KeeYees USB Logic Analyzer]]
