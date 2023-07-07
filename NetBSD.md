@@ -2035,6 +2035,64 @@ make
 ...
 ```
 
+# Puffs quick-start
+
+To understand Puffs we may use trivial example. Tested on NetBSD 9.3 stable 
+(CVS tag `netbsd-9`, see https://www.netbsd.org/docs/guide/en/chap-fetch.html#chap-fetch-cvs for
+branches and tag names)
+
+- build first nullfs example:
+
+  ```shell
+  cd /usr/src/share/examples/puffs/pnullfs/
+  # USETOOLS=no is required to skip cross-building and using cross-gcc
+  make USETOOLS=no
+  ```
+
+- now create sample directories
+  
+  ```shell
+  # run as root
+  # create pass-through ("device" - actually tree) - 1st argument
+  mkdir -p /mnt/puffs-dev/aaaa/
+  touch /mnt/puffs-dev/bbbbb
+  # create mount point - 2nd argument 
+  mkdir -p /mnt/puffs-mnt/
+  ```
+
+- now mount passthhrough directory using puffs:
+
+  ```shell
+  # run as root
+  cd /usr/src/share/examples/puffs/pnullfs
+ ./pnullfs /mnt/puffs-dev/ /mnt/puffs-mnt/
+
+  # and see
+  ls -l /mnt/puffs-mnt/
+
+  # it is actually content of /mnt/puffs-dev !
+  total 2
+  drwxr-xr-x  2 root  wheel  512 Jul  7 13:23 aaaa
+  -rw-r--r--  1 root  wheel    0 Jul  7 13:41 bbbbb
+  
+  # will show same parameters as /mnt/puffs-dev filesystem
+  df -h /mnt/puffs-mnt/
+  
+  Filesystem            Size       Used      Avail %Cap Mounted on
+  /mnt/puffs-dev/        47G       9.5G        35G  21% /mnt/puffs-mnt
+  
+  mount | fgrep puffs
+  
+  /mnt/puffs-dev/ on /mnt/puffs-mnt type puffs|pnullfs
+  ```
+
+- to finish just unmount it standard way:
+
+  ```shell
+  umount /mnt/puffs-mnt
+  ```
+
+
 # Resources
 
 How to install packages (both binary and source):
