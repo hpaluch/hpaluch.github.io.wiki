@@ -2108,7 +2108,7 @@ To setup `nullfs` example do this:
   ```shell
   # run as root
   cd /usr/src/share/examples/puffs/pnullfs
- ./pnullfs /mnt/puffs-dev/ /mnt/puffs-mnt/
+  ./pnullfs /mnt/puffs-dev/ /mnt/puffs-mnt/
 
   # and see
   ls -l /mnt/puffs-mnt/
