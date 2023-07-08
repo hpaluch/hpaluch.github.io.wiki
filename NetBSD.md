@@ -2041,13 +2041,56 @@ To understand Puffs we may use trivial example. Tested on NetBSD 9.3 stable
 (CVS tag `netbsd-9`, see https://www.netbsd.org/docs/guide/en/chap-fetch.html#chap-fetch-cvs for
 branches and tag names)
 
-- build first nullfs example:
+We will test so called `nullfs`, to quote `/usr/src/lib/libpuffs/null.c`
+
+> A "nullfs" using puffs, i.e. maps one location in the hierarchy
+> to another using standard system calls.
+
+It is similar to Linux "bind mount" - where you basically "link" one directory
+to another location. There even exists "regular" `null` filesystem -
+see [mount_null(8)](https://man.netbsd.org/mount_null.8) where you can find
+this description:
+
+> The `mount_null` command creates a null layer, duplicating a sub-tree of
+> the file system name space under another part of the global file system
+> namespace.  This allows existing files and directories to be accessed
+> using a different pathname.
+
+So "null" in this context is NOT empty (or NOT fake) - it is basically "bind"
+or "alias" filesystem.
+
+To setup `nullfs` example do this:
+
+- you need to additionally install `sharesrc` in case of NetBSD 9.3:
+  - https://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/source/sets/sharesrc.tgz
+
+- full source installation example (skipping just X11 - not needed for nullfs):
 
   ```shell
-  cd /usr/src/share/examples/puffs/pnullfs/
-  # USETOOLS=no is required to skip cross-building and using cross-gcc
+  cd
+  curl -fLO https://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/source/sets/src.tgz
+  curl -fLO https://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/source/sets/syssrc.tgz
+  curl -fLO https://cdn.netbsd.org/pub/NetBSD/NetBSD-9.3/source/sets/sharesrc.tgz
+  tar xpvzf src.tgz -C /
+  tar xpvzf syssrc.tgz -C /
+  tar xpvzf sharesrc.tgz -C /
+  ```
+
+- build nullfs example:
+
+  ```shell
+  cd /usr/src/share/examples/puffs/pnullfs
+  # USETOOLS=no is required to skip cross-building but use system's gcc
   make USETOOLS=no
   ```
+
+- please be aware that main `nullfs` code is actually part of `puffs` library, you can find it in
+
+  - implementation: /usr/src/lib/libpuffs/null.c
+  - declarations: /usr/src/lib/libpuffs/puffs.h
+
+- so the code in /usr/src/share/examples/puffs/pnullfs/pnullfs.c is basically tiny wrapper
+  around puffs library calls
 
 - now create sample directories
   
@@ -2060,7 +2103,7 @@ branches and tag names)
   mkdir -p /mnt/puffs-mnt/
   ```
 
-- now mount passthhrough directory using puffs:
+- now mount passthrough directory using puffs:
 
   ```shell
   # run as root
@@ -2091,7 +2134,6 @@ branches and tag names)
   ```shell
   umount /mnt/puffs-mnt
   ```
-
 
 # Resources
 
