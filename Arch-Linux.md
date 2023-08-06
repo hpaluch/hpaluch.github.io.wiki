@@ -442,6 +442,11 @@ Best PDF viewer:
 sudo pacman -S --needed evince
 ```
 
+WARNING! Latest Evince has annoying "popup" feature. As true Gnome application
+it can't be disabled:
+- https://gitlab.gnome.org/GNOME/evince/-/issues/1521
+
+
 WinAmp like player:
 ```bash
 pacman -S --needed qmmp
