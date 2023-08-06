@@ -817,6 +817,9 @@ So we have to enable EXA acceleration (that is still supported):
 
 > Whole analysis and workaround
 > posted here: https://marc.info/?l=openbsd-tech&m=168685386609760&w=2
+>
+> One followup, responded that only G80 supports EXA. Other chipsest are out of luck:
+> - https://marc.info/?l=openbsd-tech&m=169009691330774&w=2
 
 
 Gory details for peoople that want to browse X11 sources:
