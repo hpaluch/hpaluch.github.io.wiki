@@ -93,6 +93,9 @@ Here shall be published my tips manuals and tutorials.
 * Lattice FPGA
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
+* PC Hardware
+  * [[SSD]]
+
 * PIC MCUs
   * [ADC and PWM on PIC16F88](https://github.com/hpaluch/pic16f88-adc-pwm) - NEW!
   * [PIC16F88 Demo in ASM](https://bitbucket.org/hpaluch/pic16f88-demo.x) and
