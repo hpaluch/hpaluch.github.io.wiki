@@ -186,6 +186,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Vue]]
 
 * Windows related
+  * [[AtlasOS]] - make your Windows 10+ great again!
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
   * [[WSO2 EI Introduction]]
