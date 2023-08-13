@@ -411,6 +411,73 @@ Because [ST-LINK-v2] provides Mass storage (drive letter) capability
 you should always use Windows's `Safely remove Hardware ...`
 in notification area prior disconnecting [NUCLEO-F767ZI] board.  
 
+# Tips
+
+# Create diassembled code listing
+
+It is possible to create complete disassembled code listing using standard GNU commands.
+In case of this Example project do this in CMD.exe:
+
+```cmd
+cd /d "c:\Ac6\STM32Cube_FW_F7_V1.17.0\Projects\STM32F767ZI-Nucleo\Examples\GPIO\GPIO_IOToggle\SW4STM32\STM32F767ZI-Nucleo\Debug"
+c:\Ac6\SystemWorkbench\plugins\fr.ac6.mcu.externaltools.arm-none.win32_1.17.0.201812190825\tools\compiler\bin\arm-none-eabi-objdump.exe ^
+  -dS STM32F767ZI-Nucleo.elf > STM32F767ZI-Nucleo.lst
+```
+Listing is stored in file `STM32F767ZI-Nucleo.lst`.
+To see most important function `main()` search for `<main>:` in listing file.
+
+Here is brief reduced example of main():
+```
+08000f68 <main>:
+  * @brief  Main program
+  * @param  None
+  * @retval None
+  */
+int main(void)
+{
+ 8000f68:	b580      	push	{r7, lr}
+ 8000f6a:	b092      	sub	sp, #72	; 0x48
+// ...
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+ 8001090:	f7ff fb7a 	bl	8000788 <HAL_GPIO_Init>
+    HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
+// here starts while(1){ ....
+ 8001094:	4620      	mov	r0, r4
+ 8001096:	2101      	movs	r1, #1
+ 8001098:	f7ff fc6a 	bl	8000970 <HAL_GPIO_TogglePin>
+    HAL_Delay(100);
+ 800109c:	2064      	movs	r0, #100	; 0x64
+ 800109e:	f7ff fabd 	bl	800061c <HAL_Delay>
+ 80010a2:	e7f7      	b.n	8001094 <main+0x12c>
+// ...
+```
+
+WARNING! Cortex-M assembler is pain (when compared to PIC), you will have
+to carefully study https://www.st.com/resource/en/programming_manual/pm0253-stm32f7-series-and-stm32h7-series-cortexm7-processor-programming-manual-stmicroelectronics.pdf
+to understand so many nuances and shortcuts.
+
+Example:
+- there is no `call` instruction but rather `bl` (branch `Link Register`) which
+  means TWO actions:
+  - store return address (address of next instruction) to `Link Register` (also known as `lr` or `r14`)
+  - jump to specified location
+- subprogram will push all clobbered registers including Link Register `lr` 
+  using `push {...,lr}`. It will serve 2 purposes:
+  - allow calling another subprograms (using `bl` which will otherwise overwrite current `lr` value)
+  - allow returning from this subprogram to correct address
+- instead of `return` instruction, program executes pop where last argument is stored `bl` value, 
+  but this time loaded to `pc` (program counter), for example: `pop {...,pc}`, `pc` is also known
+  as `r15`
+- another thing is that set of pushed or pop-ed registers is always sorted - because
+  it is encoded as bitmap. If you are really curious - read `A7-242` of document https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f?token= called `Armv7-M Architecture Reference Manual`
+
+It is my main objection why I did not use this Nucleo board for some time. I really like STM products,
+policies and prices, however Cortex-M is probably most difficult microcontroller to learn...
+
+Here are few more Cortex-M assembler resources:
+- https://www.ti.com/lit/ml/swrp141/swrp141.pdf
+- https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f `Arm Cortex-M7 Devices`
+
 --hp
 
  
