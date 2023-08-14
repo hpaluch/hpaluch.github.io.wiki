@@ -179,7 +179,7 @@ Briefly:
 * click on `Next`
 * in `Select root directory` browse to:
   ```
-  c:\Ac6\STM32Cube_FW_F7_V1.17.0\Projects\STM32F767ZI-Nucleo\Examples\GPIO\GPIO_IOToggle\SW4STM32\STM32F767ZI-Nucleo\..
+  c:\Ac6\STM32Cube_FW_F7_V1.17.0\Projects\STM32F767ZI-Nucleo\Examples\GPIO\GPIO_IOToggle\SW4STM32\STM32F767ZI-Nucleo
   ```
 * Do NOT check "copy project to workspace" it will break all relative
   paths in project and make it impossible to build it!
@@ -471,12 +471,46 @@ Example:
 - another thing is that set of pushed or pop-ed registers is always sorted - because
   it is encoded as bitmap. If you are really curious - read `A7-242` of document https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f?token= called `Armv7-M Architecture Reference Manual`
 
-It is my main objection why I did not use this Nucleo board for some time. I really like STM products,
-policies and prices, however Cortex-M is probably most difficult microcontroller to learn...
+Forcing instruction length:
+- even Thumb instructions sometimes comes in 2 variants: 16-bit and 32-bit
+- 16-bit version is forced using suffix `.n`, for example "short" branch:
+  ```
+  ; 2-bytes vvvv
+  800034a:	e7dd      	b.n	8000308 <__udivmoddi4+0xa0>
+  ```
+- WARNING! There also exists instruction `bn LABEL` which means "branch
+  when N flag is set". So, it is very important to distinguish `.n` and
+  plain `n` suffix!
+- 32-bit instruction is forced using suffix `.w` (WORD - on ARM WORD is 32-bit, and half-word `H` is 16-bit!), for example forcing "long" branch:
+  ```
+  ; 4 bytes vvvv vvvv
+  800024c:	f000 b972 	b.w	8000534 <__aeabi_idiv0>
+  ```
+
+Operand size is (unfortunately) directly appended to instruction name,
+for example:
+- 16-bit operand (H - half-word)
+  ```
+  800038e:	b2a3      	uxth	r3, r4
+  ```
+  - which means "extracts bits[15:0] from r4  and zero extends to 32 bits into
+    r3 target"
+- 8-bit operand (B - byte):
+  ```
+  80006a4:	b2db      	uxtb	r3, r3
+  ```
+  - which means "extracts bits[7:0] from "2nd" r3 and zero extends to 32 bits into "1st" r3"
+
+
+It is my main objection why I did not use this Nucleo board for some time. I
+really like STM products, policies and prices, however Cortex-M is probably
+most difficult microcontroller to learn...
 
 Here are few more Cortex-M assembler resources:
-- https://www.ti.com/lit/ml/swrp141/swrp141.pdf
-- https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f `Arm Cortex-M7 Devices`
+- most important reference for STM32F7 and STM32H7: https://www.st.com/resource/en/programming_manual/pm0253-stm32f7-series-and-stm32h7-series-cortexm7-processor-programming-manual-stmicroelectronics.pdf
+  - see pages 30-31 to compare STM32F7 and STM32H7
+- general Cortex-M7 manual from ARM (subset of above manual from STM): https://documentation-service.arm.com/static/606dc36485368c4c2b1bf62f `Arm Cortex-M7 Devices`
+- nice slides from TI: https://www.ti.com/lit/ml/swrp141/swrp141.pdf
 
 --hp
 
