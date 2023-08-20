@@ -129,6 +129,28 @@ Here shall be published my tips manuals and tutorials.
     - [dsPIC33CH Curiosity demos](https://github.com/hpaluch/dsPIC33CH-Curiosity) - including ADC, PWM,...
     - old Demos: https://github.com/hpaluch-pil/dsPIC33CH-Curiosity-Demo
     - Q15 math demo: https://github.com/hpaluch-pil/dspic-q15-demo.X
+    - Timers and Synchronized PWM: https://github.com/hpaluch/dsPIC33CH-Curiosity-Timers
+    - please see also SMPS notes below (Curiosity board supports Buck and Boost DC to DC converters)
+
+* PIC and Switch Mode Power Supply  (SMPS):
+  - really good introduction: https://www.microchip.com/webinars.microchip.com/WebinarDetails.aspx?dDocName=en528010 - you can download both slides and text on http://www.microchip.com/stellent/groups/SiteComm_sg/documents/Training_Tutorials/en528010.pdf 
+    Described:
+    - DC to DC converters:
+      - Buck (step-down)
+      - Boost (step-up)
+      - Push-Pull
+    - AC to DC converters:
+      - Fly-back
+      - 2 switch forward
+      - Push-Pull
+      - Half-Bridge
+      - Full-Bridge
+  - microchipdeveloper.com - links that will be soon gone
+    - https://microchipdeveloper.com/pwr3201:fundamental-concepts-of-control-theory
+    - http://microchip.wikidot.com/pwr3101:analog-design-review
+    - https://microchipdeveloper.com/pwr3101:transition-to-digital-number-c
+    - https://microchipdeveloper.com/8bit:slopecomp
+    - https://microchipdeveloper.com/led:led-lighting-smps-topologies
 
 * QNX Neutrino RTOS 7
   * [Demonstrate flock(2) pitfalls on some QNX RTOS 7 filesystems](https://github.com/hpaluch/flock_demo)
