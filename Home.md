@@ -121,10 +121,13 @@ Here shall be published my tips manuals and tutorials.
     - [PIC24FJ Thermometer with DS18B20 and 4-digit LED](https://github.com/hpaluch/microstick2-projects#project-pic24fj-thermometer)
     - [PIC24FJ with SPI Olimex LCD3310 display demo](https://github.com/hpaluch/microstick2-projects#project-pic24fj-with-lcd3310)
     - [Intro blinking LED projecs for PIC24FJ and PIC24HJ](https://github.com/hpaluch/microstick2-projects#trivial-projects)
-    - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
-    - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
+      input signal frequency
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
     - [dsPIC33FJ DSP gradual tutorial](https://github.com/hpaluch/dsPIC33fj-tutorial)
+    - PIC32MX projects:
+      - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
+      - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
+      - [PIC32MX Comparator](https://github.com/hpaluch/pic32mx-comp) using comparator to measure
   * dsPIC33CH (Dual Core) Curiosity board projects:
     - [dsPIC33CH Curiosity demos](https://github.com/hpaluch/dsPIC33CH-Curiosity) - including ADC, PWM,...
     - old Demos: https://github.com/hpaluch-pil/dsPIC33CH-Curiosity-Demo
