@@ -135,6 +135,11 @@ Here shall be published my tips manuals and tutorials.
     - Timers and Synchronized PWM: https://github.com/hpaluch/dsPIC33CH-Curiosity-Timers
     - please see also SMPS notes below (Curiosity board supports Buck and Boost DC to DC converters)
 
+* [PIC32MX470-Curiosity DM320103](https://www.microchip.com/en-us/development-tool/dm320103)
+  and [PIC32 Audio Codec Daughter Board WM8904 AC328904](https://www.microchip.com/en-us/development-tool/ac328904
+) boards:
+  - Getting started - https://github.com/hpaluch/PIC32MX470-Curiosity - work in progress
+
 * PIC and Switch Mode Power Supply  (SMPS):
   - really good introduction: https://www.microchip.com/webinars.microchip.com/WebinarDetails.aspx?dDocName=en528010 - you can download both slides and text on http://www.microchip.com/stellent/groups/SiteComm_sg/documents/Training_Tutorials/en528010.pdf 
     Described:
