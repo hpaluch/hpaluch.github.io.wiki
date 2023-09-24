@@ -125,6 +125,8 @@ Here shall be published my tips manuals and tutorials.
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
     - [dsPIC33FJ DSP gradual tutorial](https://github.com/hpaluch/dsPIC33fj-tutorial)
     - PIC32MX projects:
+      - [PIC32MX Temperature meter with TC74](https://github.com/hpaluch/pic32mx-tc74-temperature)
+        my first project utilizing MCC Harmony Core libraries (Debug, Console, I2C and others)
       - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
       - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
       - [PIC32MX Comparator](https://github.com/hpaluch/pic32mx-comp) using comparator to measure
