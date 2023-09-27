@@ -85,6 +85,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
 * PIC MCUs
+  * Sep 2023: [Measure temperature with LM35 and PIC16F1579](https://github.com/hpaluch/PIC16F1579-LM35-Temp)
   * [ADC and PWM on PIC16F88](https://github.com/hpaluch/pic16f88-adc-pwm) - NEW!
   * [PIC16F88 Demo in ASM](https://bitbucket.org/hpaluch/pic16f88-demo.x) and
     [PIC16F88 Demo in C](https://bitbucket.org/hpaluch/pic16f88-c-demo.x) - LED driven from USB serial port.
