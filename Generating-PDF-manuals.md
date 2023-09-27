@@ -402,5 +402,63 @@ diff -u docs/exts/docs_build/docs_builder.py{.xxxx,}
 ```
 Hmm dos not work...
 
+# Charm Guide
 
+Docs: https://docs.openstack.org/charm-guide/latest/index.html
+Gitea Source: https://opendev.org/openstack/charm-guide
+
+Tested on Debian 11:
+
+```bash
+sudo apt-get install git make python3-sphinx python3-pip \
+     python3-yaml python3-pbr python3-stevedore python3-fasteners \
+     python3-sphinxcontrib.programoutput latexmk \
+     texlive-latex-recommended texlive-fonts-recommended \
+     texlive-latex-extra
+sudo apt-get install git make python3-sphinx-rtd-theme      python3-yaml python3-dev python3-pip 
+sudo apt-get install tox apt-file libpcre3-dev python3-enchant texlive-xetex
+```
+
+Prepare sources:
+
+```bash
+mkdir -p ~/projects
+cd ~/projects
+git clone https://opendev.org/openstack/charm-guide.git
+cd charm-guide/
+git branch -v
+
+  * master 78fe516 Stable hostname for nova-compute service
+```
+
+Try HTML version first:
+
+```bash
+tox
+```
+
+Not finished yet:
+- apply this patch:
+
+  ```diff
+  diff --git a/tox.ini b/tox.ini
+  index 8fc8e66..2511b23 100644
+  --- a/tox.ini
+  +++ b/tox.ini
+  @@ -19,5 +19,5 @@ commands = sphinx-build -j auto -d doc/build/doctrees -b linkcheck doc/source do
+   commands = sphinx-build -j auto -W -d doc/build/doctrees -b html -b spelling doc/source doc/build/html
+   
+   [testenv:docs]
+  -commands = sphinx-build -j auto -W -d doc/build/doctrees -b html doc/source doc/build/html
+  +commands = sphinx-build -j auto -W -d doc/build/doctrees -b latex doc/source doc/build/latexpdf
+              whereto doc/source/_extra/.htaccess doc/test/redirect-tests.txt
+  ```
+- run `tox` again
+- then try:
+  ```bash
+  cd doc/build/latexpdf/
+  make
+  # Ummm, errors...
+  # Simply remove whole offending `eqnarray*` block from `CharmGuide.tex` :-)
+  ``
 

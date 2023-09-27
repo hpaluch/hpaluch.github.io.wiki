@@ -7,6 +7,8 @@ Here shall be published my tips manuals and tutorials.
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
+* [[Arch Linux]]
+
 * ARM development with [ST NUCLEO F767ZI Board](https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html)
   * [[Getting started with ST NUCLEO F767ZI Board]]
   * [Controlling Nucleo LEDS via UART](https://github.com/hpaluch/nucleo-uart-leds)
@@ -28,6 +30,8 @@ Here shall be published my tips manuals and tutorials.
 * BSD
   * [[FreeBSD]]
   * [[NetBSD]]
+  * [[OpenBSD]]
+    * [[OpenBSD i8254 trap]]
 
 * Cloud
   * [How to publish serverless app on CloudFlare using Wrangler](https://github.com/hpaluch/wrangler-hello)
@@ -38,6 +42,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Running ProdigyView examples on Debian]]
   * [[Install Ceph Poc on Debian]]
   * [[Skip Xen Partitions in Grub OS Prober]]
+  * [[Local repo on Debian]]
 
 * Documentation tools
   * [[Antora Quick Start]]
@@ -51,6 +56,10 @@ Here shall be published my tips manuals and tutorials.
   * [[Nginx root vs alias]]
   * [[Replacing HDD in Zyxel NSA310]]
   * [[EDID]]
+  * [[Firefox]]
+
+* Projects with `Digilent Analog Discovery 2` scope:
+  * [AM Demodulator](https://github.com/hpaluch/digilent-ad2-demodulator)
 
 * General Electronics projects
   * [[Getting started with LC CH341A USB conversion module]]
@@ -84,6 +93,9 @@ Here shall be published my tips manuals and tutorials.
 * Lattice FPGA
   * [[Getting started with Lattice ECP3 Versa Dev Kit]]
 
+* PC Hardware
+  * [[SSD]]
+
 * PIC MCUs
   * Sep 2023: [Measure temperature with LM35 and PIC16F1579](https://github.com/hpaluch/PIC16F1579-LM35-Temp)
   * [ADC and PWM on PIC16F88](https://github.com/hpaluch/pic16f88-adc-pwm) - NEW!
@@ -110,13 +122,46 @@ Here shall be published my tips manuals and tutorials.
     - [PIC24FJ Thermometer with DS18B20 and 4-digit LED](https://github.com/hpaluch/microstick2-projects#project-pic24fj-thermometer)
     - [PIC24FJ with SPI Olimex LCD3310 display demo](https://github.com/hpaluch/microstick2-projects#project-pic24fj-with-lcd3310)
     - [Intro blinking LED projecs for PIC24FJ and PIC24HJ](https://github.com/hpaluch/microstick2-projects#trivial-projects)
-    - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
-    - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
+      input signal frequency
     - [dsPIC33FJ LED Blinking introductory demo](https://github.com/hpaluch/dsPIC33fj-hello.X)
+    - [dsPIC33FJ DSP gradual tutorial](https://github.com/hpaluch/dsPIC33fj-tutorial)
+    - PIC32MX projects:
+      - [PIC32MX Temperature meter with TC74](https://github.com/hpaluch/pic32mx-tc74-temperature)
+        my first project utilizing MCC Harmony Core libraries (Debug, Console, I2C and others)
+      - [PIC32MX LED Blinking introductory demo](https://github.com/hpaluch/pic32mx-blink)
+      - [PIC32MX LED PWM introductory demo](https://github.com/hpaluch/pic32mx-pwm)
+      - [PIC32MX Comparator](https://github.com/hpaluch/pic32mx-comp) using comparator to measure
   * dsPIC33CH (Dual Core) Curiosity board projects:
     - [dsPIC33CH Curiosity demos](https://github.com/hpaluch/dsPIC33CH-Curiosity) - including ADC, PWM,...
     - old Demos: https://github.com/hpaluch-pil/dsPIC33CH-Curiosity-Demo
     - Q15 math demo: https://github.com/hpaluch-pil/dspic-q15-demo.X
+    - Timers and Synchronized PWM: https://github.com/hpaluch/dsPIC33CH-Curiosity-Timers
+    - please see also SMPS notes below (Curiosity board supports Buck and Boost DC to DC converters)
+
+* [PIC32MX470-Curiosity DM320103](https://www.microchip.com/en-us/development-tool/dm320103)
+  and [PIC32 Audio Codec Daughter Board WM8904 AC328904](https://www.microchip.com/en-us/development-tool/ac328904
+) boards:
+  - Getting started - https://github.com/hpaluch/PIC32MX470-Curiosity - work in progress
+
+* PIC and Switch Mode Power Supply  (SMPS):
+  - really good introduction: https://www.microchip.com/webinars.microchip.com/WebinarDetails.aspx?dDocName=en528010 - you can download both slides and text on http://www.microchip.com/stellent/groups/SiteComm_sg/documents/Training_Tutorials/en528010.pdf 
+    Described:
+    - DC to DC converters:
+      - Buck (step-down)
+      - Boost (step-up)
+      - Push-Pull
+    - AC to DC converters:
+      - Fly-back
+      - 2 switch forward
+      - Push-Pull
+      - Half-Bridge
+      - Full-Bridge
+  - microchipdeveloper.com - links that will be soon gone
+    - https://microchipdeveloper.com/pwr3201:fundamental-concepts-of-control-theory
+    - http://microchip.wikidot.com/pwr3101:analog-design-review
+    - https://microchipdeveloper.com/pwr3101:transition-to-digital-number-c
+    - https://microchipdeveloper.com/8bit:slopecomp
+    - https://microchipdeveloper.com/led:led-lighting-smps-topologies
 
 * QNX Neutrino RTOS 7
   * [Demonstrate flock(2) pitfalls on some QNX RTOS 7 filesystems](https://github.com/hpaluch/flock_demo)
@@ -136,6 +181,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Ubuntu k8s]]
   * [[Ubuntu LXD Cluster]]
   * [[Ubuntu MAAS KVM]]
+  * [[ZFS]]
 
 * Virtualization
   * [[Install Windows7 on KVM Qemu]]
@@ -155,14 +201,25 @@ Here shall be published my tips manuals and tutorials.
   * [[Hyper-V Server 2016 setup]]
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
-  * [[DevStack Quick Start]]
-  * [[PackStack Quick Start]]
-  * [[OpenStack from Scratch]]
-  * [[OpenStack AIO in Azure]]
-  * [[OpenStack StarlingX]]
+  * OpenStack
+    * please see lot of presentations on:
+      * https://docs.openstack.org/infra/publications/
+    * [[DevStack Quick Start]]
+    * [[PackStack Quick Start]]
+    * [[OpenStack from Scratch]]
+    * [[OpenStack AIO in Azure]]
+    * [[OpenStack StarlingX]]
+    * [[Microstack]]
+    * [[OVN]]
+    * [[OVS]]
   * [[OpenNebula]]
 
+* Webapps
+  * [[Ruby on Rails]]
+  * [[Vue]]
+
 * Windows related
+  * [[AtlasOS]] - make your Windows 10+ great again!
   * [[RDP from Linux]]
   * [[Create dll example in VisualStudio 2015]]
   * [[WSO2 EI Introduction]]
@@ -173,7 +230,11 @@ Here shall be published my tips manuals and tutorials.
   * [[Favorite programs for Windows]]
   * [[gVim printing in Fixedsys font]]
   * [[Active Directory tips]]   
+  * [[Linux exFat traps]]
    
+* Video
+  * [[FFmpeg examples]]
+
 * Xilinx projects
   * [Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro)
 

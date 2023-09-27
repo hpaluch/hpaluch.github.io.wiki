@@ -17,6 +17,29 @@ Notable highlights:
 * also supports Software QEMU mode (slow, but useful when you have no HW virtualization - for example
   when running as nested VM on older CPU).
 
+# Traps
+
+If you use LVM and/or ZFS, please be aware that you can't put 2 HDDs with installed Proxmox to single PC.
+It will fail with error "duplicate VG" or with error "duplicate ZFS pool"...
+
+In my case I rather renamed VG:
+- original pointer is here:
+  - https://forum.proxmox.com/threads/change-startup-volume-group-from-pve-to-custom-vg-name.91116/
+- booting Proxmox install ISO in Advanced mode
+- exiting 1st RAMdisk shell (pretty useless)
+- in 2nd shell (much more useful) I issued `vgrename pve pvessd`
+- and mounted original FS and updated VG names in its `/etc/fstab`
+- next you have to bind mount `/dev/`, `/proc/` and `/sys`
+- enter chroot
+- call `update-grub` in chroot
+- exit chroot
+- unmount all filesystems in chroot
+- reboot
+
+
+
+
+
 ## Putty SSH ciphers error
 
 If you get SSH connection error like
@@ -322,4 +345,125 @@ To enable it we need to:
    ```
 1. And run `update-grub` - now you should have detected other OSes installed.
 
+
+# Comparing Proxmox backends - "benchmark"
+
+I decide to compare best speed of various Proxmox backends (settings to get max speed, not data safety!):
+
+* ext4 (Dir backend) - using these mount flags: `commit=60,noatime,barrier=0,data=writeback`
+* lvm-thin
+* zfs
+
+> WARNING! It is not real benchmark. It just gives me little clue what can I expect from various
+> Proxmox backends...
+
+I use:
+- MB: K9N Platinum, MSI 7250
+- CPU: AMD X2 (dual-core, 2GHz)
+- PCIe AHCI SATA 3 controller:
+  ```
+  # Numeric IDs
+  03:00.0 0106: 1b21:1164 (rev 02) (prog-if 01 [AHCI 1.0])
+	Subsystem: 2116:2116
+  # Names
+  03:00.0 SATA controller: ASMedia Technology Inc. Device 1164 (rev 02) (prog-if 01 [AHCI 1.0])
+	Subsystem: ZyDAS Technology Corp. Device 2116
+  ```
+  - details here: https://www.axagon.eu/en/produkty/pces-sa4x4
+  - chipset (from above page): `ASMedia ASM1164`
+- SATA3 SSSD: `KINGSTON SA400S37480G`, 480GB
+- 8 GB RAM
+
+Hypervisor: `Proxmox VE 7.4-3` (May 2023)
+
+Disabled mitigations for both Host and Guest in `/etc/default/grub`:
+```shell
+GRUB_CMDLINE_LINUX_DEFAULT="mitigations=off"
+```
+And run `sudo update-grub`
+
+Tested VM:
+- latest Debian 11
+- recommended settings:
+  - Options -> Use tablet for pointer: `No` (USB eats lot of CPU, even when Idle)
+  - Hotplug: `Disabled`
+- 1 CPU core (`host` type for passthrough), 2GB RAM
+- filesystem: BTRFS with default settings `relatime,space_cache,subvolid=256,subvol=/@rootfs`
+- testing package build (mc):
+- source build installed:
+  ```bash
+  mkdir ~/src
+  cd ~/src
+  sudo apt-get install devscripts dpkg-dev
+  sudo apt-get build-dep mc
+  apt-get source mc
+  ```
+- full rebuild of package with 
+  ```bash
+  cd ~/src/mc-4.8.26
+  time debuild -i -us -uc -b
+  ```
+
+General results:
+- Proxmox iowait barely touches 1% (!)
+- But System is around 30% in guest, and 20% in host
+
+
+Ext4 backend results:
+- build time:
+  ```
+  real    8m49.175s
+  user    5m50.623s
+  sys     2m47.223s
+  ```
+  - 2nd run - very consistent(!)
+    ```
+    real    8m58.381s
+    user    5m53.755s
+    sys     2m53.494s
+    ```
+- under ZFS backend:
+  ```
+  real    9m8.706s
+  user    5m56.599s
+  sys     3m0.121s
+  ```
+  - 2nd run was even worse:
+    ```
+    real    9m40.666s
+    user    6m12.011s
+    sys     3m16.522s
+    ```
+- under LVM-thin backend (Proxmox default)
+  ```
+  real    8m58.277s
+  user    5m55.074s
+  sys     2m51.104s
+  ```
+  - 2nd run worse, but not so much:
+    ```
+    real    9m17.272s
+    user    6m8.327s
+    sys     2m58.437s
+    ```
+
+Trying Debian 11 guest on ext4 instead of BTRFS show no measurable difference. Here is
+- guest fs: ext4
+- Proxmox backend: ext4 (dir)
+- build time:
+  ```
+  real    8m57.992s
+  user    5m51.097s
+  sys     2m56.637s
+  ```
+
+Retest: Proxmox Host installed just on single ext4 LV (removed lvm-thin, /var/lib/vz uses main `root` LV, using qcow2),
+and same Debian 11 VM on ext4:
+- build time:
+  ```
+  real    8m35.107s
+  user    5m44.194s
+  sys     2m42.038s
+  ```
+  - results are very consistent - on 2nd run just +/-1second.
 

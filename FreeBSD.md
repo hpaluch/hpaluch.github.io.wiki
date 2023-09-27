@@ -5,6 +5,7 @@ Originally I happily used Linux distribution MCC Interim 1.0+ with kernel
 1.0.4 on AMD 386SX machine with 4MB of RAM and 40MB IDE IBM disk.
 
 However Linux kernel 1.2.x introduced serious issues:
+
 * it crashed on 1st access on Floppy driver, because of DMA overrun (kernel 1.0.x
   worked without problems on same HW). This was many years later found and fixed.
 * Linux console started to be terribly slow - especially when using colors compared to 
@@ -19,20 +20,183 @@ only option to keep FreeBSD up to date).
 
 So many years later (frustrated with systemd, snapcrap and flatpack future)
 I decided it to try it again using (`FreeBSD-13.1-RELEASE-amd64-disc1.iso`)
-on old MSI with NVidia chipsset MCP55. However I'm simply not lucky - I was immediately
+on old MSI with NVidia chipset MCP55. However I'm simply not lucky - I was immediately
 hit with random files corruptions - even just reboot was enough to corrupt some additional
 files. It seems to be known issue with FreeBSD and NVidia MCP55 chipset as can be seen
 on:
+
 - https://lists.freebsd.org/pipermail/freebsd-stable/2008-July/043427.html
 - https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?revision=198479&view=markup
 - https://svnweb.freebsd.org/base/head/sys/dev/ata/chipsets/ata-nvidia.c?r1=198479&r2=198478&pathrev=198479
 - https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=121396
 - https://lists.freebsd.org/pipermail/freebsd-hackers/2015-May/047752.html
-And because this chipset is obsolete it is unlikely that it will be resolved.
+- https://lists.freebsd.org/pipermail/freebsd-current/2008-March/084012.html
+- https://lists.freebsd.org/pipermail/freebsd-amd64/2008-September/011496.html
 
-However out of curiosity I can try other SATA controller (I have somewhere 
-PCI SATA Controller made by Silicon Image (SII) - so I can try it and
-rule out if MCP55 is cause of corruption or not.
+> Good news!
+>
+> I have found that this MCP55 chipset works on FreeBSD 13.2 without problem
+> in one of 2 conditions:
+>
+> 1. With very old SATA-1 PCI SiI3112 controller
+> 2. in safe-mode (Boot menu Options -> Safe Mode: On)
+> 
+> In the past my old SATA-1 Maxtor driver *worked* without data corruption even
+> on MCP55 chipset - however when I made big installation (all 3 BSDs across whole
+> driver) - the corruption occured even on Maxtor + MCP55...
+
+
+I'm now exploring what options in Safe mode are required. Important: FreeBSD 13.2
+no longer use Forth menu (`/boot/*.4th`) but rather LUA in `/boot/lua/*.lua`.
+Here is simple way how I verified that LUA is used by this patch:
+```diff
+--- /boot/lua/menu.lua.orig	2023-04-07 06:24:33.000000000 +0200
++++ /boot/lua/menu.lua	2023-05-18 18:20:33.738859000 +0200
+@@ -170,7 +170,7 @@
+ 		},
+ 		{
+ 			entry_type = core.MENU_SEPARATOR,
+-			name = "Boot Options:",
++			name = "Boot Options (HP):",
+ 		},
+ 		-- acpi
+ 		{
+```
+
+I have verified that upon reboot that submenu changed. Now I have
+to study `/boot/lua/core.lua`:
+```lua
+-- /boot/lua/core.lua
+local default_safe_mode = false
+
+function core.setSafeMode(safe_mode)
+	if safe_mode == nil then
+		safe_mode = not core.sm
+	end
+	if safe_mode then
+		loader.setenv("kern.smp.disabled", "1")
+		loader.setenv("hw.ata.ata_dma", "0")
+		loader.setenv("hw.ata.atapi_dma", "0")
+		loader.setenv("hw.ata.wc", "0")
+		loader.setenv("hw.eisa_slots", "0")
+		loader.setenv("kern.eventtimer.periodic", "1")
+		loader.setenv("kern.geom.part.check_integrity", "0")
+	else
+		loader.unsetenv("kern.smp.disabled")
+        -- omited ...
+	end
+	core.sm = safe_mode
+end
+```
+
+Doing bisection this line is important (as expected):
+```lua
+loader.setenv("hw.ata.ata_dma", "0")
+```
+
+Tried lower DMA mode (based on https://forums.freebsd.org/threads/how-to-add-command-to-boot.49556/) using:
+```lua
+-- loader.setenv("hw.ata.ata_dma", "0")
+loader.setenv("hint.ata.5.mode", "UDMA33")
+```
+- NOTE: You can find valid DMA modes in `ata_str2mode()` function
+  on: https://cgit.freebsd.org/src/tree/sys/dev/ata/ata-all.c#n692 (as of May 2023)
+
+  ```c
+  // sys/dev/ata/ata-all.c
+  static int
+  ata_str2mode(const char *str)
+  {
+  
+  	if (!strcasecmp(str, "PIO0")) return (ATA_PIO0);
+  	if (!strcasecmp(str, "PIO1")) return (ATA_PIO1);
+  	if (!strcasecmp(str, "PIO2")) return (ATA_PIO2);
+  	if (!strcasecmp(str, "PIO3")) return (ATA_PIO3);
+  	if (!strcasecmp(str, "PIO4")) return (ATA_PIO4);
+  	if (!strcasecmp(str, "WDMA0")) return (ATA_WDMA0);
+  	if (!strcasecmp(str, "WDMA1")) return (ATA_WDMA1);
+  	if (!strcasecmp(str, "WDMA2")) return (ATA_WDMA2);
+  	if (!strcasecmp(str, "UDMA0")) return (ATA_UDMA0);
+  	if (!strcasecmp(str, "UDMA16")) return (ATA_UDMA0);
+  	if (!strcasecmp(str, "UDMA1")) return (ATA_UDMA1);
+  	if (!strcasecmp(str, "UDMA25")) return (ATA_UDMA1);
+  	if (!strcasecmp(str, "UDMA2")) return (ATA_UDMA2);
+  	if (!strcasecmp(str, "UDMA33")) return (ATA_UDMA2);
+  	if (!strcasecmp(str, "UDMA3")) return (ATA_UDMA3);
+  	if (!strcasecmp(str, "UDMA44")) return (ATA_UDMA3);
+  	if (!strcasecmp(str, "UDMA4")) return (ATA_UDMA4);
+  	if (!strcasecmp(str, "UDMA66")) return (ATA_UDMA4);
+  	if (!strcasecmp(str, "UDMA5")) return (ATA_UDMA5);
+  	if (!strcasecmp(str, "UDMA100")) return (ATA_UDMA5);
+  	if (!strcasecmp(str, "UDMA6")) return (ATA_UDMA6);
+  	if (!strcasecmp(str, "UDMA133")) return (ATA_UDMA6);
+  	return (-1);
+  }
+  ```
+- also did not work:
+  - `UDMA0`, `UDMA2`, `UDMA44`
+  - non-smp mode
+  - ACPI mode
+  
+The `camcontrol negotiate ada0` showed: `UDMA2`
+- unfortunately corruption occured even at this transfer speed.
+
+This patch that forces SATA-1 speed (similar to my [[NetBSD]] hack for 1TB Seagate freeze)
+significantly *reduces* (but not *eliminates*) data corruption:
+
+```diff
+--- /root/ata-sata.c	2023-05-20 17:53:12.287459000 +0200
++++ /usr/src/sys/dev/ata/ata-sata.c	2023-05-20 20:18:11.613931000 +0200
+@@ -154,14 +154,25 @@
+ int
+ ata_sata_phy_reset(device_t dev, int port, int quick)
+ {
++    const int PATCH_DEV_UNIT=5;
+     struct ata_channel *ch = device_get_softc(dev);
+-    int loop, retry, sata_rev;
++    int loop, retry, sata_rev,dev_unit=0;
+     uint32_t val, val1;
+ 
++    dev_unit = device_get_unit(dev);
+     sata_rev = ch->user[port < 0 ? 0 : port].revision;
++
++    if (dev_unit == PATCH_DEV_UNIT){
++	    sata_rev = 1; // FORCE Liks RESET to SATA-1 SPEED
++            device_printf(dev, "HPv6-PATCH:%d devunit='%d': FORCING SATA-1 sata_rev=0x%x quick=%d, port=%d\n",
++			    __LINE__,dev_unit,sata_rev, quick, port);
++    }
++
+     if (sata_rev > 0)
+ 	quick = 0;
+ 
++    device_printf(dev, "HPv6:%d devunit='%d' sata_rev=0x%x quick=%d, port=%d\n",__LINE__,dev_unit,sata_rev, quick, port);
++
+     if (quick) {
+ 	if (ata_sata_scr_read(ch, port, ATA_SCONTROL, &val))
+ 	    return (0);
+```
+
+Nope it does not help...
+
+However this one - I just copied all DMA quirks from `ata-siiliconimage.c` to `ata-nvidia.c`
+seems to do the trick:
+
+```diff
+--- /root/ata-nvidia.c	2023-05-21 16:55:02.982165000 +0200
++++ /usr/src/sys/dev/ata/chipsets/ata-nvidia.c	2023-05-21 17:00:16.699407000 +0200
+@@ -266,6 +266,10 @@
+     ch->hw.status = ata_nvidia_status;
+     ch->flags |= ATA_NO_SLAVE;
+     ch->flags |= ATA_SATA;
++
++    device_printf(ch->dev, "HPv9: %s:%d activating DMA quirks\n",__FILE__,__LINE__);
++    ch->dma.boundary = 8192;
++    ch->dma.segsize = 15 * DEV_BSIZE;
+     return 0;
+ }
+```
+I need to do more rigorous testing to come to conclusion...
+
 
 ## Workaround: Using PCI SATA controller
 
@@ -46,6 +210,9 @@ atapci4: <SiI 3112 SATA150 controller>
   irq 16 at device 1.0 on pci1
 ```
 No longer FS corruption observed.
+
+> However found that this SiI controller will simply freeze after Identify phase, when
+> connected to new Seagate 1TB disk - see [[NetBSD]] page for details.
 
 # How to detect FS corruption
 
@@ -89,7 +256,7 @@ firewall_logdeny=YES
 To see current rules you can try `ipfw list`
 
 To see what is happening under hood and how are rules constructed
-please look direclty into `/etc/rc.firewall` script.
+please look directly into `/etc/rc.firewall` script.
 
 # Downloading sources
 
@@ -158,4 +325,477 @@ root     sshd       832   4  tcp4   *:22
 NOTE: Other BSD systems use `fstat` to show both open files and
 sockets including listening.
 
+# FreeBSD console notes
+
+Here is list of my favourite packages that I install on all FreeBSD systems (tested 13.2 RELEASE):
+```bash
+pkg install curl doas lynx mc-nox11 smartmontools tmux vim wget
+```
+To allow all users in group `wheel` to run `doas` (like sudo)
+without password I create `/usr/local/etc/doas.conf` with contents:
+```
+permit nopass :wheel
+```
+
+Keep you base system up-to-date using:
+```bash
+freebsd-update fetch
+```
+If you suspect that some core binary is corrupted you can verify checksums using:
+```bash
+script ~/ids.log
+freebsd-update IDS
+exit # quit logging to ~/ids.log by exiting redirected shell process
+```
+Nice full-screen overview of system load:
+
+```bash
+systat -vmstat
+```
+
+Notice that FreeBSD version of systat requires dash (-) before `vmstat` "display".
+Also use `:q` followed by ENTER (like Vi(m)) to quit systat.
+
+For `top` I use `top -aP` command where
+
+- `-a` will show command arguments
+- `-P` will show per/cpu statistics.
+
+
+# X-Window on FreeBSD with NVIDIA GT218 card
+
+Tested: FreeBSD 13.2 on ZFS and another one on UFS (on SSD)
+
+Card:
+```bash
+pciconf -lv | fgrep -B4 VGA
+
+vgapci0@pci0:6:0:0:	class=0x030000 rev=0xa2 hdr=0x00 vendor=0x10de device=0x0a65 subvendor=0x19da subdevice=0x7222
+    vendor     = 'NVIDIA Corporation'
+    device     = 'GT218 [GeForce 210]'
+    class      = display
+    subclass   = VGA
+```
+
+Using guide from:
+- https://docs.freebsd.org/en/books/handbook/x11/
+
+Setup as root
+```bash
+pkg install xorg
+pw groupmod video -m USERNAME
+pkg install xf86-video-nv
+```
+Now relogin as USERNAME and issue `startx` - this should
+be enough to start X-Window.
+
+But in my case after `startx` command there was error in `/var/log/Xorg.0.log`
+```
+(EE) NV: The PCI device 0x10de0a65 (GeForce 210) at 06@00:00:0 has a kernel module claiming it.
+(EE) NV: This driver cannot operate until it has been unloaded.
+(EE) open /dev/dri/card0: No such file or directory
+(WW) Falling back to old probe method for modesetting
+(EE) open /dev/dri/card0: No such file or directory
+```
+
+And it used VESA mode... Trying to fix lazy way (kernel moduels are often very sensitive to kernel
+version mismatch):
+```bash
+pkg install drm-kmod
+```
+Ehm, for nvidia there are 2 choices:
+- https://wiki.freebsd.org/Graphics#NVIDIA_graphics
+- or https://badland.io/announcing_nvidia_drm.md
+
+Trying:
+```bash
+pkg install nvidia-driver
+kldload nvidia-modeset
+kldstat # look for nvidia.ko and nvidia-modeset.ko
+```
+Eh, got this on dmesg:
+```
+NVRM: The NVIDIA GeForce 210 GPU installed in this system is
+NVRM:  supported through the NVIDIA 340.xx Legacy drivers. Please
+NVRM:  visit http://www.nvidia.com/object/unix.html for more
+NVRM:  information.  The 515.86.01 NVIDIA driver will ignore
+NVRM:  this GPU.  Continuing probe...
+```
+So have to install:
+```
+pkg install nvidia-driver-340
+# confirm replace of 515 version with older 340 version
+```
+After reboot:
+```bash
+kldload nvidia
+dmesg
+
+nvidia0: <GeForce 210> on vgapci0
+vgapci0: child nvidia0 requested pci_enable_io
+vgapci0: child nvidia0 requested pci_enable_io
+
+pkg install nvidia-xconfig
+# run it
+nvidia-xconfig
+```
+Hmmm:
+```
+This server has a video driver ABI version of 25.2 that this
+driver does not officially support.  Please check
+http://www.nvidia.com/ for driver updates or downgrade to an X
+server with a supported driver ABI.
+```
+
+Hmm, so my nVidia card GT218 is supported by old driver only, but
+it does not support current X-Server...
+
+So my only option was to follow advice (two dashes are used to pass arguments
+to X-Server):
+```
+startx -- -ignoreABI
+```
+And yes! it started! :-)
+
+So now we can add `nvidia` module to `/etc/rc.conf` using recommended command:
+```bash
+sysrc -f /etc/rc.conf kld_list+=nvidia
+```
+
+## Installing XFCE environment
+
+Additionally I like XFCE (or LXDE as fallback) so let's try:
+```bash
+# as root
+pkg install xfce
+```
+See https://docs.freebsd.org/en/books/handbook/desktop/ for full list of
+available environments.
+
+There are 2 ways how to start X-Window +XFCE4 from local console
+
+1. using just `startxfce4`
+2. or use standard `startx` but first you have to patch global configuration file as 
+   shown below:
+
+  ```diff
+  diff -u /usr/local/etc/X11/xinit/xinitrc{.orig,}
+  --- /usr/local/etc/X11/xinit/xinitrc.orig	2023-05-01 15:08:45.476207000 +0200
+  +++ /usr/local/etc/X11/xinit/xinitrc	2023-05-01 15:09:24.455381000 +0200
+  @@ -48,9 +48,12 @@
+   	unset f
+   fi
+   
+  -twm &
+  -xclock -geometry 50x50-1+1 &
+  -xterm -geometry 80x50+494+51 &
+  -xterm -geometry 80x20+494-0 &
+  -exec xterm -geometry 80x66+0+0 -name login
+  +exec /usr/local/bin/xfce4-session
+  +exit 1
+  +
+  +#twm &
+  +#xclock -geometry 50x50-1+1 &
+  +#xterm -geometry 80x50+494+51 &
+  +#xterm -geometry 80x20+494-0 &
+  +#exec xterm -geometry 80x66+0+0 -name login
+  ```
+  
+I selected 1st option and did this dirty thing to start XFCE also with `startx`:
+```bash
+cd /usr/local/bin/
+mv startx startx.orig
+ln -s startxfce4 startx
+```
+
+
+Once you are familiar with X-Window environment here is list of may favourite X-apps:
+```bash
+# use firefox-esr if you want rather stable conservative version
+pkg install firefox evince-lite
+```
+Winamp like mp3 player - will also install Pulse Audio and all Qt5 dependencies (around 100MB):
+```bash
+pkg install qmmp-qt5
+```
+NOTE: It will also install Video player `mplayer` (legend from around 2000 year :-)
+
+# Virtualization
+
+## Virtualization: bhyve
+
+Bhyve is FreeBSD's custom hypervisor.  It is described here:
+- https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-bhyve
+
+Unfortunately I can't use bhyve:
+```
+kldload vmm
+# no error reported, but:
+dmesg
+
+SVM: Nested Paging feature not available.
+module_register_init: MOD_LOAD (vmm, 0xffffffff82c04580, 0) error 6
+```
+Details on my CPU:
+```
+CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (2000.12-MHz K8-class CPU)
+  Origin="AuthenticAMD"  Id=0x40fb2  Family=0xf  Model=0x4b  Stepping=2
+  Features=0x178bfbff<FPU,VME,DE,PSE,TSC,MSR,PAE,MCE,CX8,APIC,SEP,MTRR,PGE,MCA,CMOV,PAT,PSE36,CLFLUSH,MMX,FXSR,SSE,SSE2,HTT>
+  Features2=0x2001<SSE3,CX16>
+  AMD Features=0xea500800<SYSCALL,NX,MMX+,FFXSR,RDTSCP,LM,3DNow!+,3DNow!>
+  AMD Features2=0x1f<LAHF,CMP,SVM,ExtAPIC,CR8>
+  SVM: NAsids=64
+```
+
+Unforunately the commit that introduced that:
+- https://cgit.freebsd.org/src/commit/sys/amd64/vmm/amd/svm.c?id=df5e6de3e3ea85ecc0e7a1c593d0fbdb311126f8
+is 10 years old so there is no way to use bhyve on this CPU.
+
+Game over. Theoretically we can still use VirtualBox or Xen...
+
+## Virtualization: VirtualBox
+
+Finally I had luck with Oracle VirtualBox, but please ensure that you use
+only Open Source version (so called "Extension Pack" is PAID for commercial use (!))
+
+VirtualBox setup is described here
+- https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-virtualbox
+
+Theoretically we can use prepared packages - but there is problem:
+- the kernel module is too old and this command will just crash:
+
+```bash
+kldload vboxdrv
+dmesg
+
+KLD vboxdrv.ko: depends on kernel - not available or version mismatch
+linker_load_file: /boot/modules/vboxdrv.ko - unsupported file type
+```
+
+Safe way described in manual is to build everything from source, however it would
+take ages to build gcc12, Qt5 of X11 libraies. So I rather used "hybrid"
+aproach:
+
+- first install these packages to speed-up builds as much as possible
+  (NOTE: I expect that you already installed X11 including libraries as shown
+  in above text):
+
+  ```bash
+  pkg install gcc12 qt5
+  ```
+- now build and install kernel *modules* only:
+
+  ```bash
+  cd /usr/ports/emulators/virtualbox-ose-kmod
+  make install
+  # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS 
+  ```
+- now try to manually load module and verify that it does not fail
+
+  ```bash
+  kldload vboxdrv
+  kldstat 
+
+  # ensure that vobxdrv.ko is listed:
+  Id Refs Address                Size Name
+   1   18 0xffffffff80200000  1f3e2d0 kernel
+   2    1 0xffffffff82140000     a4a0 cryptodev.ko
+   3    1 0xffffffff8214b000   59dfa8 zfs.ko
+   4    1 0xffffffff82b20000    27190 ipfw.ko
+   5    1 0xffffffff82b48000    5a0d0 vboxdrv.ko
+  ```
+- now it should be safe to install Package:
+
+  ```bash
+  pkg install virtualbox-ose
+  ```
+
+And we must follow several instructions:
+- append to `/boot/loader.conf`
+
+  ```
+  echo 'vboxdrv_load="YES"' >> /boot/loader.conf
+  ```
+- append to `/etc/rc.conf`:
+
+  ```
+  echo 'vboxnet_enable="YES"' >> /etc/rc.conf
+  ```
+- add your unprivileged user to group `vboxusers`:
+
+  ```bash
+  doas pw groupmod vboxusers -m $USER
+  ```
+
+Reboot your OS...
+
+Start X-Window using `startx`. There should be new application `VirtualBox`
+
+NOTE: There is no `Host-only` network defined. To create it you have
+to go to File -> Host Network Manager menu and click on Create.
+This should create new Host-only network.
+
+Finally you should download Debian 11 ISO or some similar Linux distribution, try
+create and run VM - only running VM will verify that VirtualBox works on your CPU
+properly.
+
+# FreeBSD and GDB
+
+You have to install package first:
+
+```bash
+pkg install gdb
+```
+
+Now very important thing:
+
+- you want to put breakpoint to `write(2)` system call.
+- however libc actually uses `__sys_write` symbol (the `write` is weak alias to this internal function)
+- so to properly break at `write(2)` you have to do this
+
+```
+gdb /bin/ls
+
+...
+(gdb) break __sys_write
+
+Function "__sys_write" not defined.
+Make breakpoint pending on future shared library load? (y or [n]) y
+Breakpoint 1 (__sys_write) pending.
+
+(gdb) run
+
+reakpoint 1.2, _write () at _write.S:4
+4	_write.S: No such file or directory.
+(gdb) bt
+#0  _write () at _write.S:4
+#1  0x0000000801213047 in _swrite (fp=0x8012d3848, buf=0x80183e000 "fbsd13.2-zfs-mbr-fail\ttest-2nd-drive\n", n=37)
+    at /usr/src/lib/libc/stdio/stdio.c:119
+#2  0x000000080120b15e in __sflush (fp=0x8012d3848) at /usr/src/lib/libc/stdio/fflush.c:130
+#3  0x000000080121fe3e in __swbuf (c=10, fp=0x8012d3848) at /usr/src/lib/libc/stdio/wbuf.c:93
+#4  0x0000000001028139 in __sputc (_c=10, _p=0x80183e000) at /usr/obj/usr/src/amd64.amd64/tmp/usr/include/stdio.h:468
+#5  printcol (dp=0x7fffffffde98) at /usr/src/bin/ls/print.c:386
+#6  0x000000000102697f in display (p=p@entry=0x8018360a0, list=0x801836140, options=options@entry=25)
+    at /usr/src/bin/ls/ls.c:987
+#7  0x0000000001025de5 in traverse (argc=1, argv=<optimized out>, options=37) at /usr/src/bin/ls/ls.c:687
+#8  0x0000000001025bdc in main (argc=0, argv=0x0) at /usr/src/bin/ls/ls.c:614
+(gdb) quit
+```
+
+Here are references for `write` vs. `__sys_write` - not sure which one
+is most important:
+
+```
+cd /usr/src/lib/libc]
+fgrep -r __sys_write
+
+./include/libc_private.h:__ssize_t	__sys_write(int, const void *, __size_t);
+./include/libc_private.h:__ssize_t	__sys_writev(int, const struct iovec *, int);
+./sys/interposing_table.c:	SLOT(write, __sys_write),
+./sys/interposing_table.c:	SLOT(writev, __sys_writev),
+./sys/Symbol.map:	__sys_write;
+./sys/Symbol.map:	__sys_writev;
+./sys/write.c:__weak_reference(__sys_write, __write);
+./sys/writev.c:__weak_reference(__sys_writev, __writev);
+```
+
+I used that knowledge to find, why `zpool create` command wipes disklabel:
+
+- https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=271262#c2
+- seems to be resolved:
+  - https://reviews.freebsd.org/D40816
+
+Also another issues with `bsdinstall`:
+
+- https://groups.google.com/g/mpc.lists.freebsd.stable/c/01_kI2CdOrs
+
+# Building kernel without modules
+
+In my case FreeBSD 13.2 does not need any module and I want to copy build kernel
+to another machine. To do this I do:
+
+```bash
+# on build machine
+cp /usr/share/examples/etc/make.conf /etc/
+```
+
+Now I edit `/etc/make.conf` this way:
+
+```make
+# on build machine
+# uncomment this line and empty list of modules
+MODULES_OVERRIDE=
+```
+
+Now we will build kernel traditional way (similar to [[NetBSD]]):
+
+```bash
+# on build machine
+cd /usr/src/sys/amd64/conf/
+cp GENERIC HP_SATA
+vim HP_SATA # now replace "ident GENERIC" with "ident HP_SATA"
+config HP_SATA
+cd ../compile/HP_SATA/
+make cleandepend && make depend
+# now just build (should be enough even after code change)
+make
+scp kernel root@TARGET_MACHINE:/root
+```
+
+Finally backup kernel on Target machine and install new kernel:
+
+```bash
+# on TARGET machine
+cd /boot/kernel
+cp kernel kernel.old
+cp /root/kernel .
+```
+
+# Booting FreeBSD from Linux/GRUB
+
+For long time I was able to boot FreeBSD 13.2 from GRUB only in chainloader mode
+which is tricky when using GPT+BIOS partitioning. When I tried obvious way - booting FreeBSD
+kernel using `kfreebsd` GRUB loader it just reset computer without any helpful
+message.
+
+However finally I found the trick of the trick on:
+https://forums.freebsd.org/threads/grub-boot-s.76496/
+The key idea is to boot `/boot/loader` (!) - which is LUA loader for FreeBSD instead of
+`/boot/kernel/kernel` (!).  Here is example of my Proxmox VE's
+`/etc/grub.d/40_custom` entry for FreeBSD:
+
+```
+# FreeBSD is on 1st drive (SSD), GPT+BIOS mode
+menuentry "FreeBSD - SSD" {
+        # root points to partition holding /boot/grub/i386-pc
+        set root='hd0,gpt3'
+        insmod ufs2
+        insmod bsd
+        # now root points to FreeBSD FFS partition
+        set root='(hd0,gpt9)'
+        kfreebsd ($root)/boot/loader
+        boot
+}
+```
+
+# Resources
+
+* [[ZFS]]
+* GitLab on FreeBSD:
+  - https://gitlab.fechner.net/mfechner/Gitlab-docu/-/blob/master/install/15.10-freebsd.md
+  - Hmm, looks promising:
+    ```bash
+    $ uname -r
+
+    13.2-RELEASE
+
+    $ pkg search gitlab-ce
+
+    gitlab-ce-15.10.3              Web GUI for managing git repositories
+
+    $ ls -l /usr/ports/www/gitlab-ce
+    ```
+  - NOTE: Ports seems to be (paradoxically) lagging behind package version and package
+    version is recommended by author.
+* https://www.freebsd.org/news/2012-compromise/
 
