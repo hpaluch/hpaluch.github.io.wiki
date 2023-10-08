@@ -64,6 +64,7 @@ Here shall be published my tips manuals and tutorials.
   * [AM Demodulator](https://github.com/hpaluch/digilent-ad2-demodulator)
 
 * General Electronics projects
+  * [[Audio Codecs]]
   * [[Getting started with LC CH341A USB conversion module]]
   * [[Getting started with KeeYees USB Logic Analyzer]]
   * [Connecting TLC5916 to 2-digit 7-segment LED display](https://github.com/hpaluch/tlc5916-two-digit-display)
