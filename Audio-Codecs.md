@@ -56,6 +56,17 @@ However I plan to also test 32F769IDISCOVERY:
   - see https://www.cirrus.com/products/wm8994/
 - also we can find this project on GitHub: https://github.com/STMicroelectronics/stm32-wm8994
 
+To understand STM32 + WM8994 you have to study at least under `STM32Cube_FW_F7_V1.17.0`:
+```
+Projects\STM32F769I-Discovery\Examples\BSP\Src\audio_play.c
+Drivers\BSP\STM32F769I-Discovery\stm32f769i_discovery.c
+Drivers\BSP\STM32F769I-Discovery\stm32f769i_discovery.h
+Drivers\BSP\STM32F769I-Discovery\stm32f769i_discovery_audio.c
+Drivers\BSP\STM32F769I-Discovery\stm32f769i_discovery_audio.h
+Drivers\BSP\Components\wm8994\wm8994.c
+Drivers\BSP\Components\wm8994\wm8994.h
+```
+
 Also here is really interesting page:
 - https://wiki.st.com/stm32mpu/wiki/Audio_codecs_hardware_components
 - however these are for STM32MP Series which are Cortex-A (highest Cortex series used
