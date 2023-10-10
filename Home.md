@@ -20,6 +20,14 @@ Here shall be published my tips manuals and tutorials.
   * [USB CDC (Virtual COM port) example for STM32F7 NUCLEO-F767ZI board](https://github.com/hpaluch-pil/stm32-usb-cdc1)
   * [STM32 Interrupt latency test](https://github.com/hpaluch/stm32-latency-test)
 
+* ARM Development with DSP - to study:
+  - [Digital Signal Processing with STM32, software expansion for STM32Cube AN4841](https://www.st.com/en/embedded-software/x-cube-dspdemo.html) also
+    known as `X-CUBE-DSPDEMO`
+  - full Demo (DAC -> ADC -> FFT, FIR, ...
+  - requires `STM32746G-Discovery` or `STM32F429I-Discovery` board.
+  - see https://www.st.com/resource/en/application_note/an4841-digital-signal-processing-for-stm32-microcontrollers-using-cmsis-stmicroelectronics.pdf for details
+  - and do not forget to download source packages: https://www.st.com/content/ccc/resource/technical/software/firmware/group0/dc/73/e8/70/e1/7a/4e/ec/x-cube-dspdemo/files/x-cube-dspdemo.zip/jcr:content/translations/en.x-cube-dspdemo.zip
+
 * ARM development with Raspberry PI
   * [Connecting CMJCU-75 board with I2C LM75A to Raspberry PI ](https://github.com/hpaluch/pi-lm75a)
 
