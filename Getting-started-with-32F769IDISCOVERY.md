@@ -21,6 +21,19 @@ So far, only working demo (but 2/3 of screen are more grayed somehow...):
 STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\LCD_DSI\LCD_DSI_CmdMode_DoubleBuffer\SW4STM32
 ```
 
+Possible cause of display issues:
+- https://community.st.com/t5/stm32-mcus-touch-gfx-and-gui/stm32f769i-disco-really-noisy-tft-lcd-display/td-p/55127
+```
+Board MB1166 revision A-09
+The revision A-09 of the MB1166 board corresponds to:
+LCD FRIDA FRD397B25009-D-CTK replaced by FRIDA FRD400B25025-A-CTK
+```
+I have Rev A-09
+
+Some discussion:
+- https://community.st.com/t5/stm32-mcus-products/lcd-mb1166-a09-and-lcd-mb1166-a03/td-p/574834
+- https://github.com/STMicroelectronics/STM32CubeF7/commit/6eed5bb15304480bbd7cde7a30208d579fbde9dc#diff-7f4e9ae42bf83eb3d8371345a2edafd6345f79f2d658eb863382f01c8a8f8ed4
+
 # How to start Full binary-only demo
 
 > Does not work yet
