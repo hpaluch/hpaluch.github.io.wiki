@@ -9,6 +9,8 @@ Here shall be published my tips manuals and tutorials.
 
 * [[Arch Linux]]
 
+* ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
+  * [[Getting started with 32F769IDISCOVERY]]
 * ARM development with [ST NUCLEO F767ZI Board](https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html)
   * [[Getting started with ST NUCLEO F767ZI Board]]
   * [Measuring temperature with STM32F7 and LM35](https://github.com/hpaluch/stm32-lm35-temp)
