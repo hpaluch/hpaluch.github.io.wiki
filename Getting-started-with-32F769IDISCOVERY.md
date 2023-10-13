@@ -5,18 +5,19 @@ I went to:
 clicked on "Direct order" and ordered "32F769IDISCOVERY Discovery kit"
 - it was dispatched from Mouser and delivered by FedEx overseas
 - I'm looking forward to play with color LCD touche display, Codec,
-  SD card, USB and all other funny stuff
+  SD card, USB and all other funny stuff - but maybe there is too much
+  fun ....
 
-> WARNING!
-> It is early document - I did not test board because of missing
-> "reverse" USB cable...
+Here is board with LCD display running BSP Example at Audio demo stage:
+
+[[files/stm32/stm32f769i-disco-mb1166a09-top.jpg|alt=STM32 BSP Demo Audio LCD]]
+
+And bottom of board (disconnected) or maybe top - depends on your world view:
+
+[[files/stm32/stm32f769i-disco-mb1166a09-bottom.jpg|alt=STM32 Bottom]]
 
 Required additional accessories:
-- reliable **external** Power supply. Do NOT use any kind of USB
-  supply (ST-LINK, Charger, or HS USB) - they will **appear** to work
-  but there will be significant defects - see text below...
 - USB A to Micro-B to program board
-- but, again, do NOT use it Power board!
 
 Before connecting board download manual from:
 - homepage: https://www.st.com/en/evaluation-tools/32f769idiscovery.html
@@ -49,11 +50,24 @@ Following modifications are required:
 NT35510_Init(NT35510_FORMAT_RGB888, LCD_ORIENTATION_LANDSCAPE);
 ```
 
-If your code calls rather `BSP_LCD_Init();` no other modification needed.
-Good example is:
-```
-STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\LCD_DSI\LCD_DSI_VideoMode_SingleBuffer\Src\main.c
-```
+> WARNING!
+>
+> Replacing `OTM8009A_Init()` is NOT enough! There are also important
+> changes regarding GPIO port settings - which has significant impact
+> on board consumption!
+>
+> Best way is to follow for example `STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\BSP\Src\main.c` and
+> rather call just:
+> ```c
+>  /* Initialize the LCD */
+>  lcd_status = BSP_LCD_Init();
+>  while(lcd_status != LCD_OK);
+> ```
+> Instead of duplicating low level initialization.
+>
+> If you still insist on using Low-level initialization look
+> at `STM32Cube_FW_F7_V1.17.0\Drivers\BSP\STM32F769I-Discovery\stm32f769i_discovery_lcd.c`
+> code around "ifdefs" with `USE_STM32F769I_DISCO_REVB03` macro...
 
 Resources:
 - https://community.st.com/t5/stm32-mcus-touch-gfx-and-gui/stm32f769i-disco-really-noisy-tft-lcd-display/td-p/55127
@@ -70,24 +84,19 @@ However there was second problem:
 - and even later it is blended and it looks like entry in tunnel
 - RESET does not help - only power off for some time and power on again...
 
-Partial Solution:
-- I was intuitively feeling that it is power supply related issue - because after long
-  power off it worked correctly for a while. While RESET or even short Power cycle
-  did not help!
-- So I changed Power Supply type to:
-  - CN11 configured to `ext5v` (also valid for VIN)
-  - connected lab PSU at 8V to VIN and GND on CN11
-  - draw current at 8V is 0.4A
-- it worked much longer
-- but even then problems started again
-- what I find that voltage regulator (nearby +5v connector)
-  became quickly warm and even hot - and there is no sink
+Possible cause:
+- Incorrect GPIO initialization that causes board to draw excessive
+  current
+- or general overheat issue, but...
+- I have found that while some demos have issues tha display started
+  break down, but others (for example `STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\BSP`)
+  works well even for hours while powevred just via ST-LINK
 
 # Recommended BSP demo
 
 There is nice BSP demo that does not require additional accessories and shows
-most interesting hardware including display, audio codec, SD card and other
-components test.
+most interesting hardware features including touch display, audio codec, SD
+card and other components tests.
 
 Required software:
 * [STM32CubeProg][STM32CubeProg] tested v2.14.0 needed to store example
@@ -132,7 +141,7 @@ Now watch display and follow instructions...
 
 # How to start Full binary-only demo
 
-> Does not work yet
+> Does not work yet - I have no right USB cable
 
 Requires additional accessories to proceed beynd logo:
 - USB penddrive for multi-media files (not sure about supported filesystem)
@@ -146,8 +155,9 @@ Requires additional accessories to proceed beynd logo:
    https://www.st.com/content/ccc/resource/technical/binary_resources/compiled_demos/group0/73/8c/7f/19/ad/dd/42/e6/32F769IDISCOVERY_Demo/files/32F769IDISCOVERY_Demo.zip/jcr:content/translations/en.32F769IDISCOVERY_Demo.zip
 
 Now:
-1. Ensure that your board is properly powered - MUST use external
-   Power supply (tested VIN, lab PSU 8V, 1A)
+1. Ensure that your board is properly powered - recommended
+   Power supply (tested VIN, lab PSU 8V, 1A) - but not sure if it is
+   really required or demo is just using wrong GPIO init code...
 2. Connect your board to PC
 3. Run STM32cubeProg
 4. Now click on `Connect`
@@ -165,30 +175,6 @@ Now:
 11. Check `Verify after programming` and check `Run afte programming`
 12. Finally click on `Start programming`
 13. Please be patient - it may easily take around 10-20 minutes...
-
-# Simple Audio example
-
-If you have no USB pendrive and "OTG opposite" cable (required for above full
-demo to run) you can try simple Audio demo project:
-
-1. open and build this project as usual using your favorite IDE
-   (I tested CubeIDE importing SWT4 as `Import Ac6 workspace`)...
-
-```
-STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\SAI\SAI_AudioPlay\SW4STM32\STM32F769I_Discovery
-```
-2. Program this project as usual (after build right-click on project
-   and select Run As -> STM32 C/C++ Application
-3. But it will not work YET!
-4. You have to now open programmer (I use STM32CubeProg)
-   - select Download
-   - select file `STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\SAI\SAI_AudioPlay\AudioFile\audio.bin`
-   - manually fill start address from readme.txt `0x08010000`
-   - and click Start Programming
-5. When programming is finished you should hear guitar music
-   using headphones or amplifier in Green 3.5mm jack CN7
-
-Nice demo!
 
 [STM32CubeIDE]: https://www.st.com/content/st_com/en/stm32cubeide.html
 [STM32CubeF7]: https://www.st.com/en/embedded-software/stm32cubef7.html 
