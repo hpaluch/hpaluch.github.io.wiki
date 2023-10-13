@@ -36,7 +36,7 @@ Using standard bread-board:
 
 And possibly animation:
 
-[[files/smd/ne555-so8-blinker.mp4|alt=Testing NE555 blinking]]
+[[files/smd/ne555-so8-blinker.webp|alt=Testing NE555 blinking]]
 
 # Summary
 
