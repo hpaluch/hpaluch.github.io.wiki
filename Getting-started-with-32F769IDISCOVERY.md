@@ -25,6 +25,28 @@ Before connecting board download manual from:
 - carefully study chapter `5.4  Power supply` and decide which EXTERNAL
   power supply (not usb) you will use.
 
+Identifying board revisions:
+- at first there is sticker with "Product identification" (again see UM2033 for details).
+  In my case it is `DK32F769I$AU1` which is described in manual as:
+  - MCU: `STM32F769NIH6 revision Z or 1` , actually: `STM32F769NIH6U`
+  - Errata: `ES0334`
+  - Boards:
+     - `MB1225-F769I-B03` (main board)
+     - `MB1166-DEFAULT-A09` (LCD daughterboard)
+
+- in case of display it is easy - there is sticker on top. In my case
+  `MB1166-A09` which means Display board revision A09 (see next chapter for important notes)
+- in case of mainboard it is more difficult because revision sticker is **right under bottom
+  of display**. In my case it is `MB1225 F769I-B03`
+- please read carefully `um2033-discovery-kit-with-stm32f769ni-mcu-stmicroelectronics.pdf`
+  where are following notes (chapter 8.3 Board revision history)
+  - mainboard: Memory `MICRON MT48LC4M32B2B5-6A IT:LTR` replaced by `ISSI IS42S32400F-6BL`
+  - display: LCD `FRIDA FRD400B25025-A-CTK` is replaced by `FRIDA FRD400B25021-B-CTQ`
+
+WARNING! I was unable to find that display on https://en.fridalcd.com/ because
+it seems that there are actually 2 things combined: TFT LCD display + Touch overlay (???)
++ controller?
+
 # LCD Display warning!
 
 If your display is Rev A9 - sticker `MB1166-A09` on display there are
@@ -91,6 +113,33 @@ Possible cause:
 - I have found that while some demos have issues tha display started
   break down, but others (for example `STM32Cube_FW_F7_V1.17.0\Projects\STM32F769I-Discovery\Examples\BSP`)
   works well even for hours while powevred just via ST-LINK
+
+Potential problem:
+- complete display inlucding backlight is connected to PIN36 of CN1 which is connected
+  to 3V3 (see mb1166-default-a10-schematic.pdf and mb1225-f769i-b03_schematic.pdf)
+- but 3V3 depends on U7 LD39050PU33R (see https://www.st.com/resource/en/datasheet/ld39050.pdf
+  the suffix "PU33" is saying that output voltage is fixed 3.3V, max current 500mA if temperature
+  is below limit)
+  that converts 5V to 3.3V for nearly all board except ST-LINK.
+- `Pd = (Vin-Vout)*Iout = (5-3.3)*Iout ` so `Pd = 1.7 * Iout`. On PSU typical current was around
+  350mA to 380mA, so Pd around 0.6W
+- It is not easy to estimate maximum allowed power. But we can use finger.
+  U7 can be find on "display side" - small rectanble between RESET button and CN3
+- similar problem is in case of U18 LD1117S50TR used to convert VIN (7 to 12V) to 5V.
+  (Again S50 means fixed voltage 5.0V, and Imax=800mA but again depends on temp)
+  I used 8.1V for VIN  and saw current 0.4A which means:
+  `Pd = (Vin-Vout)*Iout = (8.1-5)*Iout = 3.1Iout`. For Iout=0.4A we get Pd=1.24W
+  U18 can be find on bottom side (where is CPU) nearby JP1. It is easy to find because
+  it has only 4 pins and 4th pin is really wide to improve cooling.
+
+Outcome:
+- so I have to watch temperature of U7 when using 5V power source
+- and additionally I have to watch U18's temperature when using VIN. However U18 has at least
+  thick colling pin.
+- both U7 and U18 are linear regulators (so very low noise and perfect transient reaction, but
+  higher power dissipation than most DC/DC converters)
+- please note that too high current consumption can be also casued for **wrong software** (when
+  some GPIO pins are configured incorrectly etc) - to it is another thing to be watched.
 
 # Recommended BSP demo
 
