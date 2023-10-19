@@ -46,6 +46,9 @@ Identifying board revisions:
 WARNING! I was unable to find that display on https://en.fridalcd.com/ because
 it seems that there are actually 2 things combined: TFT LCD display + Touch overlay (???)
 + controller?
+But here are at least some pointers (click on your own risk!):
+- NT35510 datasheet: https://focuslcds.com/content/NT35510.pdf
+- NT35510 wiki: http://www.lcdwiki.com/3.97inch_16BIT_Module_NT35510_SKU:MRB3973
 
 # LCD Display warning!
 
@@ -224,6 +227,25 @@ Now:
 11. Check `Verify after programming` and check `Run afte programming`
 12. Finally click on `Start programming`
 13. Please be patient - it may easily take around 10-20 minutes...
+
+# CubeMX warning
+
+Please note that all existing (non-RTOS) LCD Exmples are not compatible with CubeMX as can be
+seen under CubeMX -> New Project -> Example Selector below:
+
+[[files/stm32/cubemx-lcd-ex-incompat.jpg|alt=CubeMX incompatible examples]]
+
+And here is list of all CubeMX compatible examples for Discovery board:
+
+[[files/stm32/cubemx-ex-compatible.jpg|alt=Discovery examples compatible with CubeMX]]
+
+Please note that all compatible examples use `X-CUBE-AZRTOS` RTOS package.
+
+So for LCD we have tough choice:
+- adapting BSP examples, but doing all future changes and peripheral addition manually without CubeMX
+- use CubeMX but have to duplicate part or most of BSP code - which is generally challening but still possible
+
+Not sure what is better...
 
 [STM32CubeIDE]: https://www.st.com/content/st_com/en/stm32cubeide.html
 [STM32CubeF7]: https://www.st.com/en/embedded-software/stm32cubef7.html 
