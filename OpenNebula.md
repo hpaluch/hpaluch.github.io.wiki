@@ -29,7 +29,7 @@ from
 
 # Prolonging timeouts
 
-I have slow and bumpy Internet connection. So I made these patches
+I ~~have~~ had slow and bumpy Internet connection. So I made these patches
 to make `minione` script more tolerant:
 
 - changed `minione` script `ONE_WAIT_TIMEOUT` variable:
@@ -65,10 +65,65 @@ to make `minione` script more tolerant:
     permissions! Otherwise very very very bad things will
     happen (see `Troubleshooting` section below).
 
+# Notes
+
+After installation you have two ways how to authenticate CLI (always on Nebula Server):
+
+1. using `oneadmin` user for example:
+   
+   ```shell
+   sudo -u oneadmin onehost list
+   ```
+
+2. Or copy required authentication files to your non-privileged user:
+
+   ```shell
+   sudo cp -r /var/lib/one/.one ~/
+   sudo chown -R $USER:`id -gn` .one
+   # now any "one" command should work:
+   onehost list
+   ```
+
+If there was no error on installation you can simply login to Web UI
+(valid is IP address and credentials on standard 80 HTTP port) - printed at
+the end of installation.
+
+Then you can try (tested on Nebula 6.8.0):
+- Templates -> VMS
+- check on `Alpine Linux 3.17`
+- click on `Instantiate`
+- fill in `VM Name` - for example `alpine1`
+- and click on another `Instantiate` button
+- finally click on Instances -> VMs to see your VM and control it.
+
+Login to instance:
+- you can find only SSH public key when you look to:
+  - Instances -> `alpine` -> conf
+- but you need private key - it is under `/root/.ssh/id_rsa`
+- you can verify that claim by reading `/root/.ssh/id_rsa.pub` that
+  must match what you see under Web UI
+- so to login to VM
+  - go to Conf tab
+  - note IP address labeled `ETH0_IP` in my case `172.16.100.2`
+  - now try on Your Nebula HOST (server where you installed Nebula)
+    ```
+    sudo ssh root@172.16.100.2
+
+    Warning: Permanently added '172.16.100.2' (ECDSA) to the list of known hosts.
+    localhost:~# uname -a
+
+    Linux localhost 5.15.115-0-virt #1-Alpine SMP Mon, 05 Jun 2023 09:54:09 +0000 x86_64 Linux
+    ```
+  - note that root SSH client used matching private key `/root/.ssh/id_rsa` to login to VM
+  - please note that `minone` by default configures only local network 172.16.0.0 - that is not
+    routable outside Nebula server
 
 # Troubleshooting
 
 ## Download "CentOS 7" image manually
+
+> NOTE: OpenNebula 6.8 uses rather `Alpine Linux 3.17` that
+> nicely fits into 256MB disk.
 
 In my case the downloader failed anyway so I downloaded and
 re-created image manually using:
