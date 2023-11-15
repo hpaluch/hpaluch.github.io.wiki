@@ -4,9 +4,9 @@ Here is brave attempt to install minimalist OpenStack manually
 on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
 
 * it is default distribution used on OpenStack (OpenDev) infrastructure
-* guides are most up-to-date for Ubuntu, for example from https://docs.openstack.org/install-guide/environment-packages-ubuntu.html (Apr 2023):
+* guides are most up-to-date for Ubuntu, for example from https://docs.openstack.org/install-guide/environment-packages-ubuntu.html (Nov 2023):
 
-  > OpenStack 2023.1 Antelope for Ubuntu 22.04 LTS
+  > OpenStack 2023.2 Bobcat for Ubuntu 22.04 LTS
 
   which is fine.
 
@@ -85,7 +85,6 @@ _static_ IP address and wrap `eth0` to bridge. So do this:
   ```yaml
   network:
     version: 2
-    renderer: networkd
     ethernets:
       eth0:
         dhcp4: no
@@ -142,11 +141,23 @@ Now we should ensure that we have proper hostname.
 We need to enable OpenStack repository as described on page:
 - https://docs.openstack.org/install-guide/environment-packages-ubuntu.html
 
-Latest release for Ubuntu 22.04 LTS is Antelope, so run this command:
+Latest release for Ubuntu 22.04 LTS is Bobcat - but it is buggy, so run this command:
+(Antelope is previous release that at least works...)
 
 ```shell
 sudo add-apt-repository cloud-archive:antelope
 ```
+
+WARNING! Bobcat on latest Ubuntu 22.04.3 crashes with:
+```
+File "/usr/lib/python3/dist-packages/eventlet/green/thread.py", line 34, in get_ident
+AttributeError: 'NoneType' object has no attribute 'getcurrent'
+```
+Someone already reported here:
+- https://bugs.launchpad.net/keystone/+bug/2042744
+Starting to being curious how it was tested...
+
+So rather stick with Antelope...
 
 ## Installing base packages
 
@@ -643,7 +654,6 @@ Finally  prepare image directory and restart service:
 # this should be already done at least for Antelope:
 sudo mkdir -p /var/lib/glance/images/
 sudo chown glance:glance /var/lib/glance/images/
-
 
 sudo systemctl restart glance-api
 ```
