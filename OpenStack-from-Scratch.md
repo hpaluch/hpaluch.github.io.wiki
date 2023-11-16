@@ -724,7 +724,7 @@ for i in public internal admin;do \
 Now install Placement:
 
 ```shell
-sudo eatmydata apt-get install placement-api
+sudo eatmydata apt-get install placement-api python3-osc-placement
 ```
 
 Update configuration file `/etc/placement/placement.conf`:
@@ -775,6 +775,29 @@ sudo -u placement placement-manage db sync
 # WARNING! Found no log and no output from above command...
 sudo systemctl restart apache2
 ```
+
+Here is example how to test that Placement is responding
+- see https://docs.openstack.org/placement/latest/user/index.html
+
+```shell
+bash # do not clutter main shell with admin environment
+source ~/keystonerc_admin
+openstack resource class list
+```
+Last command should show something like:
+
+```
++----------------------------------------+
+| name                                   |
++----------------------------------------+
+| VCPU                                   |
+| MEMORY_MB                              |
+| DISK_GB                                |
+...
+```
+
+Remember to press Ctrl-D or type `exit` to exit shell
+configured for admin environment.
 
 ## Setup Compute (Nova)
 
