@@ -799,7 +799,89 @@ Last command should show something like:
 Remember to press Ctrl-D or type `exit` to exit shell
 configured for admin environment.
 
+## Setup rabbitmq
+
+Both Neutron and Nova require RabbitMQ so we have to install it now following:
+- https://docs.openstack.org/install-guide/environment-messaging-ubuntu.html
+
+```shell
+openssl rand -hex 10 > ~/rabbit_pwd.txt
+```
+
+Now edit `/etc/rabbitmq/rabbitmq-env.conf` this way (bind on specific IP address):
+
+```diff
+diff -u /etc/rabbitmq/rabbitmq-env.conf{.orig,}
+--- /etc/rabbitmq/rabbitmq-env.conf.orig	2023-11-16 15:22:18.844662649 +0000
++++ /etc/rabbitmq/rabbitmq-env.conf	2023-11-16 15:22:29.220032146 +0000
+@@ -7,7 +7,7 @@
+ # By default RabbitMQ will bind to all interfaces, on IPv4 and IPv6 if
+ # available. Set this if you only want to bind to one network interface or#
+ # address family.
+-#NODE_IP_ADDRESS=127.0.0.1
++NODE_IP_ADDRESS=192.168.0.4
+ 
+ # Defaults to 5672.
+ #NODE_PORT=5672
+```
+
+Restart rabbitmq, verify LISTEN address and setup user and permissions:
+```shell
+$ sudo systemctl restart rabbitmq-server.service
+
+$ ss -ltn | grep :5672
+
+LISTEN 0      128      192.168.0.4:5672       0.0.0.0:* 
+
+$ sudo rabbitmqctl add_user openstack $(cat rabbit_pwd.txt)
+
+$ sudo rabbitmqctl set_permissions openstack ".*" ".*" ".*"
+```
+
+## Setup Neutron
+
+Compute service (Nova) requires at least partially installed and configured
+Neutron (Network layer). So we have to follow
+https://docs.openstack.org/neutron/latest/install/controller-install-ubuntu.html#configure-the-compute-service-to-use-the-networking-service
+first.
+
+Setup MySQL database as usual:
+```shell
+cd
+m4 -D MYDB=neutron -D MYPW=$(openssl rand -hex 10) \
+    mysql_setup_template.m4 > mysql_setup_neutron.sql
+sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_neutron.sql
+```
+
+Now setup Keystone for Neutron service:
+
+```shell
+source keystonerc_admin
+# test that openstack client really works
+openstack service list
+openssl rand -hex 10 > ~/neutron_keystone_pwd.txt
+openstack user create --domain default \
+    --password $(cat  ~/neutron_keystone_pwd.txt) neutron
+openstack role add --project service --user neutron admin
+openstack service create --name neutron \
+  --description "OpenStack Networking" network
+for i in public internal admin;do \
+  openstack endpoint create --region RegionOne \
+  network $i http://$(hostname -i):9696; done
+```
+
+TODO:
+
+Now we want so called "Provider" network but without VLANs. Some resources:
+- https://docs.openstack.org/neutron/pike/admin/deploy-lb-provider.html
+- https://docs.openstack.org/neutron/latest/install/controller-install-option1-ubuntu.html
+- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html#install-and-configure-components
+- https://opensource.com/article/17/4/openstack-neutron-networks
+- https://blog.oddbit.com/post/2015-06-26-openstack-networking-without-d/
+
 ## Setup Compute (Nova)
+
+TODO:
 
 To Follow:
 - https://docs.openstack.org/nova/latest/#installation
@@ -850,8 +932,170 @@ for i in public internal admin;do \
   compute $i http://$(hostname -i):8774/v2.1; done
 ```
 
+
+## Nova Controller - install continued
+
+Following:
+- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html#install-and-configure-components
+
+Install packages:
+
+```shell
+sudo eatmydata apt-get install nova-api nova-conductor nova-novncproxy nova-scheduler
+```
+
+Now edit `/etc/nova/nova.conf` this way:
+
+TODO - missing Neutron part
+
+```diff
+diff -u /etc/nova/nova.conf{.orig,}
+--- /etc/nova/nova.conf.orig	2023-11-16 15:32:47.730486103 +0000
++++ /etc/nova/nova.conf	2023-11-16 15:53:51.491113117 +0000
+@@ -2,6 +2,8 @@
+ log_dir = /var/log/nova
+ lock_path = /var/lock/nova
+ state_path = /var/lib/nova
++# replace 730e38f884fa84ba35b8 with content of rabbit_pwd.txt
++transport_url = rabbit://openstack:730e38f884fa84ba35b8@192.168.0.4:5672/
+ 
+ #
+ # From nova.conf
+@@ -505,7 +507,7 @@
+ # This option has a sample default set, which means that
+ # its actual default value may vary from the one documented
+ # below.
+-#my_ip = <host_ipv4>
++my_ip = 192.168.0.4
+ 
+ #
+ # The IP address which is used to connect to the block storage network. For more
+@@ -884,6 +886,8 @@
+ 
+ 
+ [api]
++auth_strategy = keystone
++
+ #
+ # Options under this group are used to define Nova API.
+ 
+@@ -1095,7 +1099,9 @@
+ 
+ 
+ [api_database]
+-connection = sqlite:////var/lib/nova/nova_api.sqlite
++# replace 5762358da4cfed74c272 with password from  nova_db_pwd.txt
++connection = mysql+pymysql://nova:5762358da4cfed74c272@192.168.0.4/nova_api
++
+ #
+ # The *Nova API Database* is a separate database which is used for information
+ # which is used across *cells*. This database is mandatory since the Mitaka
+@@ -1856,7 +1862,8 @@
+ 
+ 
+ [database]
+-connection = sqlite:////var/lib/nova/nova.sqlite
++# replace 5762358da4cfed74c272 with password from  nova_db_pwd.txt
++connection = mysql+pymysql://nova:5762358da4cfed74c272@192.168.0.4/nova
+ #
+ # The *Nova Database* is the primary database which is used for information
+ # local to a *cell*.
+@@ -2185,6 +2192,7 @@
+ # retained temporarily to allow consumers time to cut over to a real load
+ # balancing solution.
+ #api_servers = <None>
++api_servers = http://192.168.0.4:9292
+ 
+ #
+ # Enable glance operation retries. For more information, refer to the
+@@ -2874,7 +2882,16 @@
+ 
+ 
+ [keystone_authtoken]
+-
++www_authenticate_uri = http://192.168.0.4:5000/
++auth_url = http://192.168.0.4:5000/
++memcached_servers = 192.168.0.4:11211
++auth_type = password
++project_domain_name = Default
++user_domain_name = Default
++project_name = service
++username = nova
++# replace 057837ac4a860b1352b8 with content of nova_keystone_pwd.txt
++password = 057837ac4a860b1352b8
+ #
+ # From keystonemiddleware.auth_token
+ #
+@@ -4032,7 +4049,7 @@
+ # to environment variable OSLO_LOCK_PATH. If external locks are used, a lock
+ # path must be set (string value)
+ #lock_path = <None>
+-
++lock_path = /var/lib/nova/tmp
+ 
+ [oslo_limit]
+ 
+@@ -4769,7 +4786,15 @@
+ 
+ 
+ [placement]
+-
++region_name = RegionOne
++project_domain_name = Default
++project_name = service
++auth_type = password
++user_domain_name = Default
++auth_url = http://192.168.0.4:5000/v3
++username = placement
++# replace bedd9a4467415e9481d0 with content of placement_keystone_pwd.txt
++password = bedd9a4467415e9481d0
+ #
+ # From nova.conf
+ #
+@@ -5271,6 +5296,17 @@
+ 
+ 
+ [service_user]
++send_service_user_token = true
++auth_url = http://192.168.0.4/identity
++auth_strategy = keystone
++auth_type = password
++project_domain_name = Default
++project_name = service
++user_domain_name = Default
++username = nova
++# replace 057837ac4a860b1352b8 with content of nova_keystone_pwd.txt
++password = 057837ac4a860b1352b8
++
+ #
+ # Configuration options for service to service authentication using a service
+ # token. These options allow sending a service token along with the user's token
+@@ -5843,18 +5879,18 @@
+ # Enable VNC related features. For more information, refer to the documentation.
+ # (boolean value)
+ # Deprecated group/name - [DEFAULT]/vnc_enabled
+-#enabled = true
++enabled = true
+ 
+ #
+ # The IP address or hostname on which an instance should listen to for
+ # incoming VNC connection requests on this node.
+ #  (host address value)
+-#server_listen = 127.0.0.1
++server_listen = 192.168.0.4
+ 
+ #
+ # Private, internal IP address or hostname of VNC console proxy. For more
+ # information, refer to the documentation. (host address value)
+-#server_proxyclient_address = 127.0.0.1
++server_proxyclient_address = 192.168.0.4
+ 
+ #
+ # Public address of noVNC VNC console proxy. For more information, refer to the
+```
+
+
 TODO
-- install Rabbit MQ
 - install Packages https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html
 - configure ...
 
