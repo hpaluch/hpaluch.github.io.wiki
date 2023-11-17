@@ -3,6 +3,10 @@
 Here is brave attempt to install minimalist OpenStack manually
 on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
 
+There is also incubating setup script so I can spare lot of work while re-creating
+environment, see
+- https://github.com/hpaluch/osfs
+
 * it is default distribution used on OpenStack (OpenDev) infrastructure
 * guides are most up-to-date for Ubuntu, for example from https://docs.openstack.org/install-guide/environment-packages-ubuntu.html (Nov 2023):
 
@@ -838,12 +842,12 @@ $ sudo rabbitmqctl add_user openstack $(cat rabbit_pwd.txt)
 $ sudo rabbitmqctl set_permissions openstack ".*" ".*" ".*"
 ```
 
-## Setup Neutron
+## Setup Neutron and Nova DB + Service
 
-Compute service (Nova) requires at least partially installed and configured
-Neutron (Network layer). So we have to follow
-https://docs.openstack.org/neutron/latest/install/controller-install-ubuntu.html#configure-the-compute-service-to-use-the-networking-service
-first.
+Because Neutron (network) and Nova (compute) depends on each other we
+have to first setup Database and Service for both components and then continue.
+
+### Setup Neutron Database and Service
 
 Setup MySQL database as usual:
 ```shell
@@ -870,24 +874,7 @@ for i in public internal admin;do \
   network $i http://$(hostname -i):9696; done
 ```
 
-TODO:
-
-Now we want so called "Provider" network but without VLANs. Some resources:
-- https://docs.openstack.org/neutron/pike/admin/deploy-lb-provider.html
-- https://docs.openstack.org/neutron/latest/install/controller-install-option1-ubuntu.html
-- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html#install-and-configure-components
-- https://opensource.com/article/17/4/openstack-neutron-networks
-- https://blog.oddbit.com/post/2015-06-26-openstack-networking-without-d/
-
-## Setup Compute (Nova)
-
-TODO:
-
-To Follow:
-- https://docs.openstack.org/nova/latest/#installation
-
-First we have to install *controller* portion as pointed here:
-- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html
+### Setup Nova Database and Service
 
 Start with easy part:
 - generate common DB password:
@@ -896,7 +883,8 @@ Start with easy part:
   ```
 - prepare 3 databases with same password (it seems that cell0 is somehow inherited)
 
-create special template `mysql_setup_nova_template.m4` with contents:
+Create special template `mysql_setup_nova_template.m4` with contents:
+
 ```m4
 changequote(`[',`]')
 CREATE DATABASE MYDB;
@@ -919,7 +907,8 @@ m4 -D MYDB=nova_cell0 -D MYPW=$(cat ~/nova_db_pwd.txt) \
 sudo mysql -p`cat mysql_root_pwd.txt` < mysql_setup_nova_cell0.sql
 ```
 
-Now openstack setup:
+Now OpenStack setup:
+
 ```bash
 openssl rand -hex 10 > ~/nova_keystone_pwd.txt
 openstack user create --domain default \
@@ -931,6 +920,53 @@ for i in public internal admin;do \
   openstack endpoint create --region RegionOne \
   compute $i http://$(hostname -i):8774/v2.1; done
 ```
+
+## Setup Neutron package and Configuration
+
+Now we can install packages (TODO refine):
+
+```shell
+sudo apt-get install neutron-server neutron-plugin-ml2 \
+       neutron-linuxbridge-agent python3-neutronclient
+```
+
+
+Compute service (Nova) requires at least partially installed and configured
+Neutron (Network layer). So we have to follow
+https://docs.openstack.org/neutron/latest/install/controller-install-ubuntu.html#configure-the-compute-service-to-use-the-networking-service
+first.
+
+TODO:
+
+Now we want so called "Provider" network but without VLANs. Some resources:
+- https://docs.openstack.org/neutron/pike/admin/deploy-lb-provider.html
+- https://docs.openstack.org/neutron/latest/install/controller-install-option1-ubuntu.html
+- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html#install-and-configure-components
+- https://opensource.com/article/17/4/openstack-neutron-networks
+- https://blog.oddbit.com/post/2015-06-26-openstack-networking-without-d/
+
+Studying 'local' driver but it is undocmented:
+- https://wiki.openstack.org/wiki/Neutron/ML2/LenovoML2Mechanism
+- https://github.com/openstack/neutron/blob/master/neutron/plugins/ml2/drivers/type_local.py
+
+My final plant is to use:
+- Flat network type
+- Linux bridge ML2 agent
+- https://docs.openstack.org/neutron/2023.2/admin/config-ml2.html
+- https://docs.openstack.org/neutron/2023.2/configuration/linuxbridge-agent.html
+
+This seems to be most close to my needs:
+- https://www.server-world.info/en/note?os=Ubuntu_20.04&p=openstack_yoga2&f=5
+
+## Setup Compute (Nova) packages and configuration
+
+TODO:
+
+To Follow:
+- https://docs.openstack.org/nova/latest/#installation
+
+First we have to install *controller* portion as pointed here:
+- https://docs.openstack.org/nova/latest/install/controller-install-ubuntu.html
 
 
 ## Nova Controller - install continued
