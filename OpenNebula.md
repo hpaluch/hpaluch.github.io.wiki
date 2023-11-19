@@ -17,6 +17,23 @@ Compared to OpenStack:
 
 - Cons
 
+  - clumsy non-commercial clause for latest Upgrade packages.
+
+    > From: https://support.opennebula.pro/hc/en-us/articles/360043961492-OpenNebula-Subscription-FAQ
+    > 
+    > All CE migration packages for versions prior the latest one are—and will be after each new major/minor
+    > release—publicly available for all types of organizations and deployments under Apache License 2.0
+    > as part of the standard OpenNebula distribution. However, the CE migration packages for the latest
+    > version are distributed under a Software License Agreement for Non-Commercial Use.
+    > These migration packages can be requested and used by individuals and by organizations
+    > with non-commercial deployments or with significant contributions to the OpenNebula Community.
+
+  - also limited updates for CE:
+
+    > The Community Edition of OpenNebula is updated and released every 6 months
+    > and maintained through the Community Forum. OpenNebula Systems does not
+    > produce maintenance versions of the Community Edition, only patch versions with critical bug fixes.
+
   - sometimes important error messages are missing even
     when `oned` has set DEBUG (3) level
     (see `Error monitoring host` below)
