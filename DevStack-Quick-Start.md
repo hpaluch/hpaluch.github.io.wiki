@@ -104,8 +104,21 @@ Here is brief overview:
   ```bash
   mkdir ~/projects
   cd ~/projects
-  git clone https://opendev.org/openstack/devstack
+  git clone https://opendev.org/openstack/devstack.git
   cd devstack
+  ```
+* Optional: to get Antelope (alias 2023.1 see https://releases.openstack.org/), that is,
+  same version as in [[OpenStack from Scratch]] you can switch to this branch:
+
+  ```shell
+  # list all branches
+  git branch -a
+  # checkout Antelope
+  git checkout stable/2023.1
+  git branch -v
+
+    master        2211c778 Allow devstack to set cache driver for glance
+  * stable/2023.1 146bf0d1 Merge "git: git checkout for a commit hash combinated with depth argument" into stable/2023.1
   ```
 
 * here is version I tested:
@@ -180,6 +193,21 @@ Here is brief overview:
   
 * now I strongly recommend to run `tmux` session so the installation will
   not be interrupted if your SSH connection to VM suddenly drops...
+
+* here is my complete `local.conf`
+
+  ```ini
+  [[local|localrc]]
+  ADMIN_PASSWORD=Secret123
+  DATABASE_PASSWORD=$ADMIN_PASSWORD
+  RABBIT_PASSWORD=$ADMIN_PASSWORD
+  SERVICE_PASSWORD=$ADMIN_PASSWORD
+  LIBVIRT_CPU_MODE=custom
+  LIBVIRT_CPU_MODEL=kvm64
+  DEST=/opt/stack
+  LOGFILE=$DEST/logs/stack.sh.log
+  LOG_COLOR=False
+  ```
 
 * and finally run:
 
@@ -868,7 +896,108 @@ Seeing ports of started VM.
 
 - notice new port with assigned MAC address and both IPv4 and IPv6 address.
 
+# Experimental: using MacVTap plugin
 
+MacVTap is most straightforward network interface available on OpenStack. It is
+direct connection from VM to specified Network interface (typically Bridge to allow
+more than one VM on single network interface). This way it should be possible to use
+OpenStack with single network interface through bridge (samw way as in Proxmox VE).
+
+MacVTAP network is always "flat" and of "provider" type.
+
+Please note that MacVTap does NOT support
+- metadata service
+- internal DHCP
+- private and virtual networks
+
+It should be possible to configure DevStack with simple `macvtap` interface shared
+via plain Linux bridge with main network interface (similar to standard Proxmox VE setup)
+ as described on:
+- https://docs.openstack.org/devstack/latest/guides/neutron.html#single-node-with-provider-networks-using-config-drive-and-external-l3-dhcp
+I plan to evaluate this scenario in future (but using `PROVIDER_NETWORK_TYPE="flat"` instead
+of vlan and pointing to manually created bridge.
+
+Here is what I'm currently testing on nested VM (Ubuntu 22.04 LTS as usual):
+- `/etc/netplan/99-openstack.yaml`
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: no
+      dhcp6: no
+  bridges:
+    br-ex:
+      interfaces: [eth0]
+      dhcp4: no
+      dhcp6: no
+      addresses: [192.168.0.7/24]
+      gateway4: 192.168.0.1
+      nameservers:
+        addresses: [1.1.1.1]
+```
+
+- `/etc/hostname`
+
+```
+devstack2
+```
+
+- `/etc/hosts`
+
+```
+127.0.0.1 localhost
+192.168.0.7 devstack2
+
+# omitted IPV6 nonsense definitions
+# ...
+```
+
+My preliminary `local.conf`
+
+```ini
+[[local|localrc]]
+ADMIN_PASSWORD=Secret123
+DATABASE_PASSWORD=$ADMIN_PASSWORD
+RABBIT_PASSWORD=$ADMIN_PASSWORD
+SERVICE_PASSWORD=$ADMIN_PASSWORD
+LIBVIRT_CPU_MODE=custom
+LIBVIRT_CPU_MODEL=kvm64
+DEST=/opt/stack
+LOGFILE=$DEST/logs/stack.sh.log
+LOG_COLOR=False
+
+# Disable: cinder (managed persistent volumes) tempest (test suite) etcd3 dstat ovn ovs
+disable_service c-sch c-api c-vol tempest etcd3 dstat ovn-controller ovn-northd ovs-vswitchd ovsdb-server
+
+HOST_IP=192.168.0.7
+SERVICE_HOST=192.168.0.7
+MYSQL_HOST=192.168.0.7
+RABBIT_HOST=192.168.0.7
+
+Q_ML2_PLUGIN_MECHANISM_DRIVERS=macvtap
+Q_USE_PROVIDER_NETWORKING=True
+
+## MacVTap agent options
+Q_AGENT=macvtap
+PHYSICAL_NETWORK=default
+
+IPV4_ADDRS_SAFE_TO_USE="192.168.0.128/25"
+NETWORK_GATEWAY=192.168.0.1
+PROVIDER_SUBNET_NAME="provider_net"
+PROVIDER_NETWORK_TYPE="flat"
+SEGMENTATION_ID=2010
+USE_SUBNETPOOL=False
+
+[[post-config|/$Q_PLUGIN_CONF_FILE]]
+[macvtap]
+physical_interface_mappings = $PHYSICAL_NETWORK:br-ex
+
+[[post-config|$NOVA_CONF]]
+force_config_drive = True
+```
+ 
 ## Resources
 
 Not sure why, but official docs are missing quick-start:
