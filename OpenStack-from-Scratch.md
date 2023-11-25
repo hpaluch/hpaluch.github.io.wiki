@@ -808,6 +808,11 @@ configured for admin environment.
 Both Neutron and Nova require RabbitMQ so we have to install it now following:
 - https://docs.openstack.org/install-guide/environment-messaging-ubuntu.html
 
+Install RabbitMQ:
+```shell
+sudo eatmydata apt-get install -y rabbitmq-server
+```
+
 ```shell
 openssl rand -hex 10 > ~/rabbit_pwd.txt
 ```
@@ -929,6 +934,10 @@ Now we can install packages (TODO refine):
 sudo apt-get install neutron-server neutron-plugin-ml2 \
        neutron-linuxbridge-agent python3-neutronclient
 ```
+
+For me best option seems to be MACVTAP combined with FLAT network:
+- https://docs.openstack.org/neutron/latest/admin/config-macvtap.html
+- https://docs.openstack.org/neutron/latest/install/controller-install-option1-ubuntu.html
 
 
 Compute service (Nova) requires at least partially installed and configured
