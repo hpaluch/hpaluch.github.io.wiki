@@ -64,6 +64,11 @@ image=Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:latest
 set -x
 az group create -l $loc -n $rg $opts
 az network public-ip create -g $rg -l $loc --name $IP --sku Basic $opts
+
+# 2023: must have: --security-type Standard
+# to support nested virtualization
+# see https://learn.microsoft.com/en-us/answers/questions/1195862/azure-d4s-v3-vm-virtualization-not-enabled-wsl-una
+
 az vm create -g $rg -l $loc \
     --image $image  \
     --nsg-rule NONE \
@@ -72,6 +77,7 @@ az vm create -g $rg -l $loc \
     --storage-sku Premium_LRS \
     --size Standard_D8s_v3 \
     --os-disk-size-gb 128 \
+    --security-type Standard \
     --ssh-key-values $ssh_key_path \
     --admin-username azureuser \
     -n $vm $opts
