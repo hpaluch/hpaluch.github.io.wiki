@@ -9,15 +9,25 @@ it seems that warranty  is void when this TBW threshold exceeding.
 
 # Kingston SA400
 
-I have 2 different Kingston drives - both are SA400 models.
+I have 3  Kingston drives - 1st is 240GB model, and 2nd and 3rd are SA400 models.
 Datasheet can be found here: https://www.kingston.com/datasheets/SA400S37_us.pdf
+
+> WARNING!
+>
+> Just recently (Dec 2023) I have noticed that Kingston SA400 read performance dramatically
+> suffers for old files (data modified more than 3 months ago). On my old PC transfer rate
+> decreases from 190 MB/s to around 20MB/s - which is worse than old IDE UDMA33 HDDs (they
+> have typical transfer rate around 30MB/s)!
+>
+> Therefore please avoid buying Kingston SA400 if you can. See end of this wiki pages for more details.
 
 For my 240GB drive there is TBW = 80 TB
 For my 480GB drive there is TBW = 160 TB
 
 Other interesting details:
-- up to 300MB/s write for 240GB drive
-- up to 450MB/s write for 480GB drive
+- up to 300MB/s write for 240GB drive (running openSUSE LEAP 15.5 on ZOTAC PC with Celeron CPU
+  I get read rate around 290MB/s)
+- up to 450MB/s write for 480GB drive (see below)
 
 Of course those write speeds are under specific ideal conditions.
 
@@ -25,7 +35,7 @@ Kingston is not disclosing details on used technology or cache.
 
 # Samsung QVO 870
 
-I have one Samsun QVO 870, 1TB drive.
+I have one Samsung QVO 870, 1TB drive.
 
 According to datasheet: https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_QVO_Data_Sheet_Rev1.1_10129514072903.pdf
 
@@ -37,15 +47,15 @@ Other interesting details from datasheet:
 - technology 4bit MLC V-NAND
 
 
-# Problems
+# Problem with Kingston SA400: read rate drops to 20MB/s for old files
 
 Encountered problems when using LVM on SSD under Proxmox VE on Kingston SA400 SSD using
-LVM with ext4 (QCOW2 VMs only)
+LVM with ext4 (QCOW2 VMs only).
 
-Some files are read very quickly (around 130MB/s which is fin) but some big files (typically
+Some files are read very quickly (around 130MB/s which is fine) but some big files (typically
 Proxmox backups) are very slow - reads are barely 20MB/s(!)
 
-Interesting programs:
+Useful commands:
 ```shell
 # from sysstat package
 iostat -Nsxyz 1
@@ -182,4 +192,41 @@ This one is exactly what I'm observing:
 >
 > While the 840's and the Corsair model dropped like a rock after ~3 months, WD model looks to appear to slow down gradually from 4 months to a year and maintain decent speeds.
 
+
+Possible (but drastic) remedy:
+- backup partition with `partclone`
+- restore partition with `partclone`
+However that partition must be inactive (not mounted) - using either Clonezilla shell
+or other installed Linux.
+
+
+## Workaround: rewrite used blocks using partclone
+
+It is theoretically easy to refresh all SSD cells (using `badblocks`), but we should
+skip unused blocks to to not wear SSD TBW too quickly. Here `partclone` come to rescue.
+
+My example - where `/dev/sda11` is BTRFS partition with Arch Linux on Kingston SA400 SSD,
+and `/backup_disk` is exFAT partition on my backup disk (Seagate 1TB HDD).
+
+- backup:
+
+  ```shell
+  cd /backup_disk
+  partclone.btrfs -c -d -N -s /dev/sda11 | zstd -1 > sda11-archlinux-btrfs.img.zst
+  ```
+
+  - you can watch transfer rate while clone (`-c` parameter) is in progress - I often
+    see something as ugly as `1.5GB/min` which is `1500 / 60 = 25 MB/s`
+
+- restore - *double check partition name!!*:
+
+  ```shell
+  cd /backup_disk
+  # command below is DESTRUCTIVE! Will overwrite partition /dev/sda11 !
+  zstdcat sda11-archlinux-btrfs.img.zst | partclone.btrfs -r -d -N -s - -o /dev/sda11
+  ```
+  - in my case even restore (write) rate was around `5 GB/min` which is `5000/60= 83 MB/s`,
+    much better than read rate before...
+
+- and repeat it every 3 months (eh, kind of sarcastic...)
 
