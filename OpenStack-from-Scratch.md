@@ -3,9 +3,15 @@
 Here is brave attempt to install minimalist OpenStack manually
 on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
 
-There is also incubating setup script so I can spare lot of work while re-creating
-environment, see
-- https://github.com/hpaluch/osfs
+> Hot News!
+>
+> Finally I was able to to make simplest possible OpenStack setup (with single
+> network interface `eth0` connected to static bridge `br-ex` which is also
+> used for VMs). Please see https://github.com/hpaluch/osfs for details.
+
+
+> Text below is kept for reference only. I now put all my OpenStack effort
+> to scripted setup in https://github.com/hpaluch/osfs  project.
 
 * it is default distribution used on OpenStack (OpenDev) infrastructure
 * guides are most up-to-date for Ubuntu, for example from https://docs.openstack.org/install-guide/environment-packages-ubuntu.html (Nov 2023):
