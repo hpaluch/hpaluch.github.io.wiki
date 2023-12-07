@@ -211,7 +211,7 @@ and `/backup_disk` is exFAT partition on my backup disk (Seagate 1TB HDD).
 > WARNING!
 >
 > Do NOT use partclone.btrfs (BTRFS support)! It will corrupt data!
-> - see https://forum.manjaro.org/t/cannot-clone-btrfs-boot-drive-with-clonezilla/78836/24
+> - try check `btrfsck --readonly PATH_TO_DEVICE` before clone and on unpacked clone
 > - verified this problem for partclone version `0.3.23+repack-1`
 >
 > Use rather tar (with `--numeric-owner` !!!) or `cpio`
