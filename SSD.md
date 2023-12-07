@@ -205,14 +205,22 @@ or other installed Linux.
 It is theoretically easy to refresh all SSD cells (using `badblocks`), but we should
 skip unused blocks to to not wear SSD TBW too quickly. Here `partclone` come to rescue.
 
-My example - where `/dev/sda11` is BTRFS partition with Arch Linux on Kingston SA400 SSD,
+My example - where `/dev/sda11` is ext4 partition with Arch Linux on Kingston SA400 SSD,
 and `/backup_disk` is exFAT partition on my backup disk (Seagate 1TB HDD).
+
+> WARNING!
+>
+> Do NOT use partclone.btrfs (BTRFS support)! It will corrupt data!
+> - see https://forum.manjaro.org/t/cannot-clone-btrfs-boot-drive-with-clonezilla/78836/24
+> - verified this problem for partclone version `0.3.23+repack-1`
+>
+> Use rather tar (with `--numeric-owner` !!!) or `cpio`
 
 - backup:
 
   ```shell
   cd /backup_disk
-  partclone.btrfs -c -d -N -s /dev/sda11 | zstd -1 > sda11-archlinux-btrfs.img.zst
+  partclone.ext4 -c -d -N -s /dev/sda11 | zstd -1 > sda11-archlinux-ext4.img.zst
   ```
 
   - you can watch transfer rate while clone (`-c` parameter) is in progress - I often
@@ -223,7 +231,7 @@ and `/backup_disk` is exFAT partition on my backup disk (Seagate 1TB HDD).
   ```shell
   cd /backup_disk
   # command below is DESTRUCTIVE! Will overwrite partition /dev/sda11 !
-  zstdcat sda11-archlinux-btrfs.img.zst | partclone.btrfs -r -d -N -s - -o /dev/sda11
+  zstdcat sda11-archlinux-ext4.img.zst | partclone.ext4 -r -d -N -s - -o /dev/sda11
   ```
   - in my case even restore (write) rate was around `5 GB/min` which is `5000/60= 83 MB/s`,
     much better than read rate before...
