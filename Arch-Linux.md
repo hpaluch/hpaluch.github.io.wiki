@@ -19,6 +19,17 @@ So in future I will have only 2 options:
    Especially systemd case is painful remainder to all its preachers that it is necessary for Unix
    system to work - so how could BSDs run without systemd? Miracle?
 
+# Shortcomings of Arch Linux
+
+Several complex packages are missing or challenging on Arch Linux:
+
+* GitLab - no official Omnibus packages, you have to carefully follow
+  custom installation guide at: https://wiki.archlinux.org/title/GitLab
+* OpenStack - installation (Host!) is entirely missing as one can see
+  an empty chapter: https://wiki.archlinux.org/title/OpenStack#Deploy_OpenStack
+  (all remainder of Wiki describes Guest images, but not Host installation).
+  There are several AUR packages at the begining, but without guide you are done.
+
 # Pacman basics
 
 Pacman is Arch Linux's Package manager. Nice feature is that it is fast.
