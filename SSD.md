@@ -232,7 +232,7 @@ Backup script `backup-partclone.sh`
 set -eu
 # EXT4 filesystem UUID to backup (you can see it with "lsblk -f", or tune2fs -l /dev/PARTITION")
 fsuuid=5cb3bf8e-f456-4a4e-86df-f5447d8d9d99
-dev_link=/dev/disk/by-partuuid/$fsuuid
+dev_link=/dev/disk/by-uuid/$fsuuid
 [ -L "$dev_link" ] || {
 	echo "ERROR: '$dev_link' is not symlink" >&2
 	exit 1
