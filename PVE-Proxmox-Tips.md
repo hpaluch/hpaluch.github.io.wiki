@@ -467,3 +467,23 @@ and same Debian 11 VM on ext4:
   ```
   - results are very consistent - on 2nd run just +/-1second.
 
+# Disable KSM
+
+Kernel Samepage Merging (KSM) attempt to dedpulicated same memory pages of VMs. However it comes
+at the expense of CPU usage. Because I have only 2 cores and I rarely run more than 1 VM I disable
+it by following: https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM)
+
+- script `./disable-ksm.sh`
+
+```shell
+#!/bin/bash
+# https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM)
+set -xeuo pipefail
+systemctl disable --now ksmtuned
+echo 2 > /sys/kernel/mm/ksm/run
+exit 0
+```
+
+
+
+
