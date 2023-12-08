@@ -1,0 +1,110 @@
+# Ubuntu LTS debloat
+
+Here is what I do with every Ubuntu 22.04 LTS VM after installation:
+
+
+* Most important: comment out all `pam_motd` lines in:
+  - `/etc/pam.d/login`
+  - `/etc/pam.d/sshd`
+  - example from `/etc/pam.d/login`:
+    ```
+    # comment out garbage below: it runs bloat from /etc/update-motd.d/ on EVERY LOGIN!
+    #session    optional   pam_motd.so motd=/run/motd.dynamic
+    #session    optional   pam_motd.so noupdate
+    ```
+
+* uninstall useless crap - WITHOUT ANY WARRANTY:
+  
+  ```shell
+  apt-get purge snapd pollinate unattended-upgrades apport apport-symptoms bolt needrestart wireless-regdb
+  apt-get purge lxd-agent-loader modemmanager motd-news-config multipath-tools packagekit\* open-iscsi
+  apt-get purge update-notifier-common sosreport libx11-6 fwupd fwupd-signed irqbalance
+  # if you are not using Public cloud:
+  apt-get purge cloud-\*
+  # if you are not usign encrypted partitions:
+  sudo apt-get purge cryptsetup\*
+  # when using Linux as VM (no firmware needed):
+  # NOTE: This also removes some metapackages (but they are not strictly needed)
+  apt-get purge linux-firmware \*-microcode firmware-sof-signed
+  # when running under KVM:
+  apt-get purge open-vm-tools && apt-get install qemu-guest-agent
+  ```
+
+* ensure that main bloat is not installed again:
+  - create file `/etc/apt/preferences.d/block_bloat.pref` with
+    contents (see https://askubuntu.com/questions/75895/how-to-forbid-a-specific-package-to-be-installed):
+  
+  ```
+  Package: snapd pollinate unattended-upgrades apport apport-symptoms bolt needrestar
+  Pin: release ""
+  Pin-Priority: -1
+  
+  Package: cloud-guest-utils cloud-init cloud-initramfs-copymods cloud-initramfs-dyn-netconf
+  Pin: release ""
+  Pin-Priority: -1
+  ```
+
+* now remove not needed dependencies:
+  ```shell
+  sudo apt-get autoremove --purge
+  ```
+
+* disable resume on swap:
+    
+  ```shell
+  echo "RESUME=none" | sudo tee /etc/initramfs-tools/conf.d/noresume.conf
+  sudo update-initramfs -u
+  ```
+
+* disable systemd timers:
+  ```shell
+  sudo systemctl list-timers
+  sudo systemctl mask motd-news.timer apt-daily.timer fwupd-refresh.timer \
+        dpkg-db-backup.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer fstrim.timer
+  ```
+  - NOTE: You should always *keep* `systemd-tmpfiles-clean.timer` it is important job that
+    manages directories under ramdisk `/run/` location (!)
+
+
+Stop renaming network interface:
+- append `net.ifnames=0` to `/etc/default/grub`, full example (with other options):
+  ```shell
+  GRUB_CMDLINE_LINUX_DEFAULT="net.ifnames=0 mitigations=off video=Virtual-1:800x600"
+  # Uncomment to disable graphical terminal (grub-pc only)
+  GRUB_TERMINAL=consol
+  ```
+- update `/boot/grub/grub.cfg` with:
+  ```shell
+  sudo update-grub
+  ```
+- rename interface from `enXXX` to `eth0` in `/etc/netplan/00-installer-config.yaml`
+- here is example content:
+  ```yaml
+  network:
+    ethernets:
+      eth0:
+        dhcp4: true
+    version: 2
+  ```
+- run `sudo netplan --debug generate`
+- reboot with `sudo reboot`
+- as bonus you can extend `/etc/issue` to show assigned IP address on local console:
+  ```shell
+  echo 'IP: eth0: \4{eth0}' | sudo tee -a /etc/issue
+  ```
+
+Optional: here is additional stuff I find useful:
+
+```shell
+# vim install "vim.basic"
+sudo apt-get install curl wget mc lynx vim man
+# set vim as default editor
+sudo update-alternatives --list editor
+sudo update-alternatives --set editor /usr/bin/vim.basic
+```
+
+- note: sometimes you have to uncomment `set background=dark` in `/etc/vim/vimrc`
+  to get bright foreground colors on dark background (but sometimes it works right away).
+
+
+

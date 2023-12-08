@@ -186,6 +186,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Quick GitLab setup]]
 
 * Ubuntu
+  * [[Ubuntu debloat]]
   * [[Fix printing on LaserJet 1100A]]
   * [[Using autofs to mount ISO images]]
   * [[Using free OCR in Ubuntu]]
