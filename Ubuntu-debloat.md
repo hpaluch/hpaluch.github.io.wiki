@@ -66,7 +66,7 @@ Here is what I do with every Ubuntu 22.04 LTS VM after installation:
     manages directories under ramdisk `/run/` location (!)
 
 
-Stop renaming network interface:
+Optional: stop insane renaming network interface:
 - append `net.ifnames=0` to `/etc/default/grub`, full example (with other options):
   ```shell
   GRUB_CMDLINE_LINUX_DEFAULT="net.ifnames=0 mitigations=off video=Virtual-1:800x600"
@@ -106,5 +106,29 @@ sudo update-alternatives --set editor /usr/bin/vim.basic
 - note: sometimes you have to uncomment `set background=dark` in `/etc/vim/vimrc`
   to get bright foreground colors on dark background (but sometimes it works right away).
 
+Optional: use readable fonts on local console:
+- here is diff:
+  ```diff
+  diff -u /etc/default/console-setup{.orig,}
+  --- /etc/default/console-setup.orig	2023-12-08 08:16:43.525637124 +0000
+  +++ /etc/default/console-setup	2023-12-08 08:16:51.002016081 +0000
+  @@ -7,7 +7,7 @@
+   CHARMAP="UTF-8"
+   
+   CODESET="guess"
+  -FONTFACE="Fixed"
+  +FONTFACE="VGA"
+   FONTSIZE="8x16"
+   
+   VIDEOMODE=
+  ```
 
+# Summary
+
+*After so much suffering, why I still use Ubuntu LTS?*
+
+- Because it is last freely available LTS Linux distribution (you know what
+  happened to CentOS and you likely know that, for example, Debian is actually rolling distribution -
+  comparable to CentOS in that regard). Note: openSUSE LEAP is NOT LTS - you have to upgrade every year.
+- also OpenStack uses Ubuntu LTS as reference platform.
 
