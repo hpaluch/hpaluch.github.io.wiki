@@ -211,27 +211,62 @@ and `/backup_disk` is exFAT partition on my backup disk (Seagate 1TB HDD).
 > WARNING!
 >
 > Do NOT use partclone.btrfs (BTRFS support)! It will corrupt data!
-> - try check `btrfsck --readonly PATH_TO_DEVICE` before clone and on unpacked clone
+> - try check `btrfsck --readonly PATH_TO_DEVICE` before clone and on unpacked clone, but
+>   be sure to unpack clone on EMPTY disk (zeored) - otherwise the old data will remain and check will 
+>   pass even when clone is broken(!)
 > - verified this problem for partclone version `0.3.23+repack-1`
 >
 > Use rather tar (with `--numeric-owner` !!!) or `cpio`
 
-- backup:
+Here is my example:
 
-  ```shell
-  cd /backup_disk
-  partclone.ext4 -c -d -N -s /dev/sda11 | zstd -1 > sda11-archlinux-ext4.img.zst
-  ```
+- test OS has ext4 filesystem with UUID `5cb3bf8e-f456-4a4e-86df-f5447d8d9d99`
+- do not forget to create subdirectory: `mkdir -p partclone` (relative to script directory)
+  where backup will be store
 
-  - you can watch transfer rate while clone (`-c` parameter) is in progress - I often
-    see something as ugly as `1.5GB/min` which is `1500 / 60 = 25 MB/s`
+Backup script `backup-partclone.sh`
+
+```shell
+#!/bin/bash
+
+set -eu
+# EXT4 filesystem UUID to backup (you can see it with "lsblk -f", or tune2fs -l /dev/PARTITION")
+fsuuid=5cb3bf8e-f456-4a4e-86df-f5447d8d9d99
+dev_link=/dev/disk/by-partuuid/$fsuuid
+[ -L "$dev_link" ] || {
+	echo "ERROR: '$dev_link' is not symlink" >&2
+	exit 1
+}
+dev=$(readlink -f "$dev_link")
+[ -b "$dev" ] || {
+	echo "ERROR: Resolved link '$dev_link' -> '$dev' is not block device" >&2
+	exit 1
+}
+
+# verify that filesystem is not mounted
+if mount | awk '{print $1 }' | fgrep -qx $dev;then
+	echo "ERROR: Device '$dev' is mounted"'!' >&2
+	exit 1
+fi
+set -o pipefail
+cd `dirname $0`
+t=partclone/pvessd-x2-oss2-50gb-`date '+%Y%m%d-%H%M'`.img.zstd
+set -x
+partclone.ext4 -c -d -N -s  $dev | zstd -1 > $t
+zstdcat $t | partclone.info -s - 2> $t.info.txt
+exit 0
+```
+
+- you can watch transfer rate while clone (`-c` parameter) is in progress - I often
+  see something as ugly as `1.5GB/min` which is `1500 / 60 = 25 MB/s`
 
 - restore - *double check partition name!!*:
 
   ```shell
   cd /backup_disk
-  # command below is DESTRUCTIVE! Will overwrite partition /dev/sda11 !
-  zstdcat sda11-archlinux-ext4.img.zst | partclone.ext4 -r -d -N -s - -o /dev/sda11
+  # commands below are DESTRUCTIVE! Replace /dev/sdbX with your target partition!
+  blkdiscard -vf /dev/sdbX
+  zstdcat partclone/pvessd-x2-oss2-50gb-20231208-0715.img.zstd | partclone.ext4 -r -N -s - -o /dev/sdbX
   ```
   - in my case even restore (write) rate was around `5 GB/min` which is `5000/60= 83 MB/s`,
     much better than read rate before...
