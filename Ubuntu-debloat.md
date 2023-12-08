@@ -16,6 +16,8 @@ Here is what I do with every Ubuntu 22.04 LTS VM after installation:
 * uninstall useless crap - WITHOUT ANY WARRANTY:
   
   ```shell
+  # NOTE: apt forgets to stop unattended-upgrades causing failure to remove it, so we must stop it ourselfs
+  sudo systemctl stop unattended-upgrades
   apt-get purge snapd pollinate unattended-upgrades apport apport-symptoms bolt needrestart wireless-regdb
   apt-get purge lxd-agent-loader modemmanager motd-news-config multipath-tools packagekit\* open-iscsi
   apt-get purge update-notifier-common sosreport libx11-6 fwupd fwupd-signed irqbalance
@@ -66,7 +68,7 @@ Here is what I do with every Ubuntu 22.04 LTS VM after installation:
     manages directories under ramdisk `/run/` location (!)
 
 
-Optional: stop insane renaming network interface:
+Optional: stop insane renaming of network interface(s):
 - append `net.ifnames=0` to `/etc/default/grub`, full example (with other options):
   ```shell
   GRUB_CMDLINE_LINUX_DEFAULT="net.ifnames=0 mitigations=off video=Virtual-1:800x600"
@@ -130,5 +132,7 @@ Optional: use readable fonts on local console:
 - Because it is last freely available LTS Linux distribution (you know what
   happened to CentOS and you likely know that, for example, Debian is actually rolling distribution -
   comparable to CentOS in that regard). Note: openSUSE LEAP is NOT LTS - you have to upgrade every year.
+  Additionally SUSE want to kill LEAP (at the end of 2025) and replace it with read-only container non-sense
+  called [ALP](https://news.opensuse.org/2023/06/06/leap-15.6-annoucement/).
 - also OpenStack uses Ubuntu LTS as reference platform.
 
