@@ -43,12 +43,12 @@ Here is what I do with every Ubuntu 22.04 LTS VM after installation:
     contents (see https://askubuntu.com/questions/75895/how-to-forbid-a-specific-package-to-be-installed):
   
   ```
-  Package: snapd pollinate unattended-upgrades apport apport-symptoms bolt needrestar
-  Pin: release ""
+  Package: snapd pollinate unattended-upgrades apport apport-symptoms bolt needrestart
+  Pin: release *
   Pin-Priority: -1
   
   Package: cloud-guest-utils cloud-init cloud-initramfs-copymods cloud-initramfs-dyn-netconf
-  Pin: release ""
+  Pin: release *
   Pin-Priority: -1
   ```
 
