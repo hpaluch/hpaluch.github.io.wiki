@@ -104,8 +104,9 @@ Optional: stop insane renaming of network interface(s):
 Optional: here is additional stuff I find useful:
 
 ```shell
+# sysstat - provides useful programs: pidstat, iostat,...
 # vim install "vim.basic"
-sudo apt-get install curl wget mc lynx vim man
+sudo apt-get install curl wget mc lynx vim man sysstat
 # set vim as default editor
 sudo update-alternatives --list editor
 sudo update-alternatives --set editor /usr/bin/vim.basic
