@@ -31,6 +31,12 @@ Here is what I do with every Ubuntu 22.04 LTS VM after installation:
   # when running under KVM:
   apt-get purge open-vm-tools && apt-get install qemu-guest-agent
   ```
+  - NOTE: `pollinate` is less knowns spyware - it sends OS info to Canonical's servers (privacy mare) and fetches
+    entropy (security mare) on *every boot*:
+    - see https://chasersystems.com/blog/entropy.ubuntu.com-giveth-and-taketh-away/
+    - and also (from above site): https://www.metzdowd.com/pipermail/cryptography/2016-November/030869.html
+    - references absurd patch "to detect 'abuse'" - abuse from Canonical(?)
+      - https://bazaar.launchpad.net/~pollinate/pollinate/trunk/revision/333
 
 * ensure that main bloat is not installed again:
   - create file `/etc/apt/preferences.d/block_bloat.pref` with
