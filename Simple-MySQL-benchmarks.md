@@ -56,6 +56,54 @@ Guest Setup:
   ```
 * tested MySQL/MariaDB version: `MySQL 5.5.56 MariaDB`
 
+> WARNING!
+>
+> According to http://www.tocker.ca/plan-to-remove-sql-bench-from-mysql-5-7.html
+> > In the MySQL team, we are planning to remove sql-bench from the MySQL 5.7 sources.
+>
+> > My Note: poor Oracle is fixing things by removing them - maybe inspired  by systemd - which
+> > "fixed" incorrect StandardOutput behaviour with syslog(2) by removing Syslog output entirely, see
+> > - https://github.com/systemd/systemd/pull/15812
+> > - https://github.com/systemd/systemd/issues/15807
+>
+> To quickly install test-ATIS from sources, try:
+>
+> ```shell
+> mkdir -p ~/src
+> cd ~/src
+> curl -fLO https://downloads.mysql.com/archives/get/p/23/file/mysql-5.6.51.tar.gz
+> cd mysql-5.6.51/sql-bench/
+> mkdir -p ~/sql-bench
+> # have no clue why these files have bogus .sh suffix that is removed on install...
+> for i in bench-init.pl.sh server-cfg.sh test-ATIS.sh;do  cp $i ~/sql-bench/${i%%.sh};done
+> chmod +x ~/sql-bench/test-ATIS 
+> find Data/ATIS/ | cpio -pvdm ~/sql-bench/
+> ```
+>
+> Now you need to manually install several perl packages + mysql (or maria) server:
+>
+> ```shell
+> # for Ubuntu 22.04 LTS
+> sudo apt-get install libdbi-perl libdbd-mysql-perl mariadb-server
+> ```
+>
+> Example running test-ATIS under Ubuntu 22.04 LTS:
+> ```shell
+> sudo mysql -e 'create database test'
+> cd ~/sql-bench/
+> sudo ./test-ATIS
+> ```
+> WARNING! There are some reports on colission with reserved word `rank`, if your MySQL is too new!
+> According to:
+> > http://monty-says.blogspot.com/2018/04/congratulations-to-oracle-on-mysql-80.html
+> The problem affects:
+> - (now) Oracle MySQL 8+
+> - but MariaDB users are lucky:
+> > MariaDB also has 'rank' as a keyword in 10.2 and 10.3 but one can still use it as an identifier.
+>
+> I have verified that on Ubuntu 22.04 LTS and package `mariadb-server` version `10.6.12-0ubuntu0.22.04.1`
+> the `test-ATIS` works without problems.
+
 Run following test MySQL (MariaDB) test:
 ```bash
 cd /usr/share/sql-bench
