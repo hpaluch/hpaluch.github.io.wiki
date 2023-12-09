@@ -1,13 +1,13 @@
 # BTRFS
 
-BTRFS is official open-source alternative to ZFS (which is licensed under CDDL and Oracle generally
-does not like this open-source version anymore) from Oracle.
+BTRFS is official open-source alternative to ZFS (ZFS was open sourced under CDDL license by Sun but closed 
+later by Oracle so there is friction and doubt if it is legally "safe" to use it) from Oracle.
 
 Benefits:
 - official open-source from Oracle
 - included in standard kernel (no license issues)
-- very easy management and mount of sub-volumes (unlike ZFS where you have to export/import and all of complex
-  tricks when you want just temporarily mount some volume elsewhere).
+- very easy management and mount of sub-volumes (unlike ZFS where you have to export/import and use complex
+  commands when you want just temporarily mount some ZFS volume elsewhere).
 
 Problems:
 - MySQL performance is very slow:
@@ -16,9 +16,8 @@ Problems:
   group quota will slow down whole filesystems when you have more than few snapshots...)
   - unlike that ZFS is always properly reporting both sub-volume usage and fragmentation level
 - may corrupt filesystem when disk is full
-- actual reported free space may not be available due fragmentation and disk filesystem
+- reported free space may not be available due fragmentation and disk filesystem
   may become full even when free space exists.
-
 
 # MySQL on BTRFS in depth
 
@@ -47,7 +46,7 @@ There are some things that really puzzles me (why `nobarrier` is _slower_ ?).
 However found this thread:
 - https://www.phoronix.com/forums/forum/software/general-linux-open-source/1198333-btrfs-seeing-some-nice-performance-improvements-for-linux-5-9/page4
 
-Where is reommended:
+Where is recommended:
 ```
 innodb_doublewrite = 0
 innodb_flush_method = O_DSYNC
