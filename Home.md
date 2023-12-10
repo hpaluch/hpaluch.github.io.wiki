@@ -208,7 +208,8 @@ Here shall be published my tips manuals and tutorials.
   * [[Containers in Proxmox VE]]
   * [[Quick ESXi 6.5 review]]
   * [[Ovftool]]
-  * [[XenServer 7.4]]
+  * [[XenServer 7.4]] - Xen based distribution from Citrix
+  * [[XCP ng]] - another Xen based distribution - alternative to Xen Server from Vates
   * [[oVirt 4]]
   * [[Simple MySQL benchmarks]]
   * [[Hypervisor Memory overcommit tests]]
