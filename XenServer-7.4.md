@@ -112,6 +112,10 @@ Cons:
 > for example here:
 > - official homepage https://xenproject.org
 > - Debian Host+guest guide: https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide
+>
+> There is also alternative to XenServer, here:
+> - https://xcp-ng.org/
+> Did not try yet, but surely will do...
 
 # Tips
 
