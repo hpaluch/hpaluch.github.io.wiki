@@ -2,6 +2,9 @@ XenServer 7.4 is complete virtualization package from Citrix Systems.
 Citrix [acquired XenSource in 2007](https://www.cnet.com/news/citrix-to-buy-virtualization-company-xensource-for-500-million/).
  It uses well known Xen hypervisor (which is often used in public cloud - including Amazon AWS or few years ago in Rackspace etc.) - see About page on https://www.xenproject.org/about-us.html for more details.
 
+
+
+
 Notable highlights:
 * very comfortable Windows installation (IDE drivers on install, automatic drivers replacement by Guest tools
   after install)
@@ -103,6 +106,12 @@ Cons:
   This function is no longer available.
   ```
   What?
+
+> However Xen *Hypervisor* (which also contains basic CLI commands) is still entirely free and will likely
+> stay free thanks to GPL that applies to Linux kernel. You can find more information on Xen Hypervisor
+> for example here:
+> - official homepage https://xenproject.org
+> - Debian Host+guest guide: https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide
 
 # Tips
 
