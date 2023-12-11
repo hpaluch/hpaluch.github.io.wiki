@@ -32,6 +32,13 @@ Host Hardware:
 * 8GB RAM
 * 480GB SSD disk KINGSTON SA400S37480G (`/dev/sdb` in this guide)
 
+Software:
+- Host OS: `Debian GNU/Linux 12 (bookworm)`
+- main Xen packages (stock Debian 12 repository)
+  - `xen-hypervisor-4.17-amd64 4.17.2+76-ge1f9cb16e2-1~deb12u1`
+  - `xen-system-amd64 4.17.2+76-ge1f9cb16e2-1~deb12u1`
+  - `xen-tools 4.9.2-1`
+
 I used these initial partitions:
 - scheme MBR
 - /dev/sdb1, 50GB, ext4, root / - intentionally larger than in wiki, to hold install ISO images for HVM guests
@@ -492,7 +499,9 @@ on `/opt/isos/xen-drivers.iso` which is mounted as second IDE DVD Drive under Wi
    - you should see name like `XEN PV DISK SCSI disk device`
    - expand Network Adapters
    - you should see `Xen Net Device Driver`
-7. Note: is mouse still jerky and sometimes after a while there appear two cursors one lagging.
+7. Also if `usb=1` and `usbdevice=['tablet']` was specified in .cfg, it should
+   fix problem with "second lagging mouse pointer".
+
 
 If something go wrong you can merge snapshot and create it again using:
 ```shell
@@ -517,6 +526,21 @@ Additionally there are also XCP-ng drivers:
 - not yet tested.
 
 And finally XenServer (or its XenCenter) drivers (that can be even enabled via Windows Updates).
+
+# TODO
+
+Research LVM-thin support. Should be there since xen-tools 4.8+:
+- https://github.com/xen-tools/xen-tools/issues/47
+- https://github.com/xen-tools/xen-tools/commit/5587dc796a24d6b7c7d71b63b9944568c57fc5fd
+
+> Add support for LVM thin provisioning
+>
+> This adds a parameter '--lvm_thin' to xen-create-image that allows you
+> to specify the thin pool where the thin logical volumes will be
+> created.
+>
+> If '--lvm_thin' is not specified, nothing will change and thick
+> provisioned volumes will be created.
 
 # Resources
 
