@@ -52,7 +52,8 @@ After install I installed sudo using `apt-get install sudo`
 
 Installed some essential stuff:
 ```shell
-sudo apt-get install lvm2 man vim curl mc lynx wget tmux bash-completion
+# gdisk - contains sgdisk that can wipe MBR & GPT signatures
+sudo apt-get install lvm2 man vim curl mc lynx wget tmux bash-completion gdisk
 # logout and login to get working bash-completion
 exit # or Ctrl-D and login again
 # make vim default editor:
@@ -359,4 +360,154 @@ xvda2
      ext4   1.0         ada56ead-07c7-468f-9f66-0a032354e7e1    6.5G    11% /
 ```
 
+# Installing HVM Guest - Windows
+
+Windows do not support Xen PV so HVM is only choice. I will try "Windows server 2008R2 Trial" image
+`7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso` that is still available:
+- https://archive.org/download/wserver2008r2/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso
+- parent webpage: https://archive.org/details/wserver2008r2
+- WITHOUT ANY WARRANTY!
+
+I stored it on Host as:
+- `/opt/isos/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso`
+
+Now we have to follow:
+- https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#Creating_a_Windows_HVM_.28Hardware_Virtualized.29_Guest
+
+First create LV (Logical Volume) - unlike PV guest it will represent whole virtual disk including partition
+table completely managed by guest (using `xen` VG - Volume Group):
+
+```shell
+$ sudo lvcreate -n win2008r2 -L 40G xen
+
+  Logical volume "win2008r2" created.
+
+$ sudo lvs xen
+
+  LV            VG  Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert
+  deb12-pv-disk xen -wi-a-----   8.00g
+  deb12-pv-swap xen -wi-a----- 512.00m
+  ubu22-pv-disk xen -wi-a-----   8.00g
+  ubu22-pv-swap xen -wi-a----- 512.00m
+  win2008r2     xen -wi-a-----  40.00g
+```
+
+Additionally we have to MANUALLY prepare ISO with PV drivers (some of them - boot disk
+are nearly impossible to change later). To prepare PV drivers ISO do this:
+
+```shell
+sudo apt-get install mkisofs
+mkdir -p ~/pvdrivers/downloads
+cd ~/pvdrivers/downloads
+for i in bus cons hid iface net vbd vif vkbd;do curl -fLO https://xenbits.xen.org/pvdrivers/win/xen$i.tar;done
+mkdir ../image
+for i in *.tar;do tar xf $i -C ../image/;done
+cd ../image
+curl -FLO https://web.archive.org/web/20160612060810if_/http://updates.software-univention.de/download/addons/gplpv-drivers/gplpv_Vista2008x64_signed_0.11.0.373.msi
+cd ..
+mkisofs -o xen-drivers.iso -V XEN_DRIVERS -r -J image/
+cp xen-drivers.iso /opt/isos/
+```
+
+Now we have to create "Domain" (or VM) definition, file `/etc/xen/win2008r2.cfg` with contents:
+
+```cfg
+# /etc/xen/win2008r2.cfg
+# from: https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#Creating_a_Windows_HVM_.28Hardware_Virtualized.29_Guest
+type = 'hvm'
+memory = 4096
+vcpus = 1
+name = "win2008r2-hv"
+vif = ['bridge=xenbr0,type=vif']
+disk = [
+	'phy:/dev/xen/win2008r2,hda,w',
+	'file:/opt/isos/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso,hdc:cdrom,r',
+	'file:/opt/isos/xen-drivers.iso,hdd:cdrom,r'
+]
+xen_platform_pci = 1
+acpi = 1
+device_model_version = 'qemu-xen'
+boot="d"
+sdl=0
+serial='pty'
+vnc=1
+vnclisten=""
+vncpasswd=""
+```
+
+Please note that key to use PV drivers later is this:
+```
+xen_platform_pci = 1
+```
+It will expose Xen PV support on PCI which will let Xen pv drivers to hook on Windows boot.
+See https://wiki.xenproject.org/wiki/Xen_Linux_PV_on_HVM_drivers#Enable_or_disable_Xen_Project_PVHVM_drivers_from_dom0
+
+Start guest using:
+```shell
+sudo xl create /etc/xen/win2008r2.cfg
+```
+On your Client Machine (tested openSUSE LEAP 15.5 running XFce) run VNC client:
+```shell
+sudo zypper in tigervnc
+vncviewer IP_OF_XEN_HOST:5900
+```
+TIP: Use F8 to display TigerVNC menu where you can send Ctrl-Alt-Del and other special keys.
+
+
+And install Windows server as usual. Thanks to IDE emulation there should be no problem with supported
+hardware - both emulated target disk and installation DVD should be working.
+
+> NOTE: Anytime Windows blank screen or reboot there will be disconnect from VNC.
+> In such case just run `vncviewer` again.
+
+Also note that Guest mouse is often lagging (until PV drivers are installed) so you may accidentaly
+click outside guest Window - be careful...
+
+## PV-HVM - installing PV drivers in HVM guest
+
+Windows Guest works fine, but under IDE emulation the speed is limited to 3MB/s (basic PIO mode on emulated
+IDE) which is not much fun. So w need to install PV Drivers. Such HVM guest with installed PV drivers
+is sometimes called PVHVM.
+
+WARNING! In case of Windows Server 2008r2 only this driver worked without problem:
+- https://web.archive.org/web/20160612060810if_/http://updates.software-univention.de/download/addons/gplpv-drivers/gplpv_Vista2008x64_signed_0.11.0.373.msi
+
+If you followed my instructions you should have `gplpv_Vista2008x64_signed_0.11.0.373.msi` includded
+on `/opt/isos/xen-drivers.iso` which is mounted as second IDE DVD Drive under Windows guest.
+
+*Strongly recommended*:
+
+1. shutdown Windows guest
+2. Create LVM snapshot:
+   ```shell
+   sudo lvcreate --snapshot --size 20g --name snap-win2008r2 xen/win2008r2
+   ```
+3. Start Windows VM
+4. Now simply run `gplpv_Vista2008x64_signed_0.11.0.373.msi` from second DVD
+5. It will ask for restart - confirm
+6. Finally verify that both LAN driver and HDD driver is PV:
+   - run Device Manager (`devmgmt.msc`)
+   - expand Disk Drives
+   - you should see name like `XEN PV DISK SCSI disk device`
+   - expand Network Adapters
+   - you should see `Xen Net Device Driver`
+7. Note: is mouse still jerky and sometimes after a while there appear two cursors one lagging.
+
+If something go wrong you can merge snapshot and create it again using:
+```shell
+# Stop VM before merging snapshot!!!
+# How to revert and again create snapshot
+sudo lvconvert --merge /dev/xen/snap-win2008r2
+sudo lvcreate --snapshot --size 20g --name snap-win2008r2 xen/win2008r2
+```
+When done you may edit `/etc/xen/win2008r2.cfg` and 
+- replace `boot="d"`
+- with `boot="c"`
+to boot directly from HDD.
+
+Using official drivers:
+- I had on luck with: https://xenbits.xen.org/pvdrivers/win/
+- Windows 2008R2 is saying that there is no signature or invalid signature
+- some resources
+  - https://xcp-ng.org/forum/topic/3174/windows-pv-hvm-pvhvm-pvhv1-pvhv2-a-little-mess
 
