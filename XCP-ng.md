@@ -236,5 +236,8 @@ is really free and what is proprietary), namely:
   source to be able to use it.
 * there is also free Windows GUI app XCP-ng Center (based on old XenCenter source from XenServer package),
   https://github.com/xcp-ng/xenadmin - but last commit is 3 years old (2020). Again I feel conflict of interest there.
+  and also quoting https://xcp-ng.org/forum/topic/3174/windows-pv-hvm-pvhvm-pvhv1-pvhv2-a-little-mess/23
+
+  > Also, as stated in https://xcp-ng.org/docs/management.html XCP-ng Center is only community supported so not having all bells and whistles 
 
 

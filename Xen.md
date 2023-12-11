@@ -429,6 +429,9 @@ acpi = 1
 device_model_version = 'qemu-xen'
 boot="d"
 sdl=0
+# two lines below help to avoid lagging mouse pointer
+usb=1
+usbdevice=['tablet']
 serial='pty'
 vnc=1
 vnclisten=""
@@ -460,8 +463,6 @@ hardware - both emulated target disk and installation DVD should be working.
 > NOTE: Anytime Windows blank screen or reboot there will be disconnect from VNC.
 > In such case just run `vncviewer` again.
 
-Also note that Guest mouse is often lagging (until PV drivers are installed) so you may accidentaly
-click outside guest Window - be careful...
 
 ## PV-HVM - installing PV drivers in HVM guest
 
@@ -511,3 +512,14 @@ Using official drivers:
 - some resources
   - https://xcp-ng.org/forum/topic/3174/windows-pv-hvm-pvhvm-pvhv1-pvhv2-a-little-mess
 
+Additionally there are also XCP-ng drivers:
+- https://github.com/xcp-ng/win-pv-drivers/releases
+- not yet tested.
+
+And finally XenServer (or its XenCenter) drivers (that can be even enabled via Windows Updates).
+
+# Resources
+
+* https://xenbits.xen.org/docs/unstable/man/xl.cfg.5.html
+  - mentions ` usbdevice=['tablet']` that helps coordinate mouse pointer.
+ 
