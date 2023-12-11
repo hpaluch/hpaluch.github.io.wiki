@@ -1,14 +1,17 @@
 # Xen Hypervisor
 
-Xen hypervisor is first free Open Source virtualization for Linux. It is only Xen product that
-is really open source both formally and in spirit and it is included in several Linux distributions
-including Debian.  Homepage is on: https://xenproject.org/
+Xen hypervisor is first free Open Source virtualization for Linux. It is only
+Xen product that is really open source both formally and in spirit and it is
+included in several Linux distributions - for example in  Debian.
+Homepage is on: https://xenproject.org/
 
 On other side this project includes only simple CLI interface (mostly `xl` command). If you need central management
 and/or advanced features you need some additional layer:
 - [Ganeti](https://github.com/ganeti/ganeti) - open sourced from Google but now in "maintenance" mode. Also
   there was made unfortunate decision to create new tools in Haskell while core is written in Python.
-  This makes maintenance and possible development quote difficult.
+  This makes future maintenance and possible development quite difficult. Otherwise it has interesting
+  feature - using DRBD to replicate Guests disk for High-Availability. Please note that Ganeti originally
+  supported Xen only but later switched to KVM
 - [[XenServer 7.4]] - proprietary license
 - [[XCP-ng]] - server free but management software also under proprietary license
 
@@ -240,6 +243,9 @@ Tip: if you are quick enough you may see Py GRUB menu in action.
 
 Tip from guide: use `Ctrl`-`]` to escape console and `sudo xl console $vm` to attach again.
 
+> Please note that `xl console VM` has sometimes small issues (not expanding to size of parent
+> terminal or not detecting color support). However it is good enough for emergency administration.
+
 Unfortunately in my case there was problem with network card, on console:
 ```
 [FAILED] Failed to start networking…ce - Raise network interfaces.
@@ -314,9 +320,10 @@ $ sudo lvs xen
 So Logical Volume `LV` was created with VM name prefix (`deb12-pv`) and `-disk` suffix for
 root filesystem and `-swap` suffix for VM swap.
 
-Please note that Xen disk devices are normaly used _without_ partitions - so LV directly contains filesystem
+Please note that Xen disk devices are used directly _without_ partitions - so LV itself contains filesystem
 and/or swap. It is again mainly because there is no BIOS or UEFI (in case of PV) so there is no reason
-to introduce legacy partitioning. Here are few commands inside VM:
+to introduce legacy partitioning. Here are few commands inside VM to explain:
+
 ```shell
 $ lsblk 
 
