@@ -1,8 +1,7 @@
 # XCP-ng
 
 XCP-ng is alternative distribution that includes Xen Hypervisor, XAPI (Xen API - for remote control)
-that is basically alternative to XenServer.
-For XenServer see [[XenServer 7.4]] for details.
+that is basically alternative to XenServer.  In case XenServer see [[XenServer 7.4]] for details.
 
 > However advanced Web UI `Xen Orchestra` rquires registration and account - at least
 > for Updates (see below)
@@ -219,5 +218,23 @@ Now In Web UI:
   special drivers, etc. 
 - in my case console was not responding - I had to go to Advanced, use `Force Shutdown` and start again
 - then console worked I was able to Install Debian.
+
+# Gave Up
+
+I decided that XCP-ng (+ Web UI) is not for me. I simply don't like these murky licensing issues (what
+is really free and what is proprietary), namely:
+
+* Xen Hypervisor (page [[Xen]]) is (of course) free, but it provides only CLI command `xl` and there is no central
+  management.
+* XCP-ng server side is free, but it provides only server side with CLI command `xe` and XAPI. But
+  generally you need some client software to make it useful
+* Web Client XO Lite - which is free, is still not usable (Dec 2023) and there is clear conflict of interest (because
+  same vendor is providing XOA - so there is no interest to make XO Lite it better)
+* Web Client XOA may appear free from documentation but Appliance has attached proprietary license - you
+  have to register and/or pay to use all its features
+* XOA can be build from sources, but it is simply ridiculous - it is like demanding to build CentOS from
+  source to be able to use it.
+* there is also free Windows GUI app XCP-ng Center (based on old XenCenter source from XenServer package),
+  https://github.com/xcp-ng/xenadmin - but last commit is 3 years old (2020). Again I feel conflict of interest there.
 
 

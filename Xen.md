@@ -1,0 +1,336 @@
+# Xen Hypervisor
+
+Xen hypervisor is first free Open Source virtualization for Linux. It is only Xen product that
+is really open source both formally and in spirit and it is included in several Linux distributions
+including Debian.  Homepage is on: https://xenproject.org/
+
+On other side this project includes only simple CLI interface (mostly `xl` command). If you need central management
+and/or advanced features you need some additional layer:
+- [Ganeti](https://github.com/ganeti/ganeti) - open sourced from Google but now in "maintenance" mode. Also
+  there was made unfortunate decision to create new tools in Haskell while core is written in Python.
+  This makes maintenance and possible development quote difficult.
+- [[XenServer 7.4]] - proprietary license
+- [[XCP-ng]] - server free but management software also under proprietary license
+
+# Setup
+
+I will use bare-metal Debian 12 and follow https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#What_is_this_Xen_Project_software_all_about.3F
+
+However my guide will be a bit minimalist - I expect that you already have good knowledge of Debian Linux
+and experience with networks and virtualization in general.
+
+Host Hardware:
+* CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
+* MB: MS-7250
+* 8GB RAM
+* 480GB SSD disk KINGSTON SA400S37480G (`/dev/sdb` in this guide)
+
+I used these initial partitions:
+- scheme MBR
+- /dev/sdb1, 50GB, ext4, root / - intentionally larger than in wiki, to hold install ISO images for HVM guests
+- /dev/sdb2, 8GB, swap - same as RAM size
+
+After install I installed sudo using `apt-get install sudo`
+- using `visudo` I made these changes:
+  ```
+  # avoid DNS FQDN request on each sudo invocation
+  Defaults !fqdn
+  # become root without password
+  %sudo   ALL=(ALL:ALL) NOPASSWD:ALL
+  ```
+- and add my ordinary user to group `sudo` using:
+  ```shell
+  /usr/sbin/usermod -G sudo -a MY_USERNAME
+  ```
+
+Installed some essential stuff:
+```shell
+sudo apt-get install lvm2 man vim curl mc lynx wget tmux bash-completion
+# logout and login to get working bash-completion
+exit # or Ctrl-D and login again
+# make vim default editor:
+sudo update-alternatives --list editor
+sudo update-alternatives --set editor /usr/bin/vim.basic
+```
+
+Fixed terrible console font, change this in `/etc/default/console-setup`:
+```shell
+FONTFACE="VGA"
+```
+Optionally run `setupcon` on local console to apply this change now.
+
+After install use fdisk and fill remaining space with lvm2:
+
+```shell
+sudo fdisk /dev/sdb
+
+n # new partition
+p # primary
+3 # number
+First Sector # ENTER to confirm
+Last Sector  # ENTER to confirm
+t # change partition ID
+3 # partition number
+lvm # type
+v # verify
+p # print new partition table
+
+Device     Boot     Start       End   Sectors   Size Id Type
+/dev/sdb1  *         2048  97656831  97654784  46.6G 83 Linux
+/dev/sdb2        97656832 113281023  15624192   7.5G 82 Linux swap / Solaris
+/dev/sdb3       113281024 937703087 824422064 393.1G 8e Linux LVM
+
+w # write and quit
+```
+
+Then we will create PV (Physical volume) for LVM using:
+```shell
+sudo pvcreate /dev/sdb3
+sudo pvs
+  PV         VG      Fmt  Attr PSize    PFree   
+  /dev/sdb3          lvm2 ---  <393.12g <393.12g
+```
+Now we create empty VG (Volume Group) - will be used by Xen guests (VMs)
+```shell
+sudo vgcreate xen /dev/sdb3
+sudo vgs
+  VG      #PV #LV #SN Attr   VSize   VFree   
+  xen       1   0   0 wz--n- 393.11g  393.11g
+```
+
+Now we need to prepare Bridge interface so both Host and VMs can use same LAN card to
+access network (similar to Proxmox setup):
+- reconfigure grub to stop insane rename of interfaces. Here are my
+  changes in `/etc/default/grub` (the `net.ifnames=0` will stop rename of LAN cars)
+  ```shell
+  GRUB_DISTRIBUTOR=`lsb_release -i -s 2> /dev/null || echo Debian`" Test Xen"
+  GRUB_CMDLINE_LINUX_DEFAULT="net.ifnames=0 mitigations=off"
+  GRUB_TERMINAL=console
+  GRUB_DISABLE_OS_PROBER=true
+  ```
+- and run: `sudo update-grub`
+
+Before reboot prepare Bridge network configuration:
+- following: https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#Setup_Linux_Bridge_for_guest_networking
+- ensure that `brctl` is installed: `sudo apt-get install bridge-utils`
+- first backup: `sudo cp /etc/network/interfaces /root/`
+- and edit `/etc/network/interfaces` this way:
+  ```
+  source /etc/network/interfaces.d/*
+  
+  auto lo
+  iface lo inet loopback
+  
+  auto eth0
+  iface eth0 inet manual
+  
+  auto xenbr0
+  iface xenbr0 inet dhcp
+    bridge_ports eth0
+  ```
+- as bonus extend `/etc/issue` to show IP address:
+  ```shell
+  echo 'IP: xenbr0: \4{xenbr0}' | sudo tee -a /etc/issue
+  ```
+- now we need reboot to stop rename of network interfaces - ensure that you have working
+  local console access - in case when new network configuration will not work!
+- WARNING! In my case I got different IP address because Bridge `xenbr0` uses its own (different!)
+  MAC address - so DHCP server will assign different IP...
+
+Finally we can proceed to install Xen:
+- following https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#Installing_the_Xen_Project_Software
+  ```shell
+  sudo apt-get install xen-system-amd64
+  ```
+- now we have to update Grub configuration (our Debian12 host has to be booted as privileged VM
+  called `Domain-0`):
+  ```shell
+  sudo update-grub
+
+  Including Xen overrides from /etc/default/grub.d/xen.cfg
+  Warning: GRUB_DEFAULT changed to boot into Xen by default! Edit /etc/default/grub.d/xen.cfg to avoid this warning.
+  Generating grub configuration file ...
+  ...
+  ```
+- also notice that all kernels are printed two times - it is OK, because there is standard (non-Xen) configuration
+  and Xen enabled configuration for each kernel found
+- now again reboot - we have to boot Debian 12 Linux as Xen task...
+- ensure that you have selected Grub entry that ends with `Xen Hypervisor`
+- also notice that on loading there is first line:
+  ```
+  Loading Xen
+  ```
+- followed by common: `Loading linux-X.Y.Z`
+- after boot you can find that our Linux is loaded as privileged VM (called `Domain-0` in Xen jargon).
+  The `Domain-0` is only VM that has direct access to hardware (with some exception like SR-IOV, but let's
+  keep things simple).
+
+Most Xen tasks use CLI command `xl`.
+- to list VMs (called Domains) use:
+  ```shell
+  sudo xl list
+  
+  Name                                        ID   Mem VCPUs	State	Time(s)
+  Domain-0                                     0  7977     2     r-----      17.7
+  ```
+- and that's OK - we are actually inside that VM called `Domain-0` (!)
+
+# Create PV VM
+
+To create Debian VM easily we will follow:
+- https://wiki.xenproject.org/wiki/Xen_Project_Beginners_Guide#Creating_a_Debian_PV_.28Paravirtualized.29_Guest
+- in this case Para-virtualized (PV) - where Guest is aware that it is running as Xen and calling Xen hypervisor
+  when needed. It has advantage that no hardware virtualization support is required. But you can't use this
+  mode for Xen ignorant systems (Windows,...)
+- first install: `sudo apt-get install xen-tools`
+- now try to create first PV VM with Debian using our Volume Group VG `xen`:
+
+```shell
+sudo xen-create-image --hostname=deb12-pv --memory=512mb --vcpus=1 \
+  --lvm=xen --size=8gb --dhcp --pygrub --dist=bookworm
+```
+
+> What is PV Grub on PY Grub?
+>
+> In case of PV guests there is no BIOS (or UEFI) to load Grub and load kernel and initrd into memory.
+> For PV both must be loaded by Host (our bare-metal Debian 12). So there was implemented neat trick
+> called PV grub - which is able to _extract_ both kernel and initrd from Guest Image(!)
+>
+> Of course it was always troublesome - need to support all imaginable guest filesystems that contains
+> `/boot/grub/*` and properly parse entries from its `/boot/grub/menu.lst`.
+> 
+> To simplify these things there was later introduced Py GRUB - which is basically Xen aware GRUB. So
+> Xen no longer needs to extract kernel and initrd, but can directly boot this special Grub which will
+> carry all kernel booting work itself.
+
+
+At the end there will be printed root password, you can find it later
+by looking into `/var/log/xen-tools/deb12-pv.log` (log named by `--hostname` switch)
+
+Also notice that there was create Domain (=VM) configuration file
+as `/etc/xen/deb12-pv.cfg`
+
+To see all supported  distributions, please look at:
+- `/usr/share/xen-tools/`
+- both Debian and Ubuntu seems tobe up-to-date (and using quick `debootstrap` installation in chroot)
+- but last CentOS version is 6 which is not current, similarly last fedora is 17 (current is 38 or so)
+
+To start your first VM use `xl create` ("create" means "Start VM" in Xen (and also LibVirt) vocabulary):
+```shell
+vm=deb12-pv
+sudo xl create /etc/xen/$vm.cfg
+
+
+Parsing config from /etc/xen/deb12-pv.cfg
+```
+
+Now verify that your VM (called "Domain") is really running:
+```shell
+sudo xl list
+Name                                        ID   Mem VCPUs	State	Time(s)
+Domain-0                                     0  7589     2     r-----     415.0
+deb12-pv                                     1   512     1     -b----       5.9
+```
+
+And finally you can connect to console using command:
+```shell
+sudo xl console $vm
+```
+Tip: if you are quick enough you may see Py GRUB menu in action.
+
+Tip from guide: use `Ctrl`-`]` to escape console and `sudo xl console $vm` to attach again.
+
+Unfortunately in my case there was problem with network card, on console:
+```
+[FAILED] Failed to start networking…ce - Raise network interfaces.
+See 'systemctl status networking.service' for details.
+```
+
+Although there is valid network interface:
+```shell
+# run in VM!
+ip -br l
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+enX0             DOWN           00:16:3e:7e:93:4c <BROADCAST,MULTICAST> 
+```
+
+And guess what is the problem by inspecting `/etc/network/interfaces`
+```
+# VM /etc/network/interfaces
+auto eth0
+iface eth0 inet dhcp
+# post-up ethtool -K eth0 tx off
+```
+
+That SILLY interface rename!!! But how to fix it?
+Remember my talk about PV Grub and Py Grub?. We have
+to fix it _inside_ guest. 
+
+- edit `/boot/grub/menu.lst` this way:
+  ```diff
+  diff -u /boot/grub/menu.lst{.orig,}
+  --- /boot/grub/menu.lst.orig	2023-12-11 07:33:29.000368207 +0000
+  +++ /boot/grub/menu.lst	2023-12-11 07:34:30.376368207 +0000
+  @@ -15,7 +15,7 @@
+   ## e.g. kopt=root=/dev/hda1 ro
+   ##      kopt_2_6_8=root=/dev/hdc1 ro
+   ##      kopt_2_6_8_2_686=root=/dev/hdc2 ro
+  -# kopt=root=/dev/xvda2 ro elevator=noop
+  +# kopt=root=/dev/xvda2 ro elevator=noop net.ifnames=0
+   
+   ## default grub root device
+   ## e.g. groot=(hd0,0)
+  ```
+- to apply our `net.ifnames=0` to all menu entries run inside VM:
+  ```shell
+  update-grub
+  less /boot/grub/menu.lst # verify that net.ifnames=0 was applied on each menu entry
+  ```
+- and type `reboot` to reboot VM
+- after reboot it looks much better:
+  ```shell
+  # run inside VM
+
+  $ ip -br l
+
+  lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+  eth0             UP             00:16:3e:7e:93:4c <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+  $ ip -br -4 a
+
+  lo               UNKNOWN        127.0.0.1/8 
+  eth0             UP             192.168.0.101/24 
+  ```
+- so finally we can use that VM!
+
+Where are data stored? In Volume Group `xen` we can see these:
+```shell
+$ sudo lvs xen
+
+  LV            VG  Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert
+  deb12-pv-disk xen -wi-ao----   8.00g                                                    
+  deb12-pv-swap xen -wi-ao---- 512.00m  
+```
+So Logical Volume `LV` was created with VM name prefix (`deb12-pv`) and `-disk` suffix for
+root filesystem and `-swap` suffix for VM swap.
+
+Please note that Xen disk devices are normaly used _without_ partitions - so LV directly contains filesystem
+and/or swap. It is again mainly because there is no BIOS or UEFI (in case of PV) so there is no reason
+to introduce legacy partitioning. Here are few commands inside VM:
+```shell
+$ lsblk 
+
+NAME  MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+xvda1 202:1    0  512M  0 disk [SWAP]
+xvda2 202:2    0    8G  0 disk /
+
+$ lsblk  -f
+
+NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+xvda1
+     swap   1           281e0b0e-1441-4633-9de6-c0ba0c6f671b                [SWAP]
+xvda2
+     ext4   1.0         ada56ead-07c7-468f-9f66-0a032354e7e1    6.5G    11% /
+```
+
+

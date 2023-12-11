@@ -3,6 +3,7 @@ Citrix [acquired XenSource in 2007](https://www.cnet.com/news/citrix-to-buy-virt
  It uses well known Xen hypervisor (which is often used in public cloud - including Amazon AWS or few years ago in Rackspace etc.) - see About page on https://www.xenproject.org/about-us.html for more details.
 
 
+For plain Xen hypervisor please see [[Xen]]
 
 
 Notable highlights:
