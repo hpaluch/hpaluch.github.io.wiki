@@ -22,6 +22,10 @@ I will use bare-metal Debian 12 and follow https://wiki.xenproject.org/wiki/Xen_
 However my guide will be a bit minimalist - I expect that you already have good knowledge of Debian Linux
 and experience with networks and virtualization in general.
 
+Basic terms:
+- Host - bare-metal (real) machine that will run Xen Hypervisor
+- Guest or Domain or VM - Virtual Machine run under Xen
+
 Host Hardware:
 * CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
 * MB: MS-7250
@@ -193,17 +197,30 @@ sudo xen-create-image --hostname=deb12-pv --memory=512mb --vcpus=1 \
   --lvm=xen --size=8gb --dhcp --pygrub --dist=bookworm
 ```
 
+TIP: If you prefer Ubuntu 22.04 you can try:
+```shell
+sudo xen-create-image --hostname=ubu22-pv --memory=1024mb --vcpus=1 \
+  --lvm=xen --size=8gb --dhcp --pygrub --dist=jammy
+```
+
+NOTE: You can as `root` watch detail progress by using:
+```shell
+vm=deb12-pv
+tail -f /var/log/xen-tools/$vm.log
+```
+
 > What is PV Grub on PY Grub?
 >
 > In case of PV guests there is no BIOS (or UEFI) to load Grub and load kernel and initrd into memory.
 > For PV both must be loaded by Host (our bare-metal Debian 12). So there was implemented neat trick
 > called PV grub - which is able to _extract_ both kernel and initrd from Guest Image(!)
 >
-> Of course it was always troublesome - need to support all imaginable guest filesystems that contains
+> But it was always troublesome - need to support all imaginable guest filesystems that contains
 > `/boot/grub/*` and properly parse entries from its `/boot/grub/menu.lst`.
 > 
-> To simplify these things there was later introduced Py GRUB - which is basically Xen aware GRUB. So
-> Xen no longer needs to extract kernel and initrd, but can directly boot this special Grub which will
+> To simplify these things there was later introduced [PyGrub](https://wiki.xenproject.org/wiki/PyGrub) -
+> which is basically Xen-aware GRUB. So
+> Xen Host no longer needs to extract kernel and initrd, but can directly boot this special Grub which will
 > carry all kernel booting work itself.
 
 
@@ -246,68 +263,70 @@ Tip from guide: use `Ctrl`-`]` to escape console and `sudo xl console $vm` to at
 > Please note that `xl console VM` has sometimes small issues (not expanding to size of parent
 > terminal or not detecting color support). However it is good enough for emergency administration.
 
-Unfortunately in my case there was problem with network card, on console:
-```
-[FAILED] Failed to start networking…ce - Raise network interfaces.
-See 'systemctl status networking.service' for details.
-```
-
-Although there is valid network interface:
-```shell
-# run in VM!
-ip -br l
-lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
-enX0             DOWN           00:16:3e:7e:93:4c <BROADCAST,MULTICAST> 
-```
-
-And guess what is the problem by inspecting `/etc/network/interfaces`
-```
-# VM /etc/network/interfaces
-auto eth0
-iface eth0 inet dhcp
-# post-up ethtool -K eth0 tx off
-```
-
-That SILLY interface rename!!! But how to fix it?
-Remember my talk about PV Grub and Py Grub?. We have
-to fix it _inside_ guest. 
-
-- edit `/boot/grub/menu.lst` this way:
-  ```diff
-  diff -u /boot/grub/menu.lst{.orig,}
-  --- /boot/grub/menu.lst.orig	2023-12-11 07:33:29.000368207 +0000
-  +++ /boot/grub/menu.lst	2023-12-11 07:34:30.376368207 +0000
-  @@ -15,7 +15,7 @@
-   ## e.g. kopt=root=/dev/hda1 ro
-   ##      kopt_2_6_8=root=/dev/hdc1 ro
-   ##      kopt_2_6_8_2_686=root=/dev/hdc2 ro
-  -# kopt=root=/dev/xvda2 ro elevator=noop
-  +# kopt=root=/dev/xvda2 ro elevator=noop net.ifnames=0
-   
-   ## default grub root device
-   ## e.g. groot=(hd0,0)
-  ```
-- to apply our `net.ifnames=0` to all menu entries run inside VM:
-  ```shell
-  update-grub
-  less /boot/grub/menu.lst # verify that net.ifnames=0 was applied on each menu entry
-  ```
-- and type `reboot` to reboot VM
-- after reboot it looks much better:
-  ```shell
-  # run inside VM
-
-  $ ip -br l
-
-  lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
-  eth0             UP             00:16:3e:7e:93:4c <BROADCAST,MULTICAST,UP,LOWER_UP> 
-
-  $ ip -br -4 a
-
-  lo               UNKNOWN        127.0.0.1/8 
-  eth0             UP             192.168.0.101/24 
-  ```
-- so finally we can use that VM!
+> Network interface problem in case of Debian 12 guest (Ubuntu 22.04 Jammy VM seems to work fine):
+> 
+> There was error printed on deb12-pv console:
+> ```
+> [FAILED] Failed to start networking…ce - Raise network interfaces.
+> See 'systemctl status networking.service' for details.
+> ```
+> 
+> Although there is valid network interface:
+> ```shell
+> # run in VM!
+> ip -br l
+> lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+> enX0             DOWN           00:16:3e:7e:93:4c <BROADCAST,MULTICAST>
+> ```
+> 
+> And guess what is the problem by inspecting `/etc/network/interfaces`
+> ```
+> # VM /etc/network/interfaces
+> auto eth0
+> iface eth0 inet dhcp
+> # post-up ethtool -K eth0 tx off
+> ```
+> 
+> That SILLY interface rename!!! But how to fix it?
+> Remember my talk about PV Grub and Py Grub?. We have
+> to fix it _inside_ guest.
+> 
+> - edit `/boot/grub/menu.lst` this way:
+>   ```diff
+>   diff -u /boot/grub/menu.lst{.orig,}
+>   --- /boot/grub/menu.lst.orig	2023-12-11 07:33:29.000368207 +0000
+>   +++ /boot/grub/menu.lst	2023-12-11 07:34:30.376368207 +0000
+>   @@ -15,7 +15,7 @@
+>    ## e.g. kopt=root=/dev/hda1 ro
+>    ##      kopt_2_6_8=root=/dev/hdc1 ro
+>    ##      kopt_2_6_8_2_686=root=/dev/hdc2 ro
+>   -# kopt=root=/dev/xvda2 ro elevator=noop
+>   +# kopt=root=/dev/xvda2 ro elevator=noop net.ifnames=0
+>    
+>    ## default grub root device
+>    ## e.g. groot=(hd0,0)
+>   ```
+> - to apply our `net.ifnames=0` to all menu entries run inside VM:
+>   ```shell
+>   update-grub
+>   less /boot/grub/menu.lst # verify that net.ifnames=0 was applied on each menu entry
+>   ```
+> - and type `reboot` to reboot VM
+> - after reboot it looks much better:
+>   ```shell
+>   # run inside VM
+> 
+>   $ ip -br l
+> 
+>   lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+>   eth0             UP             00:16:3e:7e:93:4c <BROADCAST,MULTICAST,UP,LOWER_UP> 
+> 
+>   $ ip -br -4 a
+> 
+>   lo               UNKNOWN        127.0.0.1/8 
+>   eth0             UP             192.168.0.101/24 
+>   ```
+> - so finally we can use that VM!
 
 Where are data stored? In Volume Group `xen` we can see these:
 ```shell
