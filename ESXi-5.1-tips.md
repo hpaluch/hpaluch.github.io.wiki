@@ -23,7 +23,14 @@ Why not use ESXi 5.5?
 
 Why not use ESXi 6.0?
 - phasing out support for my AMD X2 CPU
-- switched to Web Client only with very poor experience
+- switched to Web Client only with very poor experience (2023: but for Linux clients it is better
+  than .NET client that is not available for Linux)
+- removed AHCI driver support (I have now additional PCIe AHCI SATA controller), workarounds
+  exist (not yet tested):
+  - https://tinkertry.com/for-esxi-6-0-those-esxi-5-1-vibs-for-asmedia-sata-ports-and-realtek-nics-still-seem-to-be-working-but-unsupported
+  - https://communities.vmware.com/t5/forums/forumtopicprintpage/board-id/2006/message-id/119210/print-single-message/true/page/1
+  - https://www.v-front.de/p/esxi-customizer-ps.html#download
+  - https://vibsdepot.v-front.de/wiki/index.php/Sata-xahci
 
 Why not use ESXi 6.5?
 - AMD X2 CPU not supported
