@@ -224,12 +224,16 @@ Now In Web UI:
 I decided that XCP-ng (+ Web UI) is not for me. I simply don't like these murky licensing issues (what
 is really free and what is proprietary), namely:
 
-* Xen Hypervisor (page [[Xen]]) is (of course) free, but it provides only CLI command `xl` and there is no central
-  management.
+* Xen Project (Hypervisor page [[Xen]]) is (of course) free, but it provides only CLI command `xl`
+  and there is no central management.
 * XCP-ng server side is free, but it provides only server side with CLI command `xe` and XAPI. But
   generally you need some client software to make it useful
+  * However looking at the https://vates.tech/user-conditions/xcp-ng/ it seems that Updates require legal contract
+    (Yes, yum access seems to be free, but it is not necessary legal).
 * Web Client XO Lite - which is free, is still not usable (Dec 2023) and there is clear conflict of interest (because
-  same vendor is providing XOA - so there is no interest to make XO Lite it better)
+  same vendor is providing XOA - so there is no interest to make XO Lite it better). Also it is not possible
+  to run it in air-gapped environments - there are multiple resources fetched from lite.xen-orchestra.com, even
+  from obfuscated JS files.
 * Web Client XOA may appear free from documentation but Appliance has attached proprietary license - you
   have to register and/or pay to use all its features
 * XOA can be build from sources, but it is simply ridiculous - it is like demanding to build CentOS from

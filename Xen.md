@@ -1,18 +1,18 @@
 # Xen Hypervisor
 
-Xen hypervisor is first free Open Source virtualization for Linux. It is only
-Xen product that is really open source both formally and in spirit and it is
-included in several Linux distributions - for example in  Debian.
-Homepage is on: https://xenproject.org/
+Xen hypervisor (under umbrella [XenProject](https://xenproject.org/) is first free Open Source virtualization for Linux.
+It is only Xen product that is really open source both formally and in spirit and it is
+included in several Linux distributions - for example in  Debian.  Homepage is on: https://xenproject.org/
 
 On other side this project includes only simple CLI interface (mostly `xl` command). If you need central management
 and/or advanced features you need some additional layer:
 - [Ganeti](https://github.com/ganeti/ganeti) - open sourced from Google but now in "maintenance" mode. Also
   there was made unfortunate decision to create new tools in Haskell while core is written in Python.
   This makes future maintenance and possible development quite difficult. Otherwise it has interesting
-  feature - using DRBD to replicate Guests disk for High-Availability. Please note that Ganeti originally
+  features - using DRBD to replicate Guests disk for High-Availability. Please note that Ganeti originally
   supported Xen only but later switched to KVM
-- [[XenServer 7.4]] - proprietary license
+- [[XenServer 7.4]] - proprietary license. Was replaced by paid-only "Citrix Hypervisor" (which is DIFFERENT
+  from "Xen Hypervisor"!).
 - [[XCP-ng]] - server free but management software also under proprietary license
 
 # Setup
