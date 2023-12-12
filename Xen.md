@@ -2,7 +2,7 @@
 
 Xen hypervisor (under umbrella [XenProject](https://xenproject.org/) is first free Open Source virtualization for Linux.
 It is only Xen product that is really open source both formally and in spirit and it is
-included in several Linux distributions - for example in  Debian.  Homepage is on: https://xenproject.org/
+included in several Linux distributions - for example in Debian 12. Homepage is on: https://xenproject.org/
 
 On other side this project includes only simple CLI interface (mostly `xl` command). If you need central management
 and/or advanced features you need some additional layer:
@@ -240,7 +240,7 @@ as `/etc/xen/deb12-pv.cfg`
 
 To see all supported  distributions, please look at:
 - `/usr/share/xen-tools/`
-- both Debian and Ubuntu seems tobe up-to-date (and using quick `debootstrap` installation in chroot)
+- both Debian and Ubuntu seems to be up-to-date (and using quick `debootstrap` installation in chroot)
 - but last CentOS version is 6 which is not current, similarly last fedora is 17 (current is 38 or so)
 
 To start your first VM use `xl create` ("create" means "Start VM" in Xen (and also LibVirt) vocabulary):
@@ -287,7 +287,7 @@ Tip from guide: use `Ctrl`-`]` to escape console and `sudo xl console $vm` to at
 > enX0             DOWN           00:16:3e:7e:93:4c <BROADCAST,MULTICAST>
 > ```
 > 
-> And guess what is the problem by inspecting `/etc/network/interfaces`
+> And guess what is the problem - by inspecting `/etc/network/interfaces`
 > ```
 > # VM /etc/network/interfaces
 > auto eth0
@@ -319,6 +319,8 @@ Tip from guide: use `Ctrl`-`]` to escape console and `sudo xl console $vm` to at
 >   update-grub
 >   less /boot/grub/menu.lst # verify that net.ifnames=0 was applied on each menu entry
 >   ```
+> - WARNING! In case of Ubuntu 22.04 LTS PV-VM you have to install `apt-get install grub-legacy-ec2`
+>   and run `update-grub-legacy-ec2` to update all entries in `/boot/grub/menu.lst`
 > - and type `reboot` to reboot VM
 > - after reboot it looks much better:
 >   ```shell
@@ -527,6 +529,119 @@ Additionally there are also XCP-ng drivers:
 
 And finally XenServer (or its XenCenter) drivers (that can be even enabled via Windows Updates).
 
+# PV HVM Linux guest
+
+Here is example `/etc/xen/ubu22-pvhvm.cfg` for PV HVM Ubuntu Server 22.04 LTS:
+```cfg
+type = 'hvm'
+memory = 1024
+vcpus = 1
+name = "ubu22-pvhvm"
+vif = ['bridge=xenbr0,type=vif']
+disk = [
+	'phy:/dev/xen/ubu22-pvhm,hda,w',
+	'file:/opt/isos/ubuntu-22.04.3-live-server-amd64.iso,hdc:cdrom,r',
+]
+xen_platform_pci = 1
+acpi = 1
+device_model_version = 'qemu-xen'
+boot="c"
+sdl=0
+serial='pty'
+vnc=1
+vnclisten=""
+vncpasswd=""
+```
+
+Please note that boot may sometimes looks stuck, however it should resume in few minutes...
+
+# Commands
+
+- `xl top` or `xentop` to see CPU, Memory, Disk and Network usage. Please be aware that even
+   Host runs as VM so plain `top` running on Host will not reveal resource usage (for example CPU)
+   of guests (!)
+- `xl info` - basic Xen system information
+- `xl uptime` - just show Uptime for all VMs including `Domain-0` (your Xen Hypervisor)
+
+CPU related commands:
+- `xl vcpu-list`
+- `xl claims`
+- `xl vcpu-pin xxx` - please see https://wiki.xenproject.org/wiki/Tuning_Xen_for_Performance for details.
+
+
+# Xen CPU Usage behaviour
+
+While running my favorite MySQL benchmark `test-ATIS` (see [[Simple MySQL benchmarks]] and [[BTRFS]] for
+details) I noticed strange thing:
+
+- While mysql benchmark eats 99% CPU in guest
+- there is no such comparable CPU usage in Host (CPU is just around 3%)
+- there was nearly zero I/O on Guest or Host.
+
+> Why Host does not see Guest's CPU usage?
+>
+> Because our Host is also run as VM (`Domain-0`) so it sees only its own CPU usage.
+> To reveal how all VMs are using CPU one has to use `xl top` (or equivalent `xentop`) or similar command
+> which quries Xen Hyperisor (which is superior even to our main running Linux kernel).
+
+
+Additionally I'm curious why Ubuntu 22.04 LTS PV guest running `test-ATIS` seems to be
+2x times slower than under Proxmox/KVM (total time 30s as PV under Xen, using
+ext4 on LVM, while under similar setup under Proxmox it takes only 15s). 
+
+Also tried PV-HVM Ubuntu and got even worse results - 51s (!)
+
+Also did CPU Pinning experiment:
+- from https://wiki.xenproject.org/wiki/Tuning_Xen_for_Performance
+- I have only 2 physical cores (AMD X2 - Opteron, without nested paging NPT, only SVM is available) so I will:
+  - reserve Core 0 for Xen (Domain-0)
+  - reserve Core 1 for VMs (other Domains)
+- To dedicate Core 0 to Xen (Domain-0) we have to append in `/etc/default/grub`
+  to kernel parameters: `dom0_max_vcpus=1 dom0_vcpus_pin`. IMPORTANT! Must use
+  dedicated variable with `_XEN_` keyword, example:
+
+  ```shell
+  # These parameters are for Xen, not for Linux kernel!
+  GRUB_CMDLINE_XEN_DEFAULT="dom0_max_vcpus=1 dom0_vcpus_pin"
+  ```
+  - after reboot try `sudo xl vcpu-list` - if these arguments worked there should be
+    only single line with `Domain-0` with single CPU=0
+
+- on VM (/etc/xen/NAME.cfg) disallow use of CPU 0:
+  ```cfg
+  vcpus = 1
+  cpus="all,^0"
+  ```
+- once you boot VM the `sudo xl vcpu-list` should always show CPU=0 assigned
+  to `Domain-0` and CPU=1 to VM.
+
+However there is no measurable improvement regarding `test-ATIS` under Ubuntu 22.04 LTS with
+mariadb-server: around 32s for PV VM and around 51s for PV-HVM.
+
+# Xen Schedulers
+
+There are several task schedulers under Xen. To tune them you need to first find
+which one is used. In my case:
+
+```shell
+$ sudo xl info | fgrep xen_scheduler
+
+xen_scheduler          : credit2
+```
+
+So we can use only options that are valid for `xl sched-credit2` (try `man xl` for details), we can
+query them by using:
+
+```shell
+$ sudo xl sched-credit2
+
+Cpupool Pool-0: ratelimit=1000us
+Name                                ID Weight  Cap
+Domain-0                             0    256    0
+ubu22-atis                           3    256    0
+```
+
+
 # TODO
 
 Research LVM-thin support. Should be there since xen-tools 4.8+:
@@ -546,4 +661,6 @@ Research LVM-thin support. Should be there since xen-tools 4.8+:
 
 * https://xenbits.xen.org/docs/unstable/man/xl.cfg.5.html
   - mentions ` usbdevice=['tablet']` that helps coordinate mouse pointer.
+* https://wiki.xenproject.org/wiki/Tuning_Xen_for_Performance
+* https://xenbits.xen.org/people/royger/talks/performance.pdf
  
