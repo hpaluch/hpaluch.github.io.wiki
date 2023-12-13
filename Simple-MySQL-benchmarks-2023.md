@@ -38,10 +38,12 @@ According to http://www.tocker.ca/plan-to-remove-sql-bench-from-mysql-5-7.html
 
 > In the MySQL team, we are planning to remove sql-bench from the MySQL 5.7 sources.
 
-My Note: poor Oracle is fixing things by removing them - maybe inspired  by systemd - which
-"fixed" incorrect StandardOutput behaviour with syslog(2) by removing Syslog output entirely, see
-- https://github.com/systemd/systemd/pull/15812
-- https://github.com/systemd/systemd/issues/15807
+My Note:
+
+> poor Oracle is fixing things by removing them - maybe inspired  by systemd - which
+> "fixed" incorrect StandardOutput behaviour with syslog(2) by removing Syslog output entirely, see
+> - https://github.com/systemd/systemd/pull/15812
+> - https://github.com/systemd/systemd/issues/15807
 
 To quickly install test-ATIS from sources, try:
 
@@ -90,7 +92,7 @@ the `test-ATIS` works without problems.
 
 These tests are preliminary and not yet complete.
 
-| Hypervisor | Guest Kernel | Total time <sup>5</sup> | Notes |
+| Hypervisor | Guest Kernel | Total time <sup>3</sup> | Notes |
 | --- | --- | ---: | --- |
 | ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2 <sup>2<sup> |
 | Xen 4.17 Debian12 | N/A PV | 32s |
@@ -100,12 +102,15 @@ These tests are preliminary and not yet complete.
 -----
 
 <sup>1</sup>) output of `vmware -v`
+
 <sup>2</sup>) ESXi 6 does not support my AHCI ASMedia1164 SATA 3 controller, so on-board MCP 55 Ultra is used.
+
+<sup>3</sup>) As reported (last line from `./test-ATIS` output)
 
 Although these tests are preliminary, they are already puzzling - why Xen is
 performing so badly? And why HVM is even 2 times slower than PV (maybe missing
-nested pages support on this old CPU? - but KVM and/or ESXi is fine with
-that...)
+nested pages support on this old CPU?) - but KVM and/or ESXi is fine with
+that...
 
 # Resources
 
