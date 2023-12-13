@@ -213,7 +213,7 @@ Here shall be published my tips manuals and tutorials.
   * [[XCP ng]] - another Xen based distribution - alternative to Xen Server from Vates
   * [[oVirt 4]]
   * [[Simple MySQL benchmarks]]
-  * [[Simple MySQL benchmarks - 2023]] - working on new, revised tests
+  * [[Simple MySQL benchmarks 2023]] - working on new, revised tests
   * [[Hypervisor Memory overcommit tests]]
   * [[Running Hyper-V Server on K9N Platinum]]
   * [[Windows Admin Center]] - 
