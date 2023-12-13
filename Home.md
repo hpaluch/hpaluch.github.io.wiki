@@ -219,6 +219,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Hyper-V Server 2016 setup]]
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
+  * [[ESXi 6 AHCI]]
   * OpenStack
     * please see lot of presentations on:
       * https://docs.openstack.org/infra/publications/
