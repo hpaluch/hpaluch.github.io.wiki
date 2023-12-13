@@ -166,3 +166,26 @@ wget http://ftp.linux.cz/pub/linux/ubuntu-releases/22.04.3/ubuntu-22.04.3-live-s
 Export/Import of VM:
 - the only relibable way, in case of ESX 6.0, is ovftool. Please see [[Ovftool]] for details.
 
+SSD on ESXi:
+- comprehensive article: https://www.v-front.de/2013/10/faq-using-ssds-with-esxi.html
+- however in case of my hardware (or software? - free licensse - so no vSphere) it does not support VAAI and so UNMAP:
+
+  ```
+  esxcli storage core device vaai status get -d t10.ATA_____KINGSTON_SA400S37480G___________________XXXXX____
+  
+  t10.ATA_____KINGSTON_SA400S37480G___________________XXXXX____
+     VAAI Plugin Name: 
+     ATS Status: unsupported
+     Clone Status: unsupported
+     Zero Status: unsupported
+     Delete Status: unsupported
+  
+  esxcli storage filesystem list
+  esxcli storage vmfs unmap -l datastore1
+  
+  Devices backing volume 6579681d-e7ec1e41-d3d1-605040302010 do not support UNMAP
+  ```
+  
+  - in that case I don't care much (Kingston SA400 480G is crap anyway - it slows down access to old
+    data to 20MB/s - see [[SSD]].
+

@@ -1,9 +1,16 @@
 # Ovftool tips
 
+Installation:
+- download page: https://developer.vmware.com/web/tool/ovf/
+- I tried: https://vdc-download.vmware.com/vmwb-repository/dcr-public/2ee5a010-babf-450b-ab53-fb2fa4de79af/2a136212-2f83-4f5d-a419-232f34dc08cf/VMware-ovftool-4.4.3-18663434-lin.x86_64.zip
+- unpacked it into `/opt`
+- fixed permissions: `chmod +x /opt/ovftool/ovftool /opt/ovftool/ovftool.bin`
+- and running it as `/opt/ovftool/ovftool`
+
 # Basic operation
 
 To export VM called `ubuntu-gitlab` from standalone
-host ESXi6.0U3 to OVF using Ovftool 4.4.0 under Linux:
+host ESXi6.0U3 to OVF using Ovftool 4.4.3 under Linux:
 ```bash
 ovftool vi://root@ESXI_IP_ADDRESS:/ubuntu-gitlab ubuntu-gitlab.ovf
 ```
