@@ -18,10 +18,12 @@ Guest Hardware:
 * 10GB virtual disk
 * 1x Bridged Network (bridged on host, using PV network drivers where possible)
 
+# Linux Guest Setup
+
 Guest Setup:
 * installed  Ubuntu 22.04 LTS (from live server) (was ~~fresh CentOS 7.4 from `CentOS-7-x86_64-Minimal-1708.iso`~~)
 * system was debloated using [[Ubuntu-debloat]]
-  
+    
 
 * installed appropriate guest tools:
   * KVM - `apt-get install qemu-guest-agent`
@@ -31,6 +33,9 @@ Guest Setup:
   sudo apt-get install mariadb-server
   ```
 * tested database package: `mariadb-server 10.6.12-0ubuntu0.22.04.1`
+
+
+
 
 ## How to install test-ATIS
 
@@ -88,13 +93,29 @@ The problem affects:
 I have verified that on Ubuntu 22.04 LTS and package `mariadb-server` version `10.6.12-0ubuntu0.22.04.1`
 the `test-ATIS` works without problems.
 
+
+## Windows Guest setup
+
+Not yet reproduced - planning to use again Windows Server 2008R2 (last good version
+without crippled Windows 8 UI).
+
+Windows Server 2008R2 Notes:
+- Trial version can be get here (not tested):
+  - https://archive.org/download/wserver2008r2/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso
+- you need VMWare Tools Version 10 (mounted as additional DVD) to use system disk as `PV SCSI`
+- Path on VMware tools CD: `X:\Program Files\VMware\VMware Tools\Drivers\pvscsi\Vista\amd64\`
+- unfortunately this URL for Version 10 is no longer working:
+  - `https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.10-12406962.iso`
+- try archive (this version was not yet tested):
+  -  https://web.archive.org/web/20181228141358if_/https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.5-10430147.iso
+ 
 # Preliminary tests
 
 These tests are preliminary and not yet complete.
 
 | Hypervisor | Guest Kernel | Total time <sup>3</sup> | Notes |
 | --- | --- | ---: | --- |
-| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2 <sup>2<sup> |
+| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2.0 <sup>2<sup> |
 | Xen 4.17 Debian12 | N/A PV | 32s |
 | Xen 4.17 Debian12 | N/A PV-HVM | 51s |
 | Proxmox VE 8.1? | N/A | 15s |
@@ -108,9 +129,14 @@ These tests are preliminary and not yet complete.
 <sup>3</sup>) As reported (last line from `./test-ATIS` output)
 
 Although these tests are preliminary, they are already puzzling - why Xen is
-performing so badly? And why HVM is even 2 times slower than PV (maybe missing
-nested pages support on this old CPU?) - but KVM and/or ESXi is fine with
-that...
+performing so badly? And why PV-HVM (HVM with PV drivers for Disk and LAN) is
+even 2 times slower than PV (maybe missing nested pages support on this old
+CPU?) - but KVM and/or ESXi is fine with that...
+
+I checked that it was not Disk IO issue
+- under Linux host using `iostat -Nsxyz 1` or `pidstat 1` - iowait typically under 1%
+- under ESXi 6.0 using `esxtop` and `v` view or `d` view - read latency `LAT/rd` was always 0
+  write latency `LAT/wr` was 0, 0.2ms or up to 1ms for short time.
 
 # Resources
 

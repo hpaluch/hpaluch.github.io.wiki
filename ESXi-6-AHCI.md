@@ -13,6 +13,8 @@
 > 0000:03:00.0 SATA controller Mass storage controller:
 > 	 Class 0106: 1b21:1164
 > ```
+> This may help to build custom driver package:
+> - https://www.v-front.de/p/esxi-community-packaging-tools.html
 
 Here is my step-by-step guide how to prepare necessary environment to create customized
 ESXi 6.0 ISO with AHCI driver using Andreas's Peetz ESXi-Customizer-PS script from v-front.de.
@@ -189,3 +191,26 @@ SSD on ESXi:
   - in that case I don't care much (Kingston SA400 480G is crap anyway - it slows down access to old
     data to 20MB/s - see [[SSD]].
 
+- example getting partitions - default ESXI 6.0U3 install:
+
+  ```
+  partedUtil getptbl /dev/disks/t10.ATA_____KINGSTON_SA400S37480G___XXXXX
+  gpt
+  58369 255 63 937703088
+  1 64 8191 C12A7328F81F11D2BA4B00A0C93EC93B systemPartition 128
+  5 8224 520191 EBD0A0A2B9E5443387C068B6B72699C7 linuxNative 0
+  6 520224 1032191 EBD0A0A2B9E5443387C068B6B72699C7 linuxNative 0
+  7 1032224 1257471 9D27538040AD11DBBF97000C2911D1B8 vmkDiagnostic 0
+  8 1257504 1843199 EBD0A0A2B9E5443387C068B6B72699C7 linuxNative 0
+  9 1843200 7086079 9D27538040AD11DBBF97000C2911D1B8 vmkDiagnostic 0
+  2 7086080 15472639 EBD0A0A2B9E5443387C068B6B72699C7 linuxNative 0
+  3 15472640 937703054 AA31E02A400F11DB9590000C2911D1B8 vmfs 0
+  ```
+
+- getting ESXi version:
+
+  ```
+  vmware -v
+
+  VMware ESXi 6.0.0 build-15517548
+  ```
