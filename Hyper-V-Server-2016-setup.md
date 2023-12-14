@@ -1,5 +1,12 @@
 WARNING! My Hardware is unfortunately not supported by Hyper-V server 2016 (missing SLAT support):
 
+Note, that last Hyper-V products working on my Opteron machine are:
+* Hyper-V Server 2012 (Free, but remote Hyper-V Manager setup is really painful)
+  - please note that Microsoft is killing free "Hyper-V Server", becasue it is free,
+    see https://www.theregister.com/2021/08/31/hyper_v_server_discontinued/
+* Windows Server 2012R2 (requires license, but may use local Hyper-V Manager easily)
+* no Desktop Windows suitable (theoretically Windows 7 Pro, but they have very outdated Hyper-V)
+
 Here is my bare-metal PC with installed (but non-functional Hyper-V server):
 ```
 systeminfo.exe

@@ -59,9 +59,22 @@ Then I run AMD utility again and it showed me green text that this machine is Hy
 
 # Hyper-V 2012 setup
 
-TODO:...
+There are two ways hot to setup Hyper-V:
+
+1. Free but Hard way using `Hyper-V Server 2012`. The problem is that without Active Directory
+   Domain you have to do lot of painful tricks to successfully connect Client `Hyper-V Manager`
+   (that has to run on another machine than Hyper-V Server) to remote Hyper-V Server.
+
+2. Easy way using `Window Server` - but it requires Windows Server license.
+   In such case you simply install Hyper-V role and `Hyper-V Manager` on *same* machine.
 
 
+Please note that regarding Hyper-V only these products will work on MS-7250
+motherboard with AMD X2 Opteron (because it is missing SLAT feature required by later Hyper-V versions):
 
+* Hyper-V Server up to 2012 (verified)
+* Windows Sever up to 2012R2 (verified)
+* there is NO SUITABLE Workstation (Personal) Windows for Opteron - even Windows 8 (at least Pro edition)
+  requires SLAT - so it will not work on this Opteron machine.
 
-
+TODO 

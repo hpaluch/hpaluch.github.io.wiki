@@ -8,7 +8,8 @@ Host Hardware:
 * CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
 * MB: MS-7250
 * 8GB RAM (~~was 6GB RAM~~)
-* Kingston SA400 480GB SSD disk (was ~~200GB SATA Maxtor disk~~)
+* Kingston SA400 480GB SSD disk (was ~~200GB SATA Maxtor disk~~) and in 
+  case of one of 2 Proxmox VE installations, also HDD Seagate Iron Wolf 4TB + lvm-thin is used.
 * AHCI ASMedia1164 SATA 3.0 PCIe controller (was ~~on-board MCP 55 SATA 2~~ controller)
   - with the exception of ESXi6 - where only MCP 55 SATA 2 is supported (see [[ESXi 6 AHCI]])
 
@@ -21,23 +22,21 @@ Guest Hardware:
 # Linux Guest Setup
 
 Guest Setup:
-* installed  Ubuntu 22.04 LTS (from live server) (was ~~fresh CentOS 7.4 from `CentOS-7-x86_64-Minimal-1708.iso`~~)
-* system was debloated using [[Ubuntu-debloat]]
-    
+* installed Ubuntu 22.04 LTS (from live server) (was ~~fresh CentOS 7.4 from `CentOS-7-x86_64-Minimal-1708.iso`~~)
+* system was debloated using my [[Ubuntu-debloat]] guide.
 
 * installed appropriate guest tools:
   * KVM - `apt-get install qemu-guest-agent`
   * ESXi `apt-get install open-vm-tools`
-* installed MariaDB with benchmarks:
+  * not sure in case of Xen (there are agents, but normally used only under XenServer and/or XCP-ng).
+
+* installed MariaDB for benchmarks:
   ```bash
   sudo apt-get install mariadb-server
   ```
 * tested database package: `mariadb-server 10.6.12-0ubuntu0.22.04.1`
 
-
-
-
-## How to install test-ATIS
+## How to install test-ATIS (our benchmarks)
 
 According to http://www.tocker.ca/plan-to-remove-sql-bench-from-mysql-5-7.html
 
@@ -50,7 +49,7 @@ My Note:
 > - https://github.com/systemd/systemd/pull/15812
 > - https://github.com/systemd/systemd/issues/15807
 
-To quickly install test-ATIS from sources, try:
+To quickly install test-ATIS from sources, I did:
 
 ```shell
 mkdir -p ~/src
@@ -74,7 +73,7 @@ sudo apt-get install libdbi-perl libdbd-mysql-perl mariadb-server
 Example running test-ATIS under Ubuntu 22.04 LTS:
 
 ```shell
-sudo mysql -e 'create database test'
+sudo mysql -e 'create database test' # run only for the 1st time
 cd ~/sql-bench/
 sudo ./test-ATIS
 ```
@@ -111,14 +110,19 @@ Windows Server 2008R2 Notes:
  
 # Preliminary tests
 
+The goal of these tests is to find fastest configuration possible for development (where lessen
+data reliability in case of crash is not material problem).
+
 These tests are preliminary and not yet complete.
 
 | Hypervisor | Guest Kernel | Total time <sup>3</sup> | Notes |
 | --- | --- | ---: | --- |
 | ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2.0 <sup>2<sup> |
-| Xen 4.17 Debian12 | N/A PV | 32s |
-| Xen 4.17 Debian12 | N/A PV-HVM | 51s |
-| Proxmox VE 8.1? | N/A | 15s |
+| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 18s | <sup>2<sup> + `...trx_commit=2` <sup>4</sup> |
+| Xen 4.17 Debian12 | N/A PV | 32s | MySQL Defaults |
+| Xen 4.17 Debian12 | N/A PV-HVM | 51s | MySQL Defaults |
+| Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 23s | MySQLDefaults |
+| Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 15s | `...trx_commit=2` <sup>4</sup> |
 
 -----
 
@@ -128,15 +132,32 @@ These tests are preliminary and not yet complete.
 
 <sup>3</sup>) As reported (last line from `./test-ATIS` output)
 
-Although these tests are preliminary, they are already puzzling - why Xen is
-performing so badly? And why PV-HVM (HVM with PV drivers for Disk and LAN) is
-even 2 times slower than PV (maybe missing nested pages support on this old
-CPU?) - but KVM and/or ESXi is fine with that...
+<sup>4</sup>) Using this configuration in `/etc/mysql/mariadb.conf.d/99-local.cnf`:
+
+```ini
+[mysqld]
+innodb_flush_log_at_trx_commit = 2
+```
+
+Although these tests are preliminary,  we can already say:
+- Proxmox VE 8 and ESXi 6 have comparable performance for Linux guests
+- results on Xen are puzzling - it seems to be lagging.
+  Not sure why PV-HVM (HVM with PV drivers for Disk and LAN) is
+  even 2 times slower than PV (maybe missing nested pages support on this old
+  CPU?) - but KVM and/or ESXi is fine with that...
+
+But note: I should repeat Xen tests with `mysqld/innodb_flush_log_at_trx_commit=2`
+to ensure that disks do not influence results.
 
 I checked that it was not Disk IO issue
 - under Linux host using `iostat -Nsxyz 1` or `pidstat 1` - iowait typically under 1%
 - under ESXi 6.0 using `esxtop` and `v` view or `d` view - read latency `LAT/rd` was always 0
   write latency `LAT/wr` was 0, 0.2ms or up to 1ms for short time.
+
+In case of Proxmox VE, I concluded tests using `discard=on,cache=unsafe` on two different storages:
+1. HDD IronWolf 4TB, lvm-thin
+2. SSD Kingston SA400 480GB, ext4 (`relatime`), RAW file backend
+ATIS test numbers were same (within 1s jitter).
 
 # Resources
 
