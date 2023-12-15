@@ -8,7 +8,7 @@ Host Hardware:
 * CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
 * MB: MS-7250
 * 8GB RAM (~~was 6GB RAM~~)
-* Kingston SA400 480GB SSD disk (was ~~200GB SATA Maxtor disk~~) and in 
+* Kingston SA400 480GB SSD disk (was ~~200GB SATA Maxtor disk~~) and in
   case of one of 2 Proxmox VE installations, also HDD Seagate Iron Wolf 4TB + lvm-thin is used.
 * AHCI ASMedia1164 SATA 3.0 PCIe controller (was ~~on-board MCP 55 SATA 2~~ controller)
   - with the exception of ESXi6 - where only MCP 55 SATA 2 is supported (see [[ESXi 6 AHCI]])
@@ -59,7 +59,7 @@ cd mysql-5.6.51/sql-bench/
 mkdir -p ~/sql-bench
 # have no clue why these files have bogus .sh suffix that is removed on install...
 for i in bench-init.pl.sh server-cfg.sh test-ATIS.sh;do  cp $i ~/sql-bench/${i%%.sh};done
-chmod +x ~/sql-bench/test-ATIS 
+chmod +x ~/sql-bench/test-ATIS
 find Data/ATIS/ | cpio -pvdm ~/sql-bench/
 ```
 
@@ -107,7 +107,7 @@ Windows Server 2008R2 Notes:
   - `https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.10-12406962.iso`
 - try archive (this version was not yet tested):
   -  https://web.archive.org/web/20181228141358if_/https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.5-10430147.iso
- 
+
 # Preliminary tests
 
 The goal of these tests is to find fastest configuration possible for development (where lessen
@@ -121,8 +121,10 @@ These tests are preliminary and not yet complete.
 | ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 18s | <sup>2<sup> + `...trx_commit=2` <sup>4</sup> |
 | Xen 4.17 Debian12 | N/A PV | 32s | MySQL Defaults |
 | Xen 4.17 Debian12 | N/A PV-HVM | 51s | MySQL Defaults |
-| Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 23s | MySQLDefaults |
+| Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 23s | MySQL defaults |
 | Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 15s | `...trx_commit=2` <sup>4</sup> |
+| Hyper-V 2012R2 <sup>5</sup> | 5.15.0-91-generic | 38s |  MySQL defaults <sup>6</sup> |
+| Hyper-V 2012R2 <sup>5</sup> | 5.15.0-91-generic | 18s |  `...trx_commit=2` <sup>4</sup>  |
 
 -----
 
@@ -139,20 +141,38 @@ These tests are preliminary and not yet complete.
 innodb_flush_log_at_trx_commit = 2
 ```
 
+Verify with `sudo mysql -e "show variables like 'innodb_flush%'"`
+
+<sup>5</sup>) Windows Server 2012R2 Full (with GUI) with Hyper-V Role. Output from
+`SystemInfo.exe`:
+
+```
+OS Name:                   Microsoft Windows Server 2012 R2 Standard
+OS Version:                6.3.9600 N/A Build 9600
+```
+
+<sup>6</sup>) Very high IOwait (around 65%)
+
+
 Although these tests are preliminary,  we can already say:
-- Proxmox VE 8 and ESXi 6 have comparable performance for Linux guests
+- Proxmox VE 8 and ESXi 6 have comparable performance for Linux guests, Proxmox VE/KVM is fastest
 - results on Xen are puzzling - it seems to be lagging.
   Not sure why PV-HVM (HVM with PV drivers for Disk and LAN) is
   even 2 times slower than PV (maybe missing nested pages support on this old
   CPU?) - but KVM and/or ESXi is fine with that...
+- Hyper-V is same Type-1 hypervisor as Xen, but able to achieve CPU bound results comparable
+  to ESXi.
 
 But note: I should repeat Xen tests with `mysqld/innodb_flush_log_at_trx_commit=2`
 to ensure that disks do not influence results.
 
-I checked that it was not Disk IO issue
+I checked that it was not Disk IO issue (with exception of Hyper-V)
 - under Linux host using `iostat -Nsxyz 1` or `pidstat 1` - iowait typically under 1%
 - under ESXi 6.0 using `esxtop` and `v` view or `d` view - read latency `LAT/rd` was always 0
   write latency `LAT/wr` was 0, 0.2ms or up to 1ms for short time.
+- with the exception of Hyper-V Role:
+  - it was both bad (using default MySQL settings, very high IoWait up to 65%)
+    and very good (using `mysqld/innodb_flush_log_at_trx_commit=2`)
 
 In case of Proxmox VE, I concluded tests using `discard=on,cache=unsafe` on two different storages:
 1. HDD IronWolf 4TB, lvm-thin
