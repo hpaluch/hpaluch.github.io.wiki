@@ -1,13 +1,15 @@
 # Simple MySQL benchmarks 2023
 
-Here are preliminary results of very simple "benchmarks" on different
-Hypervisors, run again (on different conditions) on 2023. Please
-see [[Simple MySQL benchmarks]] for original and comprehensive tests.
+Here are preliminary results of very simple "benchmarks" (MySQL benchmark
+called `test-ATIS`) on different Hypervisors, run again (on different
+conditions) on 2023. Please see [[Simple MySQL benchmarks]] for original and
+comprehensive tests.
 
 Host Hardware:
-* CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
-* MB: MS-7250
-* 8GB RAM (~~was 6GB RAM~~)
+* CPU: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ at 2 GHz
+* Tested MB: [K9N Platinum, MSI-7250, Rev 1.1](https://www.msi.com/Motherboard/support/K9N_Platinum#down-bios)
+* BIOS Version: `MS-7250 V1.11, 4/7/2008` - flashed latest available update (required for Hyper-V 2012 to work)
+* 8GB RAM (~~was 6GB RAM~~) - 4x 2GB (supported maximum)
 * Kingston SA400 480GB SSD disk (was ~~200GB SATA Maxtor disk~~) and in
   case of one of 2 Proxmox VE installations, also HDD Seagate Iron Wolf 4TB + lvm-thin is used.
 * AHCI ASMedia1164 SATA 3.0 PCIe controller (was ~~on-board MCP 55 SATA 2~~ controller)
@@ -28,7 +30,8 @@ Guest Setup:
 * installed appropriate guest tools:
   * KVM - `apt-get install qemu-guest-agent`
   * ESXi `apt-get install open-vm-tools`
-  * not sure in case of Xen (there are agents, but normally used only under XenServer and/or XCP-ng).
+  * not sure in case of Xen (there are agents, but normally used only under XenServer and/or XCP-ng)
+  * similarly I did not install Hyper-V tools inside guest - they have only limited usage under Linux guests
 
 * installed MariaDB for benchmarks:
   ```bash
@@ -45,7 +48,7 @@ According to http://www.tocker.ca/plan-to-remove-sql-bench-from-mysql-5-7.html
 My Note:
 
 > poor Oracle is fixing things by removing them - maybe inspired  by systemd - which
-> "fixed" incorrect StandardOutput behaviour with syslog(2) by removing Syslog output entirely, see
+> "fixed" incorrect `StandardOutput` behaviour with syslog(2) by removing Syslog entirely, see
 > - https://github.com/systemd/systemd/pull/15812
 > - https://github.com/systemd/systemd/issues/15807
 
@@ -63,7 +66,7 @@ chmod +x ~/sql-bench/test-ATIS
 find Data/ATIS/ | cpio -pvdm ~/sql-bench/
 ```
 
-Now you need to manually install several perl packages + mysql (or maria) server:
+Now you need to manually install several perl packages + mysql (or MariaDB) server:
 
 ```shell
 # for Ubuntu 22.04 LTS
@@ -101,7 +104,7 @@ without crippled Windows 8 UI).
 Windows Server 2008R2 Notes:
 - Trial version can be get here (not tested):
   - https://archive.org/download/wserver2008r2/7601.17514.101119-1850_x64fre_server_eval_en-us-GRMSXEVAL_EN_DVD.iso
-- you need VMWare Tools Version 10 (mounted as additional DVD) to use system disk as `PV SCSI`
+- you need VMware Tools Version 10 (mounted as additional DVD) to use system disk as `PV SCSI`
 - Path on VMware tools CD: `X:\Program Files\VMware\VMware Tools\Drivers\pvscsi\Vista\amd64\`
 - unfortunately this URL for Version 10 is no longer working:
   - `https://packages.vmware.com/tools/esx/latest/windows/VMware-tools-windows-10.3.10-12406962.iso`
@@ -117,8 +120,8 @@ These tests are preliminary and not yet complete.
 
 | Hypervisor | Guest Kernel | Total time <sup>3</sup> | Notes |
 | --- | --- | ---: | --- |
-| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2.0 <sup>2<sup> |
-| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 18s | <sup>2<sup> + `...trx_commit=2` <sup>4</sup> |
+| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2.0<sup>2</sup> |
+| ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 18s | `...trx_commit=2` <sup>4</sup> |
 | Xen 4.17 Debian12 | N/A PV | 32s | MySQL Defaults |
 | Xen 4.17 Debian12 | N/A PV-HVM | 51s | MySQL Defaults |
 | Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 23s | MySQL defaults |
