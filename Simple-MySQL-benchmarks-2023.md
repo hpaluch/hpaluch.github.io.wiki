@@ -73,6 +73,11 @@ Now you need to manually install several perl packages + mysql (or MariaDB) serv
 sudo apt-get install libdbi-perl libdbd-mysql-perl mariadb-server
 ```
 
+> WARNING for FreeBSD users:
+>
+> FreeBSD packages are broken - you can install MariaDB OR perl-DBD-Mysql (or perl-DBD-MariaDB),
+> but NOT both! So I gave up on benchmarking FreeBSD. See more info on my [[FreeBSD]] page.
+
 Example running test-ATIS under Ubuntu 22.04 LTS:
 
 ```shell
@@ -120,6 +125,8 @@ These tests are preliminary and not yet complete.
 
 | Hypervisor | Guest Kernel | Total time <sup>3</sup> | Notes |
 | --- | --- | ---: | --- |
+| bare-metal<sup>7</sup> | `5.15.0-91-generic` | 22s  | defaults I/O bound |
+| bare-metal<sup>7</sup> | `5.15.0-91-generic` | 13s  | `...trx_commit=2` <sup>4</sup> |
 | ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 22s | MCP55 SATA 2.0<sup>2</sup> |
 | ESXi 6.0.0 build-15517548 <sup>1</sup> | `5.15.0-91-generic` | 18s | `...trx_commit=2` <sup>4</sup> |
 | Xen 4.17 Debian12 | N/A PV | 32s | MySQL Defaults |
@@ -128,6 +135,7 @@ These tests are preliminary and not yet complete.
 | Proxmox VE 8.1.3, kern 6.5.11-7-pve | 5.15.0-52-generic | 15s | `...trx_commit=2` <sup>4</sup> |
 | Hyper-V 2012R2 <sup>5</sup> | 5.15.0-91-generic | 38s |  MySQL defaults <sup>6</sup> |
 | Hyper-V 2012R2 <sup>5</sup> | 5.15.0-91-generic | 18s |  `...trx_commit=2` <sup>4</sup>  |
+| Hyper-V 2012R2 <sup>5</sup> | FreeBSD 14.0 | 24s | MySQL defaults  |
 
 -----
 
@@ -156,6 +164,12 @@ OS Version:                6.3.9600 N/A Build 9600
 
 <sup>6</sup>) Very high IOwait (around 65%)
 
+<sup>7</sup>) using all available resources - 2 cores and 8GB RAM
+
+Best results are (not surprising) on bare-metal (13s), however only if
+`innodb_flush_log_at_trx_commit=2`  is used, otherwise I/O will become bottleneck.
+
+Worst results are under Xen PV-HVM (51s), however I need to retest them with new InnoDB settings.
 
 Although these tests are preliminary,  we can already say:
 - Proxmox VE 8 and ESXi 6 have comparable performance for Linux guests, Proxmox VE/KVM is fastest
@@ -166,16 +180,15 @@ Although these tests are preliminary,  we can already say:
 - Hyper-V is same Type-1 hypervisor as Xen, but able to achieve CPU bound results comparable
   to ESXi.
 
-But note: I should repeat Xen tests with `mysqld/innodb_flush_log_at_trx_commit=2`
-to ensure that disks do not influence results.
-
-I checked that it was not Disk IO issue (with exception of Hyper-V)
+Once `innodb_flush_log_at_trx_commit=2`  is used the IO is no longer bottleneck (but using default value 1
+causes I/O to be bottlencek) on most platforms:
 - under Linux host using `iostat -Nsxyz 1` or `pidstat 1` - iowait typically under 1%
 - under ESXi 6.0 using `esxtop` and `v` view or `d` view - read latency `LAT/rd` was always 0
   write latency `LAT/wr` was 0, 0.2ms or up to 1ms for short time.
-- with the exception of Hyper-V Role:
-  - it was both bad (using default MySQL settings, very high IoWait up to 65%)
-    and very good (using `mysqld/innodb_flush_log_at_trx_commit=2`)
+
+Where I/O is noticeable bottleneck unless `innodb_flush_log_at_trx_commit=2` is used:
+- on Hyper-V
+- on bare-metal (Yes!, because there no `cache=unsafe` or other shortcut)
 
 In case of Proxmox VE, I concluded tests using `discard=on,cache=unsafe` on two different storages:
 1. HDD IronWolf 4TB, lvm-thin
