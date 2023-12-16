@@ -778,6 +778,36 @@ menuentry "FreeBSD - SSD" {
 }
 ```
 
+# FreeBSD as guest (VM)
+
+* 2023 - confirmed that FreeBSD 14.0 (plain ISO) works fine `Generation 2` (UEFI, Secure boot Off) under
+  Hyper-V Role of Windows Server 2012R2 (last version of Hyper-V that works
+  on my AMD Opteron)
+
+# Conflict of MariaDB vs. perl-DBD packages
+
+There is serious bug in PKG system, it is not possible to install
+both MariaDB and suitable perl-DBD package. These commands will fail with conflicts:
+
+```shell
+# does not work
+pkg install mariadb106-server p5-DBD-mysql
+# also does not work
+pkg install mariadb106-server p5-DBD-MariaDB
+```
+
+See
+- https://forums.freebsd.org/threads/mariadb105-server-10-5-13-removes-p5-dbd-mariadb-and-vice-versa.84149/
+- https://forums.freebsd.org/threads/installation-of-package-p5-dbd-mariadb-removes-mariadb105-client-and-server.89591/
+- https://forums.freebsd.org/threads/p5-dbd-mysql-vs-p5-dbd-mariadb.77278/ (this one is really depressing, because
+  some people are advocating that such bug is actually featury wich defy logic)
+
+2nd point advises to add to `/etc/make.conf`:
+```make
+DEFAULT_VERSIONS+= mysql=105m
+```
+and build perl DBD package from ports (did not test it yet)
+
 # Resources
 
 * [[ZFS]]
