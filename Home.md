@@ -218,6 +218,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Running Hyper-V Server on K9N Platinum]]
   * [[Windows Admin Center]] - 
   * [[Hyper-V Server 2016 setup]]
+  * [[Hyper V]] common notes on Hyper-V
   * [[VM Image to bare-metal disk]]
   * [[ESXi 5.1 tips]]
   * [[ESXi 6 AHCI]] and [[AHCI]] page in general.
