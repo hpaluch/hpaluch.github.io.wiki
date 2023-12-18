@@ -367,7 +367,9 @@ pkgin in vim
 Typically I install those packages using `pkgin install ...`:
 
 - `curl`
-- `doas` (sudo alternative)
+- `doas` (sudo alternative). After installation create `/usr/pkg/etc/doas.conf`
+  with contents: `permit nopass :wheel` this will permit group `wheel` to become
+  root without password
 - `git`
 - `lynx` best text-only browser without JS nonsense. BTW: while google.com refuses
    to server Firefox with disabled JS, it will happily serve Lynx without JS(!) at all.

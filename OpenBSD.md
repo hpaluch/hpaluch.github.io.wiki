@@ -865,9 +865,9 @@ How to build Xenocara  (I plan to play little with NV driver to know what exactl
   # speed-up unpacking tars a bit - valid if you use single filesystem
   mount -u -o async,noatime /
   cd
-  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/src.tar.gz
-  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/sys.tar.gz
-  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/7.3/xenocara.tar.gz
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/`uname -r`/src.tar.gz
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/`uname -r`/sys.tar.gz
+  curl -fLO https://cdn.openbsd.org/pub/OpenBSD/`uname -r`/xenocara.tar.gz
   tar xpfz src.tar.gz -C /usr/src
   tar xpfz sys.tar.gz -C /usr/src
   mkdir -p /usr/xenocara /usr/xobj
