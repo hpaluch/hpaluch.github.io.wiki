@@ -2,12 +2,36 @@
 
 TODO ...
 
-Problems:
+Important to know:
 
-- OpenBSD can't access more than 8 partitions on GPT partition table, because
-  disklabel supports 16 entries from slice `a:` to slice `p:`. BUT: synthetic slices
-  (other partitions from GPT than OpenBSD disklabel partition) are starting with `i:`.
-  So there are available only 8 slices for (non-OpenBSD) GPT  partitions...
+NOTE: OpenBSD disklabel (that is mapped to devices under `/dev` is limited to total
+16 entries, where first 8 slices ('a' to 'h' are always defined manually taking
+into account special meaning for:
+- `a` is typically root filesystem
+- `b` is typically swap
+- `c` is "virtual" entry representing whole disk (when some tools need access whole
+  disk they can use `/dev/DISKc` device - because normally only slices are accessible as devices)
+- 'a' to 'h' (excluding 'c') are always manually defined by user in disklabel editor
+
+There are also available additional 8 slices:
+- 'i' to 'p' that are automatically created by kernel from existing GPT partitions and/or MBR partitions.
+  But they can be changed/reused by user (adding 8 additional slices to access areas on disk)
+
+Thank to kind souls on mailing list I got this clarification:
+- any disklabel entry (from `a` to 'p' excluding `c`) may point to _any_ area on disk - even _outside_
+  of single OpenBSD (GPT or MBR) partition.  This can be used to access any part of disk including
+  (but not limited) to other partitions.
+- although 'i' to 'p' are automatically created in memory from remaining MBR or GPT partitions they can
+  be manually overridden by user.
+
+So important conclusion is is that total 14 slices can be used to access _any_ partition (or actually even
+non-partition _area_ of disk).
+
+Here are references:
+- my original inaccurate post: https://marc.info/?l=openbsd-bugs&m=170297639319139&w=2
+- follow-ups with corrections:
+  - https://marc.info/?l=openbsd-bugs&m=170297691819467&w=2
+  - https://marc.info/?l=openbsd-bugs&m=170299306330367&w=2
 
 # Notes on environment
 
@@ -712,7 +736,7 @@ doas pkg_add streamripper
 > Then you can connect from other Unix running X-Window with `ssh -X REMOTE_OPENBSD_IP` or
 > sometimes (Cygwin) `ssh -Y REMOTE_OPENBSD_IP`.
 
-Running X-Winow GUI on OpenBSD:
+Running X-Window GUI on OpenBSD:
 
 You need to have right graphics card. What is right is not easy to define.
 I'm unlucky one to have NVidia card and despite 2D driver `nv(4)` support it is
@@ -1165,6 +1189,28 @@ The problem - not all partitions are shown in disklabel (only from `i:` to `p:`)
 access it.
 
 
+# Using firewall
+
+Here is my `/etc/pf.conf` (modified from default version, comments omitted):
+```
+set skip on lo
+block return log	# block stateless traffic
+pass		# establish keep-state
+# Block all connections to this host, but SSH
+block return in log on ! lo0 proto tcp to port != ssh
+# Port build user does not need network
+block return out log proto {tcp udp} user _pbuild
+```
+
+Important commands:
+- to validate pf.conf: `pfctl -n -f /etc/pf.conf`
+- to apply pf.conf: `pfctl -f /etc/pf.conf`
+- to dump status: `pfctl -s all`
+
+To decode `/var/log/pflog`
+- from https://www.openbsd.org/faq/pf/logging.html
+- decode existing log entries: `tcpdump -n -e -ttt -r /var/log/pflog`
+- decode in real-time: `tcpdump -n -e -ttt -i pflog0`
 
 
 # Resources
