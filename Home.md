@@ -64,6 +64,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Generating PDF manuals]]
 
 * General
+  * [[ACPI]]
   * [[Git copy master to gh-pages|Git copy master to gh pages]]
   * [[Git branch from working directory]]
   * [[Nginx root vs alias]]
