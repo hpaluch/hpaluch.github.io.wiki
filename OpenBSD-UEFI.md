@@ -39,13 +39,25 @@ b) to make this change persistent, try:
 
 # Hyper-V Generation 2
 
+> WARNING!
+>
+> It is very early investigation and I suspect that there will be many surprises at the end...
+
 Does not work in my case - there is hidden panic message.
 
 Hypervisor: Windows Server 2012R2 with Hyper-V Role, Generation 2 (UEFI)
 Guest: `OpenBSD 7.4/amd64`
 
 Here is how to get debugger with panic:
-- before starting VM create Virtual COM port - in PowerShell:
+
+- Download installation image from: https://cdn.openbsd.org/pub/OpenBSD/7.4/amd64/install74.img
+- convert it to VHDX using command like:
+  ```shell
+  qemu-img convert -p -f raw -O vhdx install74.img obsd74-uefi.vhdx
+  ```
+- under Hyper-V Create Generation 2 VM and attach above VHDX file as existing disk
+- disable Secure Boot under Firmware
+- before starting VM create Virtual COM port to see messages and panic - in PowerShell:
   ```ps
   Set-VMComPort VM_NAME 1 \\.\pipe\HyperPipe
   ```
@@ -57,16 +69,19 @@ Here is how to get debugger with panic:
   set tty com0
   ```
 - you should see now prompt in Putty.
-- now in Putty type just `boot` and press ENTER
+- now boot Generic kernel using this command:
+  ```
+  boot 7.4/amd64/bsd
+  ```
+
 - after while you should see early boot and panic.
 
 ```
->> OpenBSD/amd64 BOOTX64 3.65
-boot> boot
-NOTE: random seed is being reused.
-booting hd0a:/bsd: 17155404+4137992+360640+0+1241088 [1318297+128+1317840+101117                                                                      4]=0x1952bd8
+boot> boot 7.4/amd64/bsd
+cannot open hd0a:/etc/random.seed: No such file or directory
+booting hd0a:7.4/amd64/bsd: 17163596+4137992+363792+0+1236992 [1342507+128+13178                                                               40+1011174]=0x1959a68
 entry point at 0x1001000
-[ using 3648472 bytes of bsd ELF symbol table ]
+[ using 3672680 bytes of bsd ELF symbol table ]
 Copyright (c) 1982, 1986, 1989, 1991, 1993
         The Regents of the University of California.  All rights reserved.
 Copyright (c) 1995-2023 OpenBSD. All rights reserved.  https://www.OpenBSD.org
@@ -74,13 +89,13 @@ Copyright (c) 1995-2023 OpenBSD. All rights reserved.  https://www.OpenBSD.org
 OpenBSD 7.4 (GENERIC) #1336: Tue Oct 10 08:52:22 MDT 2023
     deraadt@amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/GENERIC
 real mem = 1036947456 (988MB)
-avail mem = 985964544 (940MB)
+avail mem = 985939968 (940MB)
 random: good seed from bootblocks
 mpath0 at root
 scsibus0 at mpath0: 256 targets
 mainbus0 at root
 bios0 at mainbus0: SMBIOS rev. 2.4 @ 0x3fdf1000 (12 entries)
-bios0: vendor Microsoft Corporation version "Hyper-V UEFI Release v1.0" date 11/                                                                      26/2012
+bios0: vendor Microsoft Corporation version "Hyper-V UEFI Release v1.0" date 11/                                                               26/2012
 bios0: Microsoft Corporation Virtual Machine
 efi0 at bios0: UEFI 2.3.1
 efi0: EDK II rev 0x10000
@@ -92,8 +107,8 @@ acpitimer0 at acpi0: 3579545 Hz, 32 bits
 acpimadt0 at acpi0 addr 0xfee00000
 ioapic0 at mainbus0: apid 1 pa 0xfec00000, version 11, 24 pins
 cpu0 at mainbus0: apid 0 (boot processor)
-cpu0: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+, 2000.21 MHz, 0f-4b-02
-cpu0: FPU,VME,DE,PSE,TSC,MSR,PAE,MCE,CX8,APIC,SEP,MTRR,PGE,MCA,CMOV,PAT,PSE36,CF                                                                      LUSH,MMX,FXSR,SSE,SSE2,SSE3,CX16,HV,NXE,MMXX,FFXSR,LONG,3DNOW2,3DNOW,LAHF,CMPLEG                                                                      ,AMCR8
+cpu0: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+, 2000.27 MHz, 0f-4b-02
+cpu0: FPU,VME,DE,PSE,TSC,MSR,PAE,MCE,CX8,APIC,SEP,MTRR,PGE,MCA,CMOV,PAT,PSE36,CF                                                               LUSH,MMX,FXSR,SSE,SSE2,SSE3,CX16,HV,NXE,MMXX,FFXSR,LONG,3DNOW2,3DNOW,LAHF,CMPLEG                                                               ,AMCR8
 cpu0: 64KB 64b/line 2-way D-cache, 64KB 64b/line 2-way I-cache
 cpu0: 512KB 64b/line 16-way L2 cache
 cpu0: smt 0, core 0, package 0
@@ -107,38 +122,46 @@ panic: aml_die aml_loadtable:3746
 Stopped at      db_enter+0x14:  popq    %rbp
     TID    PID    UID     PRFLAGS     PFLAGS  CPU  COMMAND
 *     0      0      0     0x10000      0x200    0  swapper
-db_enter(10,ffffffff829595c0,206,8,ffffffff810a7464,ffffffff829595c0) at db_enter+0x14
-panic(ffffffff820e1ea4,ffffffff820e1ea4,ffffffff8209af6a,ea2,ffffffff824648c2,ffffffff829595d0)
+db_enter(10,ffffffff829605c0,286,8,ffffffff81835b24,ffffffff829605c0)
+ at db_enter+0x14
+panic(ffffffff820e210e,ffffffff820e210e,ffffffff8209b736,ea2,ffffffff824a18c2,ffffffff829605d0)
  at panic+0xbc
-_aml_die(ffffffff8209af6a,ea2,ffffffff820c2a62,ffffffff8209af6a,ffff80000002e148,ffff80000002e158)
+_aml_die(ffffffff8209b736,ea2,ffffffff820c2fd5,ffffffff8209b736,ffff80000002e148,ffff80000002e158)
  at _aml_die+0x3e7
 aml_loadtable(ffff800000029400,ffff80000002e138,ffff80000002e148,ffff80000002e158,ffff80000002e168,ffff80000002e178)
  at aml_loadtable+0x1f0
-aml_parse(ffff800000041088,54,ffff800000041088,ffff800000041088,879f7ef9c52ef73f,ffff800000041088)
+aml_parse(ffff800000041088,54,ffff800000041088,ffff800000041088,8b6e818bf00372aa,ffff800000041088)
  at aml_parse+0xab5
-aml_eval(0,ffff800000030288,74,0,0,0) at aml_eval+0x301
-aml_evalnode(ffff800000029400,ffff800000030208,0,0,0,ffff800000029400) at aml_evalnode+0xb8
-acpi_inidev(ffff800000030208,ffff800000029400,8bc8784918d086d,ffffffff81fd3390,ffff800000029400,ffffffff820cbd0f)
+aml_eval(0,ffff800000030288,74,0,0,0)
+ at aml_eval+0x301
+aml_evalnode(ffff800000029400,ffff800000030208,0,0,0,ffff800000029400)
+ at aml_evalnode+0xb8
+acpi_inidev(ffff800000030208,ffff800000029400,50be2c891493ae1a,ffffffff81db7b50,ffff800000029400,ffffffff820ce20b)
  at acpi_inidev+0x6e
-aml_find_node(ffff80000002be08,ffffffff820cbd0f,ffffffff81fd3390,ffff800000029400,494220457a35766c,ffffffff81fd3390)
+aml_find_node(ffff80000002be08,ffffffff820ce20b,ffffffff81db7b50,ffff800000029400,3f2da558de4bb6c9,ffffffff81db7b50)
  at aml_find_node+0x84
-aml_find_node(ffffffff8258aa30,ffffffff820cbd0f,ffffffff81fd3390,ffff800000029400,494220457a0b50ba,ffffffff82959a80)
+aml_find_node(ffffffff825679c0,ffffffff820ce20b,ffffffff81db7b50,ffff800000029400,3f2da558dee5b49f,ffffffff82960a80)
  at aml_find_node+0xd1
-acpi_attach_common(ffff800000029400,3fdfa014,a24e45205ce17d27,ffff80000002b500,ffffffff82959ca0,ffffffff824a68b0)
+acpi_attach_common(ffff800000029400,3fdfa014,be11230416b4dc44,ffff80000002b500,ffffffff82960ca0,ffffffff824951a0)
  at acpi_attach_common+0x607
-config_attach(ffff80000002b500,ffffffff82475700,ffffffff82959ca0,ffffffff812e9e00,ab2add4703b7f388,ffffffff82959c60)
+config_attach(ffff80000002b500,ffffffff824a9470,ffffffff82960ca0,ffffffff81cefcc0,1be10fea7e145b1d,ffffffff82960c60)
  at config_attach+0x1f4
-bios_attach(ffff80000002b480,ffff80000002b500,ffffffff82959dc8,ffff80000002b480,e5d1055d1262c564,ffff80000002b480)
+bios_attach(ffff80000002b480,ffff80000002b500,ffffffff82960dc8,ffff80000002b480,a29e677d6a51afb1,ffff80000002b480)
  at bios_attach+0x77e
-config_attach(ffff80000002b480,ffffffff8246fc00,ffffffff82959dc8,ffffffff810fa460,ab2add470396d9ea,ffffffff82959dc8)
+config_attach(ffff80000002b480,ffffffff824a3970,ffffffff82960dc8,ffffffff819ccb70,1be10fea7e467a4f,ffffffff82960dc8)
  at config_attach+0x1f4
-end trace frame: 0xffffffff82959e70, count: 0
+end trace frame: 0xffffffff82960e70, count: 0
 https://www.openbsd.org/ddb.html describes the minimum info required in bug
 reports.  Insufficient info makes it difficult to find and fix bugs.
 ddb>
+ddb> show panic
+*cpu0: aml_die aml_loadtable:3746
 ```
 
 and that's all so far...
+
+Published here:
+- https://marc.info/?l=openbsd-bugs&m=170292201019614&w=2
 
 # Proxmox VE
 
