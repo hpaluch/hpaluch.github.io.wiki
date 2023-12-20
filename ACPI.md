@@ -22,7 +22,13 @@ there are many buggy implementations, (I remember that Windows 2000 rather
 completely ignored ACPI implementation before 1998, because they were mostly
 unusable).
 
+
 # How to dump ACPI
+
+There is package `acpica-tools` or `acpica` that contains several ACPI utilities.
+Just found these slides:
+- https://uefi.org/sites/default/files/resources/UEFI_Plugfest_May_2015%20-%20An%20Overview%20of%20ACPI%20Userspace%20Tools%20David%20Box%20Rev2.pdf
+
 
 Install `acpidump` command:
 ```shell
@@ -86,6 +92,187 @@ that they can be used for `acpiexec` command (rather do NOT run
 it as root) that contains ACPI interpreter. But I must admit
 that I don't understand it yet...
 
+Here is other example:
+```shell
+# having *.dat files collected from Ubuntu 22.04 guest under Hyper-V 2012R2/UEFI (Gen2)
+acpiexec -l *.dat
+...
+ACPI: RSDP 0x00005582BAE12120 000024 (v02 Intel )
+ACPI: XSDT 0x00005582BBF3B4E0 00006C (v00 Intel  AcpiExec 00001001 INTL 20220331)
+ACPI: FACP 0x00005582BBF3D550 0000F4 (v04 VRTUAL MICROSFT 00000001 MSFT 00000001)
+ACPI: DSDT 0x00005582BBF3C790 000D8E (v02 MSFTVM DSDT01   00000001 MSFT 04000000)
+ACPI: FACS 0x00005582BAE120E0 000040
+ACPI: APIC 0x00005582BBF3C4F0 00024C (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+ACPI: BGRT 0x00005582BBF36D20 000038 (v01 INTEL  TIANO    00000001 MSFT 01000013)
+ACPI: FACS 0x00005582BBF3D670 000040
+ACPI: OEM0 0x00005582BBF3D6E0 000064 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+ACPI: OEM1 0x00005582BBF3D770 00009E (v02 MSFTVM UARTS    00000001 MSFT 04000000)
+ACPI: SRAT 0x00005582BBF3D840 000068 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+ACPI: WAET 0x00005582BBF3D8D0 000028 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+...
+# enter "quit" to exit
+```
+
+How to decode content of specific table - using `iasl`
+- decompile binary .dat to .dsl, for example:
+  ```shell
+  iasl oem1.dat 
+  ```
+- look into generated file - in my case `oem1.dsl`
+  ```
+  /*
+   * Intel ACPI Component Architecture
+   * AML/ASL+ Disassembler version 20220331 (64-bit version)
+   * Copyright (c) 2000 - 2022 Intel Corporation
+   * 
+   * Disassembling to symbolic ASL+ operators
+   *
+   * Disassembly of oem1.dat, Tue Dec 19 17:44:02 2023
+   *
+   * Original Table Header:
+   *     Signature        "OEM1"
+   *     Length           0x0000009E (158)
+   *     Revision         0x02
+   *     Checksum         0x92
+   *     OEM ID           "MSFTVM"
+   *     OEM Table ID     "UARTS"
+   *     OEM Revision     0x00000001 (1)
+   *     Compiler ID      "MSFT"
+   *     Compiler Version 0x04000000 (67108864)
+   */
+  DefinitionBlock ("", "OEM1", 2, "MSFTVM", "UARTS", 0x00000001)
+  {
+      Scope (_SB)
+      {
+          Device (UAR1)
+          {
+              Name (_HID, EisaId ("PNP0501") /* 16550A-compatible COM Serial Port */)  // _HID: Hardware ID
+              Name (_DDN, "COM1")  // _DDN: DOS Device Name
+              Name (_UID, One)  // _UID: Unique ID
+              Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
+              {
+                  IRQ (Edge, ActiveHigh, Exclusive, )
+                      {4}
+                  IO (Decode16,
+                      0x03F8,             // Range Minimum
+                      0x03F8,             // Range Maximum
+                      0x01,               // Alignment
+                      0x08,               // Length
+                      )
+              })
+          }
+  
+          Device (UAR2)
+          {
+              Name (_HID, EisaId ("PNP0501") /* 16550A-compatible COM Serial Port */)  // _HID: Hardware ID
+              Name (_DDN, "COM2")  // _DDN: DOS Device Name
+              Name (_UID, 0x02)  // _UID: Unique ID
+              Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
+              {
+                  IRQ (Edge, ActiveHigh, Exclusive, )
+                      {3}
+                  IO (Decode16,
+                      0x02F8,             // Range Minimum
+                      0x02F8,             // Range Maximum
+                      0x01,               // Alignment
+                      0x08,               // Length
+                      )
+              })
+          }
+      }
+  }
+  ```
+
+# DSDT
+
+DSDT is called `Differentiated System Description Table (DSDT)` and it is in center of my interest,
+because I have issues with OpenBSD kernel panicin in `dsdt.c` (which is likely to have issue).
+
+Here is how to examine DSDT using acpiexec:
+```
+acpiexec dsdt.dat
+
+- paths
+
+ACPI Namespace (from root):
+ 1 Scope           _GPE
+ 2  Method         _GPE._E00
+ 1 Scope           _PR
+ 1 Device          _SB
+ 2  Method         _SB._INI
+ 2  Method         _SB.PSTA
+...
+
+# This one is printed before panic:
+
+- d _SB._INI
+
+Evaluating \_SB._INI
+ArgObj:    0x557b13b023e0 <Node>            Name SCFG RegionField 0x557b13b027f0
+ResultObj: 0x557b13b137a0 <Obj>             Integer 0000000000000000
+
+00000/00A0: If (LGreater (SCFG, Zero)){}
+
+- d _SB._INI
+Evaluating \_SB._INI
+ArgObj:    0x557b13b023e0 <Node>            Name SCFG RegionField 0x557b13b027f0
+ResultObj: 0x557b13b137a0 <Obj>             Integer 0000000000000000
+
+00000/00A0: If (LGreater (SCFG, Zero)){}
+
+% 
+ArgObj:    0x557b13b128d0 <Obj>             Integer 0000000000000000
+ArgObj:    0x557b13b137a0 <Obj>             Integer 0000000000000000
+ResultObj: 0x557b13b12800 <Obj>             Integer 0000000000000000
+
+00000/00A0: If (Predicate = [False], Skipping IF block
+
+% 
+ArgObj:    0x557b13b024c0 <Node>            Name BFLG RegionField 0x557b13b028f0
+ResultObj: 0x557b13b12800 <Obj>             Integer 0000000000000000
+
+00025/00A0: If (And (BFLG, 0x02)){}
+
+% 
+ArgObj:    0x557b13b128d0 <Obj>             Integer 0000000000000000
+ArgObj:    0x557b13b137a0 <Obj>             Integer 0000000000000002
+ArgObj:    0x557b13b12800 <Obj>             Integer 0000000000000000
+ResultObj: 0x557b13b139a0 <Obj>             Integer 0000000000000000
+
+00025/00A0: If (Predicate = [False], Skipping IF block
+
+% 
+No object was returned from evaluation of \_SB._INI
+- 
+```
+
+For comparison here is decompiled table - using `iasl -lm dsdt.dat`
+- it creates `dsdt.map` (empty in my case)
+- and `dsdt.dsl`
+
+The begining of dsdt.dsl is familiar:
+
+```
+DefinitionBlock ("", "DSDT", 2, "MSFTVM", "DSDT01", 0x00000001)
+{
+    Scope (_SB)
+    {
+        Method (_INI, 0, NotSerialized)  // _INI: Initialize
+        {
+            If ((SCFG > Zero))
+            {
+                LoadTable ("OEM1", "MSFTVM", "UARTS", "\\", "", Zero)
+            }
+
+            If ((BFLG & 0x02))
+            {
+                LoadTable ("OEMP", "MSFTVM", "SPCI", "\\", "", Zero)
+            }
+        }
+    }
+....
+```
+
 
 # Resources
 
@@ -95,6 +282,7 @@ Currently studying:
 - https://cdrdv2-public.intel.com/772726/acpica-reference-19.pdf
 - https://uefi.org/sites/default/files/resources/ACPI_Spec_6_4_A_final_Aug29.pdf
 - https://uefi.org/sites/default/files/resources/ACPI_Spec_6_5_Aug29.pdf
+- https://uefi.org/sites/default/files/resources/UEFI_Plugfest_May_2015%20-%20An%20Overview%20of%20ACPI%20Userspace%20Tools%20David%20Box%20Rev2.pdf
 
 
 
