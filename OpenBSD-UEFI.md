@@ -39,9 +39,28 @@ b) to make this change persistent, try:
 
 # Hyper-V Generation 2
 
-> WARNING!
+> Fixed here:
+> - https://marc.info/?l=openbsd-bugs&m=170306107307175&w=2
+> - all my posts on this thread are here: https://marc.info/?t=170292209000001&r=1&w=2
+> Kernel needs this patch:
+> 
+> ```diff
+> --- usr/src/sys/dev/acpi/dsdt.c.orig	Tue Dec 19 07:49:12 2023
+> +++ usr/src/sys/dev/acpi/dsdt.c	Wed Dec 20 07:43:05 2023
+> @@ -3742,7 +3742,7 @@
+>   	struct acpi_dsdt *p_dsdt;
+>   	struct acpi_q *entry;
+> 
+> -	if (strlen(rootpath) > 0)
+> +	if (strlen(rootpath) > 1 || ( strlen(rootpath)==1 && *rootpath != '\\') )
+>   		aml_die("LoadTable: RootPathString unsupported");
+>   	if (strlen(parameterpath) > 0)
+>   		aml_die("LoadTable: ParameterPathString unsupported");
+> ```
 >
-> It is very early investigation and I suspect that there will be many surprises at the end...
+> Please note that only Serial console seems to work so far, but not `efifb0` Console
+> (it stays blank all the time).
+
 
 Does not work in my case - there is hidden panic message.
 
