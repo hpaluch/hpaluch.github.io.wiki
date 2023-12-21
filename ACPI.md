@@ -29,6 +29,8 @@ There is package `acpica-tools` or `acpica` that contains several ACPI utilities
 Just found these slides:
 - https://uefi.org/sites/default/files/resources/UEFI_Plugfest_May_2015%20-%20An%20Overview%20of%20ACPI%20Userspace%20Tools%20David%20Box%20Rev2.pdf
 
+And here is "ACPI Source Language" (ASL) Tutorial from Intel:
+- https://cdrdv2-public.intel.com/772722/asl-tutorial-v20190625.pdf
 
 Install `acpidump` command:
 ```shell
@@ -91,6 +93,9 @@ You may ask what are those binary `.dat` for. It seems
 that they can be used for `acpiexec` command (rather do NOT run
 it as root) that contains ACPI interpreter. But I must admit
 that I don't understand it yet...
+
+Here is little intro:
+- https://ubuntu.com/blog/debug-dsdt-ssdt-with-acpica-utilities
 
 Here is other example:
 ```shell
@@ -278,6 +283,8 @@ DefinitionBlock ("", "DSDT", 2, "MSFTVM", "DSDT01", 0x00000001)
 
 Currently studying:
 
+- https://ubuntu.com/blog/debug-dsdt-ssdt-with-acpica-utilities
+- https://ubuntu.com/blog/debug-acpi-tables-with-firmware-test-suite-fwts
 - https://www.intel.com/content/www/us/en/developer/topic-technology/open/acpica/documentation.html
 - https://cdrdv2-public.intel.com/772726/acpica-reference-19.pdf
 - https://uefi.org/sites/default/files/resources/ACPI_Spec_6_4_A_final_Aug29.pdf

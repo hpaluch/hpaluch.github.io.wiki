@@ -67,6 +67,14 @@ You can see tests of RUMP kernel in action on CVS web:
 > even Radeon used binary blobs under Linux (and it broke badly with every new Linux kernel release)
 > 
 
+Another highlights:
+- NetBSD 10RC1 installs perfectly under Hyper-V 2012R2 in UEFI (Generation 2)
+  mode - please see [[NetBSD UEFI]] for details.
+
+Issues:
+- under KVM, you have to use old i440fx machine type. When new Q35 is used, NetBSD
+  will be unable to find any kind of virtual disk (both VirtIO BLK and/or VirtIO SCSI).
+
 ## Verifying installation sets
 
 I don't know why but there is no handy command to verify integrity of installed files
@@ -2141,5 +2149,5 @@ To setup `nullfs` example do this:
 
 How to install packages (both binary and source):
 - https://www.pkgsrc.org/
-
+- [[NetBSD UEFI]] 
 

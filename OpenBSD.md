@@ -356,8 +356,16 @@ Here is how i verify that under Bash or OpenBSD SH:
 Regarding OpenBSD installation: I normally booted OpenBSD 7.3 CD,
 selected Manual partition and created
 both another EFI + OpenBSD main partition (EFI created just to satisfy
-installer, we will not use it later). You have to create small
-UEFI boot (ID EF) and OpenBSD disklabel (A6) holding all OpenBSD partitions.
+installer, we will not use it later).
+
+You have to create both
+
+1. small `EFI Sys` partition (ID 0xEF in fdisk)
+2. and OpenBSD partition for disklabel (ID 0xA6 ) holding all OpenBSD partitions.
+
+without `EFI Sys` partition the installation program will refuse to continue and exit
+with error.
+
 
 On PC, disklabel starts on 2nd sector (offset 512 from partition start) as can be seen
 in /usr/src/sys/arch/amd64/include/disklabel.h
