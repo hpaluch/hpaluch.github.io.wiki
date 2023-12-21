@@ -306,6 +306,10 @@ Custom firewall - quickstart:
       pass stateful out all
   }
   ```
+- now validate your firewall configuration
+  ```shell
+  npfctl validate
+  ```
 - now you need to append 3 lines at the end of `/etc/rc.conf`:
   ```shell
   # NPF firewall
@@ -316,10 +320,14 @@ Custom firewall - quickstart:
 - and finally reboot
 - I had small problem that on reboot I see `dhcp6_sendmessage: IFNAME0: sendmsg: Network is unreachable`
 - but it seems to proceed - interface gets both IPv4 and IPV6 address(es) assigned
-- to see firewall log use command like this:
+- to see firewall log use command like this (from `man npfd`):
 
   ```shell
   doas tcpdump -n -e -tttt -r /var/log/npflog0.pcap
+  ```
+- to watch firewall log in real-time use command like this (from `man npfd`):
+  ```shell
+  doas tcpdump -n -e -ttt -i npflog0
   ```
 
 ## Custom hostname
