@@ -27,6 +27,21 @@ There two important ways how to speed builds or create reusable binary packages 
 Please note that there are significant constraints when combining both distcc and/or binary
 packages from different hosts - thery are described on above guides.
 
+# Favorite packages
+
+here are my favorite packages:
+
+* app-editors/vim - best editor ever
+* app-misc/mc - mature Norton Commander clone
+* app-admin/sudo - I get used to it (Debian in the past pushed everyone to use it and
+  suddenly they removed it from detail install...)
+* app-misc/tmux - virtual consoles (similar to older `screen`)
+* sys-fs/ncdu - full-screen disk-usage application with easy navigation and
+  delete. NOTE: Use `-x` options to NOT descend into other filesystems (`/proc`, etc...)
+* app-admin/sysstat - provides important tools `iostat` and `pidstat`
+* sys-apps/smartmontools (for bare-metal to quickly SSDs wear...)
+
+
 # NVidia support
 
 I have following NVidia card:
@@ -140,6 +155,21 @@ You should have working DRM (see above section).
 Here is interesting list of Wayland applications:
 - https://github.com/natpen/awesome-wayland
 
+
+First I have to add these per-package options into `/etc/portage/package.use/custom`:
+```
+>=gui-apps/swaybg-1.2.0 gdk-pixbuf
+# required for Wayland
+sys-auth/seatd server
+# ensure that Firefox really uses Wayland
+www-client/firefox -X
+```
+
+Optional: Terminus monospace font:
+```shell
+emerge -an media-fonts/terminus-font
+```
+
 Here is what I did:
 ```shell
 # Sway is compositor ("X-Server" replacement)
@@ -198,6 +228,46 @@ Basic commands:
   Xerox Windows system.
 - you can use Logo+(h,j,k,l) to switch focus (like Vim keys)
 - you can use Logo+NUMBER to switch workspaces - number is at top-left corner...
+- finally use Logo+SHIFT+e to Exit Sway (you will be prompted on Status bar for confirmation)
+
+To change font in Foot terminal to Terminus (if you installed it) you can
+uncomment add to `/etc/xdg/foot/foot.ini`:
+```
+font=Terminus:size=12
+```
+- just exiting and opening terminal again (with Logo+ENTER key) should be enough to
+  apply this new setting.
+
+
+# Firefox for Wayland
+
+Firefox:
+- NOTE: It is possible to use binary package `firefox-bin` to avoid time-consuming compile
+- but we will build it from sources for fun...
+- official guide: https://wiki.gentoo.org/wiki/Firefox
+
+
+Here are my `USE` flags in `/etc/portage/make.conf`:
+```make
+USE="-openmp -fortran -qmanifest -imap -pop3 -qtegrity -tftp -multilib compress-zstd zstd logrotate wayland kms gles2 vim-syntax lvm lm-sensors contrib layers tray wallpapers -bluetooth -joystick"
+```
+Here are per-package flags in `/etc/portage/package.use/custom`
+```
+# Custom USE flags per app
+app-text/ghostscript-gpl -dbus
+app-arch/cpio  -nls
+app-editors/vim -X -acl -crypt -sound
+>=gui-apps/swaybg-1.2.0 gdk-pixbuf
+# required for Wayland
+sys-auth/seatd server
+# ensure that Firefox really uses Wayland
+# we will use "apulse" emulator for PulseAudio
+www-client/firefox -X pulseaudio openh264
+# required to build firefox
+>=media-libs/libvpx-1.13.1 postproc
+>=media-plugins/alsa-plugins-1.2.7.1-r1 pulseaudio
+```
+
 
 # Copying kernel configuration
 
