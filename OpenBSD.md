@@ -217,6 +217,11 @@ Strace alternative
 
 OpenBSD only commands:
 - `systat` show nice kernel utilization stats (interrupts, forks memory ...)
+   - general overview: `systat vmstat`
+   - disk IO: `systat iostat`
+   - tcp/udp overview: `systat netstat`
+   - hardware sensors: `systat sensors` (on MSI-7250, there are: admtemp0,kate0,lm1)
+   - you can also use Left and Right arrows to switch views inside `systat`
 - getting list of block devices (disks, floppies, CD ROMs)...
 
   ```shell
