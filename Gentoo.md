@@ -5,8 +5,8 @@ system from sources with fine tunings.
 
 Example scenarios:
 - real freedom: you may use OpenRC instead of SystemD
-- build binaries without X and/or without ipv6 (or any other significant options)
-
+- build binaries without X and/or without IPv6 (or any other significant options)
+- good playground for emerging technologies (Wayland)
 
 Installation guide is on:
 - https://wiki.gentoo.org/wiki/Special:MyLanguage/Handbook:X86
@@ -66,6 +66,138 @@ WARNING! To properly initialize Console with DRM note this:
   - `CONFIG_FB_SIMPLE`
 Otherwise text console will just freeze without any progress...
 
+# Binary packages
+
+Described here:
+- https://wiki.gentoo.org/wiki/Binary_package_guide#Setting_up_a_binary_package_host
+
+To build binary package from already installed package use `quickpkg`, for example:
+```shell
+quickpkg --include-config y app-misc/mc
+ls -l /var/cache/binpkgs/app-misc/mc
+```
+WARNING! `quickpkg` create packages with wrong permissions. After run
+relax permissions using:
+```shell
+chmod a+rX -R /var/cache/binpkgs
+```
+
+To build binary package with every new source simply add to `/etc/portage/make.conf`:
+```make
+FEATURES="buildpkg"
+# Server: which Binary packages to NOT build:
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude  'sys-kernel/gentoo-sources virtual/*'"
+```
+
+NOTE: Packages are already compressed with `zstd` as default so there is not real need to use
+variable `BINPKG_COMPRESS`
+
+Build packages are stored in `/var/cache/binpkgs/`
+
+To make them available to clients we can again follow guide and:
+- install web server:
+  ```shell
+  emerge -an www-servers/lighttpd
+  ```
+- append to `/etc/lighttpd/lighttpd.conf`
+  ```
+  # listen to IPv4
+  server.bind = "0.0.0.0"
+  server.port = "80"
+  # enable listing for binary packages...
+  server.dir-listing = "enable"
+  server.modules += ( "mod_alias" )
+  alias.url = ( "/packages" => "/var/cache/binpkgs/" )
+  ```
+- and start it manually or add it to rc-default...
+- if you are using Gentoo in chroot the init script will not work, but you can
+  start it manually just by using:
+  ```shell
+  /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
+  ```
+
+Again - by following guide on client side add to `/etc/portage/make.conf`:
+```make
+PORTAGE_BINHOST="http://FQDN_OR_IP/packages"
+```
+
+To download and install binary packages only use
+switches `-GK` (they will fail if binary package is not available),
+or `-gk` that will just build from source if binary package is not available...
+
+Example client command:
+```shell
+sudo emerge -anGK gui-wm/sway
+```
+You should see Magenta flags with `binary N` to proceed...
+
+# Wayland
+
+Gentoo is ideal for experiments - including Wayland.
+Official guide is at: https://wiki.gentoo.org/wiki/Wayland
+You should have working DRM (see above section).
+
+Here is interesting list of Wayland applications:
+- https://github.com/natpen/awesome-wayland
+
+Here is what I did:
+```shell
+# Sway is compositor ("X-Server" replacement)
+emerge -an gui-wm/sway
+# this terminal is directly mentioned in /etc/sway/config
+emerge -an gui-apps/foot
+# this menu generator is used by Sway
+emerge -an x11-misc/dmenu
+```
+
+But before running it you need "seat management library" (in case of OpenRC instead
+of systemd). Following: https://wiki.gentoo.org/wiki/Seatd
+
+First enable `server` feature by adding to `/etc/portage/package.use/custom`:
+```
+# required for Wayland
+sys-auth/seatd server
+```
+
+Then run (WITHOUT `-n`!):
+```shell
+emerge -a sys-auth/seatd
+```
+Enable and start service:
+```shell
+rc-update add seatd default
+rc-service seatd start
+```
+Finally you have to add yourself to these groups:
+```shell
+usermod -G video,seat -a YOUR_USERNAME
+```
+
+Additionally create `XDG_RUNTIME_DIR` variable - append to your `~/.bashrc`:
+```shell
+# required by Sway/Wayland
+# modified version from: https://github.com/swaywm/sway/issues/7202
+export XDG_RUNTIME_DIR="$HOME/.runtime-$USER"
+
+[ -d "$XDG_RUNTIME_DIR" ] || {
+        mkdir -p "$XDG_RUNTIME_DIR"
+        chmod 0700 "$XDG_RUNTIME_DIR"
+}
+```
+
+Congratulation! Now relogin and run `sway` you should see plain screen with simple bar...
+
+Basic commands:
+- most commands start with "Left Windows Key" also "Logo" key (Mod4)
+- press Logo+ENTER to run new `foot` terminal
+- press Logo+d to show menu with all commands from `/usr/bin/` (the menu is no right top)
+  - use Left and Right arrow to scroll through all commands
+  - use ENTER to run such command
+  - use ESC to leave this menu
+- if you run more than one application they will Tile (no overlay) - like original
+  Xerox Windows system.
+- you can use Logo+(h,j,k,l) to switch focus (like Vim keys)
+- you can use Logo+NUMBER to switch workspaces - number is at top-left corner...
 
 # Copying kernel configuration
 
@@ -74,7 +206,7 @@ so called "defconfig".
 
 To save your kernel configuration do this:
 
-1. Save your configurtion (only non-default options) using:
+1. Save your configuration (only non-default options) using:
    ```shell
    make savedefconfig
    ```
