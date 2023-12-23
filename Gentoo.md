@@ -11,6 +11,45 @@ Example scenarios:
 Installation guide is on:
 - https://wiki.gentoo.org/wiki/Special:MyLanguage/Handbook:X86
 
+# Emerge basics
+
+Emerge is central tool (using "Portage" virtual packase) to build and manage packages.
+
+Typical workflow:
+- search for package
+  ```shell
+  emerge -s ncdu
+  ```
+- pretend install (dry-run)
+  ```shell
+  emerge -p sys-fs/ncdu
+  ```
+- now really build with Ask (-a) and do not rebuild (-n) already installed package:
+  ```shell
+  # must be run as root
+  emerge -an sys-fs/ncdu
+  ```
+
+It is recommende dot install gentoolkit that contains many advanced commands:
+```shell
+# run as root
+emerge -an app-portage/gentoolkit
+```
+
+Now there are several useful commands:
+```shell
+# find to what package file belongs:
+equery -b /usr/bin/ncdu
+# list installed packages matching ncdu
+equery l ncdu
+# list all files belonging to package sys-fs/ncdu
+equery f sys-fs/ncdu
+
+# find meaning of USE flags cdda
+euse -i cdda
+```
+
+
 # How to make Gentoo manageable
 
 There two important ways how to speed builds or create reusable binary packages (!)
@@ -131,9 +170,16 @@ To make them available to clients we can again follow guide and:
   /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
   ```
 
-Again - by following guide on client side add to `/etc/portage/make.conf`:
-```make
-PORTAGE_BINHOST="http://FQDN_OR_IP/packages"
+We have to _replace_ `sync-url` instead of using `make.conf`, otherwise emerge
+will attempt to sometimes fetch binaries from Official Gentoo server - which 
+WILL clash (because they expect systemd).
+
+So in this case edit `/etc/portage/binrepos.conf/gentoobinhost.conf` this way
+```ini
+[gentoobinhost]
+priority = 1
+#sync-uri = https://gentoo.osuosl.org/releases/amd64/binpackages/17.1/x86-64
+sync-uri = http://YOUR_BINHOST_SERVER/packages
 ```
 
 To download and install binary packages only use
@@ -145,6 +191,63 @@ Example client command:
 sudo emerge -anGK gui-wm/sway
 ```
 You should see Magenta flags with `binary N` to proceed...
+
+WARNING! Always install same set of packages (with same settings in `/etc/portage/*` on both
+Binary Server and Client! I accidentaly installed `media-sound/apulse` on Client
+that created unresolvable conflict with `pulseaudio` from Binary Server. I had to
+uninstall it on client using:
+
+```shell
+emerge -Ca media-sound/apulse
+```
+
+# Working ALSA audio
+
+Remember to add yourself to `audio` group:
+```shell
+sudo usermod -G audio -a USERNAME
+```
+
+To verify that your card was found try this command:
+```shell
+alsactl info
+
+#
+# Sound card
+#
+- card: 0
+  id: NVidia
+  name: HDA NVidia
+  longname: HDA NVidia at 0xfccf0000 irq 21
+  driver_name: HDA-Intel
+  mixer_name: Realtek ALC883
+  components: HDA:10ec0883,14627250,00100002
+  controls_count: 47
+  pcm:
+...
+```
+
+Now there is last trick - ALSA by default MUTES audio output.
+
+First use full screen AP to unmute Master PCM output:
+```shell
+alsamixer -c 0
+```
+- warning! without `-c 0` it can connect to PulseAudio daemon (that is often run on background
+  when using Wayland or X)
+- ensure that there is proper card name, in my case `HDA NVidia`
+- select `Master` knob using Left/Right arrows
+- press `M` to un-mute output (the `MM` should change to `OO`)
+- increse volume
+- on other console start `mpg123` or another audio program
+
+Now save Mixer settings:
+```shell
+sudo /etc/init.d/alsasound save
+```
+
+This should be also enough for Firefox to play sound.
+
 
 # Wayland
 
@@ -164,6 +267,7 @@ sys-auth/seatd server
 # ensure that Firefox really uses Wayland
 www-client/firefox -X
 ```
+
 
 Optional: Terminus monospace font:
 ```shell
@@ -260,14 +364,24 @@ app-editors/vim -X -acl -crypt -sound
 >=gui-apps/swaybg-1.2.0 gdk-pixbuf
 # required for Wayland
 sys-auth/seatd server
-# ensure that Firefox really uses Wayland
-# we will use "apulse" emulator for PulseAudio
-www-client/firefox -X pulseaudio openh264
-# required to build firefox
->=media-libs/libvpx-1.13.1 postproc
->=media-plugins/alsa-plugins-1.2.7.1-r1 pulseaudio
 ```
 
+Adding shortcut to Firefox:
+- first create directory: `mkdir -p /etc/sway/config.d`
+- now create file `/etc/sway/config.d/firefox` with contents:
+  ```
+  bindsym Ctrl+F12 exec /usr/bin/firefox
+  ```
+- and run `sway`...
+
+# My favorite GUI packages
+
+Here is my list:
+- `app-text/evince` PDF viewer (but has some gnome dependencies)
+- `www-client/firefox` Firefox build from source
+- `media-video/vlc` multimedia player
+- `media-gfx/gthumb` image viewer (dependencies in Gnome libraries)
+- `media-gfx/imagemagick` image convertor
 
 # Copying kernel configuration
 
