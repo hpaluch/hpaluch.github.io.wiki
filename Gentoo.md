@@ -49,6 +49,12 @@ equery f sys-fs/ncdu
 euse -i cdda
 ```
 
+# Installation notes
+
+Although there is no PDF version of installation manual, there is
+"single HTML page" version on: 
+- https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
+- tip provided here: https://forums.gentoo.org/viewtopic-t-1086112-start-0.html
 
 # How to make Gentoo manageable
 
@@ -66,9 +72,70 @@ There two important ways how to speed builds or create reusable binary packages 
 Please note that there are significant constraints when combining both distcc and/or binary
 packages from different hosts - thery are described on above guides.
 
+# Intersecting architectures
+
+I want to make build compatible with these 2 distinct processors from same (AMD) vendor:
+1. AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (my old bare-metal machine)
+2. AMD EPYC 7763 64-Core Processor (VM in Azure "Size": `Standard E4as v5 (4 vcpus, 32 GiB memory)` or
+   "CLI" Size:  `Standard_E4as_v5"`)
+
+It may sound easy (saying that K8 is simply subset of EPYC), but there is an catch:
+- AMD EPYC dropped 3DNow support (!)
+
+How to get CPU capabilities:
+- right after `chroot` (before REBUILD!) install these 2 packages:
+  ```shell
+  emerge -a app-portage/cpuid2cpuflags app-misc/resolve-march-native
+  ```
+- and then run 2 commands on each machine:
+
+1. `resolve-march-native`
+   - X2: `-march=k8-sse3 -mtune=k8 -mcx16 -mno-tune=k8-sse3 -msahf --param=l1-cache-line-size=64 --param=l1-cache-size=64 --param=l2-cache-size=512`
+  - EPYC: `-march=znver3 -mno-mwaitx -mno-pku -mno-wbnoinvd -mshstk --param=l1-cache-line-size=64 --param=l1-cache-size=32 --param=l2-cache-size=512`
+
+2.  `cpuid2cpuflags`
+    - X2:   `CPU_FLAGS_X86: 3dnow 3dnowext mmx mmxext sse sse2 sse3`
+    - EPYC: `CPU_FLAGS_X86: aes avx avx2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 sse4a ssse3`
+
+NOTE1: On AMD K8, the `sse3` is called `pni` (to resolve surprise that there is no sse3 in /proc/cpuinfo)
+
+NOTE2: There is no `-mno-=3dnowext` so I did not use it...
+
+Here are my merged flags in `/etc/portage/make.conf`:
+```
+# COMMON_FLAGS we intersect K8 and EPYC
+COMMON_FLAGS="-O2 -pipe -fno-strict-aliasing -march=k8-sse3 -mtune=k8-sse3 -mno-3dnow"
+
+# CPU_FLAGS_X86 we intersect K8 and EPYC - EPYC dropped 3DNow(!) sets...
+CPU_FLAGS_X86="mmx mmxext sse sse2 sse3"
+
+# Here are my other options:
+AKEOPTS="-j5"
+USE="vaapi vdpau brotli webp -kde -accessibility -openmp -fortran -qmanifest -imap -pop3 -qtegrity -tftp -multilib compress-zstd zstd logrotate wayland kms gles2 vim-syntax lvm lm-sensors contrib layers tray wallpapers -bluetooth -joystick"VIDEO_CARDS="nouveau intel qxl"
+GENTOO_MIRRORS="http://ftp.fi.muni.cz/pub/linux/gentoo/"
+ACCEPT_LICENSE="@FREE @BINARY-REDISTRIBUTABLE"
+FEATURES="buildpkg"
+# Server: which Binary packages to NOT build:
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude  'acct-*/* sys-kernel/*-sources virtual/*'"
+```
+
+Now you can happily rebuild world with:
+```shell
+emerge --ask --verbose --update --deep --newuse @world
+```
+
+Important resources:
+
+- https://wiki.gentoo.org/wiki/GCC_optimization - list of valid march/mtune options
+- https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html
+- https://wiki.gentoo.org/wiki/Safe_CFLAGS (contains bird-eye overview of major CPU series)
+- https://wiki.gentoo.org/wiki/GCC_optimization
+- https://forums.gentoo.org/viewtopic-t-995716-start-0.html
+
+
 # Favorite packages
 
-here are my favorite packages:
+Here are my favorite packages:
 
 * app-editors/vim - best editor ever
 * app-misc/mc - mature Norton Commander clone
@@ -138,6 +205,7 @@ chmod a+rX -R /var/cache/binpkgs
 
 To build binary package with every new source simply add to `/etc/portage/make.conf`:
 ```make
+# Server: enable building Binary packages in /var/cache/binpkgs
 FEATURES="buildpkg"
 # Server: which Binary packages to NOT build:
 EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude  'sys-kernel/gentoo-sources virtual/*'"
@@ -181,6 +249,15 @@ priority = 1
 #sync-uri = https://gentoo.osuosl.org/releases/amd64/binpackages/17.1/x86-64
 sync-uri = http://YOUR_BINHOST_SERVER/packages
 ```
+
+Finally we should make exclude list for CLIENT - add this line
+to your `/etc/portage/make.conf`:
+```
+# Client: do not fetch specified binary packages (use always source)
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'sys-kernel/gentoo-sources virtual/*'"
+```
+Notice that this time we used `--usepkg-exclude` instead of `--buildpkg-exclude`
+
 
 To download and install binary packages only use
 switches `-GK` (they will fail if binary package is not available),
