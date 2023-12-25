@@ -387,16 +387,6 @@ emerge -an media-fonts/terminus-font
 But before running it you need "seat management library" (in case of OpenRC instead
 of systemd). Following: https://wiki.gentoo.org/wiki/Seatd
 
-First enable `server` feature by adding to `/etc/portage/package.use/custom`:
-```
-# required for Wayland
-sys-auth/seatd server
-```
-
-Then run (WITHOUT `-n`!):
-```shell
-emerge -a sys-auth/seatd
-```
 Enable and start service:
 ```shell
 rc-update add seatd default

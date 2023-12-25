@@ -250,4 +250,149 @@ Now on client Machine do this:
 - if it looks correctly press Enter to reinstall these packages from build server.
 
 
+Now: Client (Target) machine only:
+```shell
+# on Client chroot
+echo Europe/Prague > /etc/timezone
+emerge --config sys-libs/timezone-data
+```
+On both client and server:
+- edit chroot file `/etc/locale.gen`
+  - I uncommented only `en_US.*`
+- inside chroot run `locale-gen`
+- verify selected locale: `eselect locale list`
+  - I use `C.UTF-8` (should be default - with asterisk `*`)
+
+On Client chroot install firmware (not needed on build Server because it is Debian and it  will never boot Gentoo)
+```shell
+emerge -an sys-kernel/linux-firmware
+```
+
+Installing kernel source:
+- on both (Build Server and Target - because many programs need kernel source in `/usr/src`):
+  ```shell
+  # first run on Build Server chroot (in my case it will build 2 CPIO packages and lspci)
+  emerge -a sys-kernel/gentoo-sources sys-apps/pciutils sys-kernel/dracut \
+    sys-fs/btrfs-progs sys-fs/lvm2
+     
+  ```
+- when build on Server is finished run on Client (`-gk` to install CPIO binaries):
+  ```shell
+  # run in Client chroot
+  emerge -angk sys-kernel/gentoo-sources sys-apps/pciutils sys-kernel/dracut \
+    sys-fs/btrfs-progs sys-fs/lvm2
+  ```
+- on both machines select only source (it will create symbolic link  `/usr/src/linux` needed by apps)
+  ```shell
+  eselect kernel list
+  eselect kernel set 1
+  ```
+
+Now we have to build right kernel - follow [[Gentoo]] for this...
+
+Installing various programs:
+```shell
+# run on Build server first with -an:
+emerge -an sys-fs/ncdu app-portage/gentoolkit app-editors/vim app-misc/mc app-admin/sudo \
+  app-misc/tmux app-admin/sysstat sys-apps/smartmontools \
+  net-misc/dhcpcd app-admin/syslog-ng sys-process/cronie app-shells/bash-completion
+# repeate with additional -gk on Client machine:
+emerge -angk ...
+```
+
+When kernel is build I use script to backup all kernel files (you need to tailor it to your
+environment:
+```shell
+#!/bin/bash
+set -euo pipefail
+set -x
+
+kv=6.1.67-gentoo-zotac
+
+tar -cav --numeric-owner --one-file-system \
+      -f /home/azureuser/az-gentoo-kernel-$kv-`date '+%s'`.tar.zst -C /srv/gentoo-intel \
+       boot/System.map-$kv boot/config-$kv boot/initramfs-$kv.img boot/vmlinuz-$kv lib/modules/$kv
+exit 0
+```
+And then unpack it on target.
+
+On Target chroot remember to at least set root password:
+```shell
+passwd root
+```
+Set proper default editor - create script `etc/profile.d/editor.sh` with contents:
+```shell
+export EDITOR=/usr/bin/vim
+```
+Source it in chroot:
+```shell
+source /etc/profile.d/editor.sh
+```
+And do few changes using `visudo` in chroot:
+- add `Defaults !fqdn` to avoid DNS lookups on each sudo invocation
+- uncomment `%wheel ALL=(ALL:ALL) NOPASSWD: ALL`
+- now setup user and add it to `wheel` group:
+
+```shell
+# all commands run in Target chroot:
+u=YOUR_USERNAME
+/usr/sbin/useradd -G wheel -m -s /bin/bash $u
+passwd $u
+```
+
+In chroot ensure that neede services will start:
+```shell
+# run in Target chroot
+rc-update add dhcpcd default
+rc-update add syslog-ng default
+rc-update add sshd default
+```
+
+GRUB configuration:
+- I use other host Linux to boot Gentoo
+- here is my example `/etc/grub.d/40_custom` on Host Linux
+
+```
+# ...
+menuentry "Gentoo - BTRFS/ZOTAC-WL - Elements" {
+	insmod gzio
+        insmod part_gpt
+        insmod ext2
+        search --no-floppy --fs-uuid --set=root 8202950e-f135-43fb-8dbd-7f599ae1ca03
+        linux /boot/external-hd/vmlinuz-6.1.67-gentoo-zotac root=UUID=7da4d92f-aa4e-441b-893e-39ea40ba42d1 rootflags=noatime,compress=zstd:1,subvolid=257 ro net.ifnames=0
+        initrd /boot/external-hd/initramfs-6.1.67-gentoo-zotac.img
+}
+```
+NOTES:
+- I was unable to boot from Grub my Gentoo from external USB drive, because BIOS simply
+  does not assign "drive letter" to that drive unless it is selected in BIOS Boot Menu (which I don't
+  plan yet)
+- so I have to copy Kernel and Initrd to Host `/boot/` partition in my case folder `/boot/external-hd`
+- the first FS UUID (8202950e-f135-43fb-8dbd-7f599ae1ca03) is UUID of filesystem
+  that holds `/boot` folder (Host Linux filesystem)
+- second FS UUID (7da4d92f-aa4e-441b-893e-39ea40ba42d1) is that of main BTRFS filesystem, that
+  holds my Gentoo Linux. 
+- finally you need to get right `subvolid` (257 in my case) which is BTRFS subvolume ID where is installed
+  my Gentoo - you can get it on Host using `btrfs su li /BTRFS_MOUNT_POINT`
+- finally I do on Host (openSUSE LEAP):
+  ```shell
+  grub2-mkconfig -o /tmp/grub.cfg
+  diff -u /tmp/grub.cfg /boot/grub2/grub.cfg
+  # review and finally:
+  cp /tmp/grub.cfg /boot/grub2/grub.cfg
+  ```
+# Wayland install
+
+Here is compressed version from [[Gentoo]] wiki.
+- ensure that you have right contents in `/etc/portage/package.use/custom` - as shown in above text
+- now on Build Server run:
+  ```shell
+  # chroot of Build Server
+  emerge -an gui-wm/sway sys-auth/seatd gui-apps/foot x11-misc/dmenu media-fonts/terminus-font
+  # on Client use -angk
+  emerge -angk ...
+  ```
+
+TODO:
+- XDG, usermod, service seatd,...
 
