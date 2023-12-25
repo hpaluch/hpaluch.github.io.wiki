@@ -72,12 +72,16 @@ There two important ways how to speed builds or create reusable binary packages 
 Please note that there are significant constraints when combining both distcc and/or binary
 packages from different hosts - thery are described on above guides.
 
+Note: I'm working on setup guide in dedicated wiki page: [[Gentoo setup]].
+
 # Intersecting architectures
 
 I want to make build compatible with these 2 distinct processors from same (AMD) vendor:
 1. AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (my old bare-metal machine)
 2. AMD EPYC 7763 64-Core Processor (VM in Azure "Size": `Standard E4as v5 (4 vcpus, 32 GiB memory)` or
-   "CLI" Size:  `Standard_E4as_v5"`)
+   "CLI" Size:  `Standard_E4as_v5`) - If I understand it properly the series with `a` letter
+   are using AMD CPUs - so E4as uses AMD 
+   EPYC - see https://azure.microsoft.com/en-us/pricing/details/virtual-machines/series/
 
 It may sound easy (saying that K8 is simply subset of EPYC), but there is an catch:
 - AMD EPYC dropped 3DNow support (!)
@@ -208,7 +212,7 @@ To build binary package with every new source simply add to `/etc/portage/make.c
 # Server: enable building Binary packages in /var/cache/binpkgs
 FEATURES="buildpkg"
 # Server: which Binary packages to NOT build:
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude  'sys-kernel/gentoo-sources virtual/*'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude  'acct-*/* sys-kernel/*-sources virtual/*'"
 ```
 
 NOTE: Packages are already compressed with `zstd` as default so there is not real need to use
@@ -254,7 +258,7 @@ Finally we should make exclude list for CLIENT - add this line
 to your `/etc/portage/make.conf`:
 ```
 # Client: do not fetch specified binary packages (use always source)
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'sys-kernel/gentoo-sources virtual/*'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude  'sys-kernel/gentoo-sources virtual/*'"
 ```
 Notice that this time we used `--usepkg-exclude` instead of `--buildpkg-exclude`
 
@@ -279,6 +283,18 @@ emerge -Ca media-sound/apulse
 ```
 
 # Working ALSA audio
+
+Follow guide from: https://wiki.gentoo.org/wiki/ALSA
+For impatient:
+```shell
+euse -E alsa
+emerge --ask --changed-use --deep @world
+emerge -an media-sound/alsa-utils
+# this will unmute mixer in future (see below)
+rc-update add alsasound boot
+# CLI mp3 player to test sound
+emerge -an media-sound/mpg123
+```
 
 Remember to add yourself to `audio` group:
 ```shell
@@ -335,30 +351,37 @@ You should have working DRM (see above section).
 Here is interesting list of Wayland applications:
 - https://github.com/natpen/awesome-wayland
 
+NOTE: It is work in progress. Not sure I should use EGL (supported by NVidia):
+- package `gui-libs/egl-wayland`
+- forum: https://forums.gentoo.org/viewtopic-p-8695292.html?sid=36e6c2f30cc7f3cc5717744d2a671ded
+Or rather not?
+- forum: https://forums.gentoo.org/viewtopic-t-1046976-start-0.html
+  >  but usually EGL disables full OpenGL.
+- here is about Nidia (Proprietary - not nouveau)
+  on Fedora https://mastransky.wordpress.com/2023/01/31/firefox-va-api-and-nvidia-on-fedora-37/
+  > Thanks to nvidia-vaapi-driver by Stephen “elFarto” Firefox may directly decode video on NVIDIA hardware.
+  > The driver translates VA-API calls from Firefox to VPDAU used by NVIDIA.
 
 First I have to add these per-package options into `/etc/portage/package.use/custom`:
 ```
 >=gui-apps/swaybg-1.2.0 gdk-pixbuf
 # required for Wayland
 sys-auth/seatd server
-# ensure that Firefox really uses Wayland
-www-client/firefox -X
-```
-
-
-Optional: Terminus monospace font:
-```shell
-emerge -an media-fonts/terminus-font
 ```
 
 Here is what I did:
 ```shell
 # Sway is compositor ("X-Server" replacement)
-emerge -an gui-wm/sway
+emerge -an gui-wm/sway sys-auth/seatd
 # this terminal is directly mentioned in /etc/sway/config
 emerge -an gui-apps/foot
 # this menu generator is used by Sway
 emerge -an x11-misc/dmenu
+```
+
+Optional: Terminus monospace font:
+```shell
+emerge -an media-fonts/terminus-font
 ```
 
 But before running it you need "seat management library" (in case of OpenRC instead
@@ -420,6 +443,11 @@ font=Terminus:size=12
   apply this new setting.
 
 
+To study:
+- hello world Wayland app (not yet tested):
+  - https://github.com/emersion/hello-wayland
+- https://gitlab.freedesktop.org/wayland/wayland/-/issues/159
+
 # Firefox for Wayland
 
 Firefox:
@@ -432,8 +460,10 @@ Here are my `USE` flags in `/etc/portage/make.conf`:
 ```make
 USE="-openmp -fortran -qmanifest -imap -pop3 -qtegrity -tftp -multilib compress-zstd zstd logrotate wayland kms gles2 vim-syntax lvm lm-sensors contrib layers tray wallpapers -bluetooth -joystick"
 ```
-Here are per-package flags in `/etc/portage/package.use/custom`
+Append per-package flags to `/etc/portage/package.use/custom`
 ```
+# ensure that Firefox really uses Wayland
+www-client/firefox -X
 # Custom USE flags per app
 app-text/ghostscript-gpl -dbus
 app-arch/cpio  -nls
