@@ -377,11 +377,35 @@ emerge -an gui-wm/sway sys-auth/seatd
 emerge -an gui-apps/foot
 # this menu generator is used by Sway
 emerge -an x11-misc/dmenu
+# nice SysTray (found on Fedora)
+emerge -an gui-apps/waybar
+```
+
+NOTE: For Waybar there are many feature related flags, I use 
+these in `/etc/portage/package.use/custom`
+```
+gui-apps/waybar pulseuadio network evdev experimental
+```
+
+NOTE: waybar 0.9.22 requires this in `/etc/portage/package.use/custom`:
+```
+# required by waybar
+>=dev-libs/libdbusmenu-16.04.0-r2 gtk3
 ```
 
 Optional: Terminus monospace font:
 ```shell
 emerge -an media-fonts/terminus-font
+```
+
+After emerge I recommend to enable waybar - edit section `bar` in  `/etc/sway/config` this way:
+```
+# from Fedora /usr/share/sway/config.d/90-bar.conf
+# Requires: waybar
+bar {
+    position top
+    swaybar_command waybar
+}
 ```
 
 But before running it you need "seat management library" (in case of OpenRC instead
@@ -424,6 +448,19 @@ Basic commands:
 - you can use Logo+NUMBER to switch workspaces - number is at top-left corner...
 - finally use Logo+SHIFT+e to Exit Sway (you will be prompted on Status bar for confirmation)
 
+Or another workflow:
+- change Windows layout:
+  - Logo+S (stacking) - there is vertical list (stack) of Windows on Top, you can
+    select other window using Logo+Up, or Logo-Down according to that vertical list
+  - Logo+W (tabbed) - there is horizontal list (tabs) of Windows on Top, you can
+    select other Window using Logo+Left or Logo+Right according to that horizontal list
+  - Logo+E - "toggle split" - you will see all Windows tiled - you can just press Logo-E again
+    to toggle Horizontal tiling or Vertical Tiling
+- Resize mode:
+  - useful only in Tile modes (Logo+E)
+  - press Logo-R to enter resize mode (there will be "Resize" keyword shown on top-left)
+  - now you can Resize active Window with Arrows
+
 To change font in Foot terminal to Terminus (if you installed it) you can
 uncomment add to `/etc/xdg/foot/foot.ini`:
 ```
@@ -437,6 +474,27 @@ To study:
 - hello world Wayland app (not yet tested):
   - https://github.com/emersion/hello-wayland
 - https://gitlab.freedesktop.org/wayland/wayland/-/issues/159
+
+# Wayland taking screenshot
+
+You need up to 2 tools as described on:
+- https://jolyonbrown.com/post/sway-screenshots/
+- `slurp` to get screen dimensions
+- `grim` to take screenshot
+To install both try this:
+```shell
+emerge -an gui-apps/slurp gui-apps/grim
+```
+
+While Sway is running you can just try:
+```shell
+mkdir -p ~/Pictures
+cd ~/Pictures
+grim -c
+```
+It will create timestamped image ending with `.png` in current directory...
+
+
 
 # Firefox for Wayland
 
@@ -478,7 +536,75 @@ Here is my list:
 - `www-client/firefox` Firefox build from source
 - `media-video/vlc` multimedia player
 - `media-gfx/gthumb` image viewer (dependencies in Gnome libraries)
-- `media-gfx/imagemagick` image convertor
+- `media-gfx/imagemagick` image converter
+
+NOTE: For gthumb, to avoid building lot of not needed deps
+-  add to `/etc/portage/package.use/custom`:
+   ```shell
+   # cdr has lots of dependencies - disabled
+   media-gfx/gthumb -cdr
+   ```
+- and build with: `emerge -an gthumb`
+
+NOTE: For ImageMagick:  To use Microsoft fonts you have
+to:
+- add license `MSttfEULA` to `/etc/portage/make.conf`:
+  ```shell
+  ACCEPT_LICENSE="@FREE @BINARY-REDISTRIBUTABLE MSttfEULA"
+  ```
+- and I appended these flags to `USE` in `/etc/portage/make.conf`:
+  ```shell
+  USE="... fontconfig corefonts tahoma"
+  ```
+- and finally install using:
+  ```shell
+  emerge -an media-gfx/imagemagick
+  ```
+
+
+VLC warning:
+- found issue - conflicts on ffmpeg, version
+- because there is in `/var/db/repos/gentoo/media-video/vlc/vlc-3.0.18-r3.ebuild`
+  ```
+  # <ffmpeg-5 dep for USE="ffmpeg vaapi" for bug #864721
+  RDEPEND="
+    ffmpeg? ( >=media-video/ffmpeg-3.1.3:=[postproc,vaapi?,vdpau?] )
+    vaapi? (
+           <media-video/ffmpeg-5
+           media-libs/libva:=[drm(+),wayland?,X?]
+    )
+    "
+  ```
+- while  up-to-date ffmpeg is 6 (try `equery m media-video/ffmpeg`)
+
+
+KeePass problem (favorite password manager written in .NET).
+- There is circular dependency reported on:
+  ```shell
+  emerge -an app-admin/keepass
+  ```
+- there is hint using temporarily USE='minimal' for `dev-lang/mono`:
+  ```shell
+  echo 'dev-lang/mono minimal' >> /etc/portage/package.use/custom
+  ```
+- And run `emerge` again... - no longer circular dependency error...
+
+
+# LibreOffice
+
+Homepage here:
+- https://wiki.gentoo.org/wiki/LibreOffice
+
+There is again both Source and Binary package. I will use source
+to know how much it takes to build...
+```shell
+emerge -an app-office/libreoffice
+```
+
+FYI: on Azure VM `Standard E4as v5 (4 vcpus, 32 GiB memory)`
+with `AMD EPYC 7763 64-Core Processor` build took around
+170 minutes (little under 3 hours). Dependencies build fast,
+most time was spend in libreoffice build.
 
 # Copying kernel configuration
 
