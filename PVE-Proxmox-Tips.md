@@ -484,6 +484,51 @@ echo 2 > /sys/kernel/mm/ksm/run
 exit 0
 ```
 
+# Accessing partitions on LVM-Thin
+
+Scenario:
+- have installed Fedora 39 on lvm-thin
+- want to mount that volume directly on Proxmox VE and backup it with tar
+
+The problem is how to tell kernel to recognize partitions inside LVM volume.
+- solution is described here: https://serverfault.com/questions/440287/accessing-the-partitions-on-an-lvm-volume
+- use `kpart -x LVM_PATH` to add partitions to Mapper
+
+
+Example for Fedora 39, using GPT UEFI:
+```shell
+# NOTE: disk-0 is hoding UEFI variables, so OS disk is disk-1 !
+
+echo p | fdisk /dev/mapper/pveiron-vm--103--disk--1
+
+...
+Disklabel type: gpt
+...
+
+Device                                        Start      End  Sectors  Size Type
+/dev/mapper/pveiron-vm--103--disk--1-part1     2048  1230847  1228800  600M EFI System
+/dev/mapper/pveiron-vm--103--disk--1-part2  1230848 30590975 29360128   14G Linux filesystem
+/dev/mapper/pveiron-vm--103--disk--1-part3 30590976 33552383  2961408  1.4G Linux swap
+
+# now list partitions that will be mapped:
+kpartx -l /dev/mapper/pveiron-vm--103--disk--1
+
+pveiron-vm--103--disk--1p1 : 0 1228800 /dev/mapper/pveiron-vm--103--disk--1 2048
+pveiron-vm--103--disk--1p2 : 0 29360128 /dev/mapper/pveiron-vm--103--disk--1 1230848
+pveiron-vm--103--disk--1p3 : 0 2961408 /dev/mapper/pveiron-vm--103--disk--1 30590976
+
+# Finaly map thse partitions
+kpartx -a /dev/mapper/pveiron-vm--103--disk--1
+
+# mount filesystem of interest
+mount -r /dev/mapper/pveiron-vm--103--disk--1p2 /mnt/source/
+mkdir -p /PATH_TO_BACKUPS/fedora39-in-vm
+tar -cva --numeric-owner --one-file-system -f PATH_TO_BACKUPS/fedora39-in-vm/f39-rootfs.tar.zst -C /mnt/source .
+```
+WARNING! Above tar command does not include extended attributes (required for selinux), but I will disable
+selinux.
+
+
 
 
 

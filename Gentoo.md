@@ -13,7 +13,7 @@ Installation guide is on:
 
 # Emerge basics
 
-Emerge is central tool (using "Portage" virtual packase) to build and manage packages.
+Emerge is central tool (using "Portage" virtual packages) to build and manage packages.
 
 Typical workflow:
 - search for package
@@ -30,7 +30,7 @@ Typical workflow:
   emerge -an sys-fs/ncdu
   ```
 
-It is recommende dot install gentoolkit that contains many advanced commands:
+It is recommended to install gentoolkit that contains many advanced commands:
 ```shell
 # run as root
 emerge -an app-portage/gentoolkit
@@ -70,7 +70,7 @@ There two important ways how to speed builds or create reusable binary packages 
    - https://wiki.gentoo.org/wiki/Binary_package_guide
 
 Please note that there are significant constraints when combining both distcc and/or binary
-packages from different hosts - thery are described on above guides.
+packages from different hosts - they are described on above guides.
 
 Note: I'm working on setup guide in dedicated wiki page: [[Gentoo setup]].
 
@@ -151,6 +151,20 @@ Here are my favorite packages:
 * app-admin/sysstat - provides important tools `iostat` and `pidstat`
 * sys-apps/smartmontools (for bare-metal to quickly SSDs wear...)
 
+# Installing Git
+
+* First I enable `highlight` globally using:
+  ```shell
+  euse -E highlight
+  ```
+* Optional: enable generated documentation (Docbook) for git:
+  ```shell
+  echo 'dev-vcs/git doc' >> /etc/portage/package.use/custom
+  ```
+* Then I install git as dependency on `git-lfs` (Large File Storage plugin) using:
+  ```shell
+  emerge -an dev-vcs/git-lfs
+  ```
 
 # NVidia support
 
@@ -190,6 +204,7 @@ WARNING! To properly initialize Console with DRM note this:
   - `CONFIG_FB_MODE_HELPERS`
   - `CONFIG_FB_SIMPLE`
 Otherwise text console will just freeze without any progress...
+(I build kernel more than 3 times to find right combination of above switches).
 
 # Binary packages
 
@@ -274,7 +289,7 @@ sudo emerge -anGK gui-wm/sway
 You should see Magenta flags with `binary N` to proceed...
 
 WARNING! Always install same set of packages (with same settings in `/etc/portage/*` on both
-Binary Server and Client! I accidentaly installed `media-sound/apulse` on Client
+Binary Server and Client! I accidentally installed `media-sound/apulse` on Client
 that created unresolvable conflict with `pulseaudio` from Binary Server. I had to
 uninstall it on client using:
 
@@ -494,8 +509,6 @@ grim -c
 ```
 It will create timestamped image ending with `.png` in current directory...
 
-
-
 # Firefox for Wayland
 
 Firefox:
@@ -521,6 +534,12 @@ app-editors/vim -X -acl -crypt -sound
 sys-auth/seatd server
 ```
 
+Build time (4 cores):
+```shell
+qlop -tH firefox
+2023-12-24T16:09:00 >>> www-client/firefox: 1 hour, 22 minutes, 13 seconds
+```
+
 Adding shortcut to Firefox:
 - first create directory: `mkdir -p /etc/sway/config.d`
 - now create file `/etc/sway/config.d/firefox` with contents:
@@ -528,6 +547,81 @@ Adding shortcut to Firefox:
   bindsym Ctrl+F12 exec /usr/bin/firefox
   ```
 - and run `sway`...
+
+# building Chromium
+
+I need Chromium (or any Chromium based browser) for Web apps that simply don't work under Firefox:
+- MS Skype (web version)
+- MS Teams (web version)
+- e-shop https://www.tme.eu/ - it _appears_ to work, but never shows alerts (for example invalid
+  login name) under Firefox...
+- and possibly others...
+
+There is surprisingly only source package called `www-client/chromium`, but not
+binary. Binary was masked and scheduled for removal around May 2023:
+- https://forums.gentoo.org/viewtopic-p-8788422.html
+In the past there was "jumbo build" support to speed up compilation, but it was
+removed by chromium team:
+- https://forums.gentoo.org/viewtopic-t-1074724-highlight-chromium.html
+
+There are several USE flags that need to be set:
+- for: `www-client/chromium-120.0.6099.129`
+- append to `/etc/portage/package.use/custom`
+  ```
+  # CHROMIUM
+  # 2 lines below were produced with: emerge -an www-client/chromium`
+  >=sys-libs/zlib-1.3-r2 minizip
+  >=net-libs/nodejs-20.6.1 inspector
+  # enabled pulseaudio, widevine is DRM codec required for Spotify, etc...
+  www-client/chromium pulseaudio widevine
+  ```
+- Additionally I added custom localizations to `/etc/portage/make.conf`:
+  ```shell
+  L10N="cs en en-US en-GB"
+  ```
+- and finally run:
+  ```shell
+  emerge -an www-client/chromium
+  ```
+- you should have properly set and build kernel under /usr/src/linux, otherwise
+  there will be several warnings:
+  ```
+ * Determining the location of the kernel source code                                                                   
+ * Unable to find kernel sources at /usr/src/linux                                                                      
+ * Please make sure that /usr/src/linux points at your running kernel,                                                  
+ * (or the kernel you wish to build against).                                                                           
+ * Alternatively, set the KERNEL_DIR environment variable to the kernel sources location                                
+ * Unable to calculate Linux Kernel version for build, attempting to use running version
+ * Unable to check for the following kernel config options due                                            
+ * to absence of any configured kernel sources or compiled                                                              
+ * config:                                                                                                              
+ *  - PID_NS - PID_NS is required for sandbox to work
+ *  - NET_NS - NET_NS is required for sandbox to work 
+ *  - SECCOMP_FILTER - SECCOMP_FILTER is required for sandbox to work
+ *  - USER_NS - USER_NS is required for sandbox to work                                                                 
+ *  - ADVISE_SYSCALLS - CONFIG_ADVISE_SYSCALLS is required for the renderer (bug #552576)                              
+ *  - COMPAT_VDSO - CONFIG_COMPAT_VDSO causes segfaults (bug #556286)                                                  
+ *  - GRKERNSEC - CONFIG_GRKERNSEC breaks sandbox (bug #613668)                                                        
+ * You're on your own to make sure they are set if needed.
+  ```
+
+Above build will take lot of time:
+- times on Azure VM `Standard E4as v5 (4 vcpus, 32 GiB memory)` with `AMD EPYC 7763`
+- nodejs (uses V8 JavaScript engine from Google), builds 1695 files with C++,
+  took 56 minutes (so nearly 1 hour)
+  ```shell
+  qlop -tH net-libs/nodejs
+  2023-12-24T14:50:38 >>> net-libs/nodejs: 59 minutes, 50 seconds
+  # line below is rebuild for Chromium
+  2023-12-28T07:15:57 >>> net-libs/nodejs: 56 minutes
+  ```
+- chromium build itself: ...
+- watching chromium build progress:
+  ```shell
+  egrep '^\[' /var/tmp/portage/www-client/chromium-120.0.6099.129/temp/build.log | tail -1 | sed 's/ .*//'
+
+  [44040/58074]
+  ```
 
 # My favorite GUI packages
 
@@ -560,7 +654,6 @@ to:
   ```shell
   emerge -an media-gfx/imagemagick
   ```
-
 
 VLC warning:
 - found issue - conflicts on ffmpeg, version
@@ -664,4 +757,81 @@ If you use dracut you need to create Initrd using:
 ```shell
 dracut --kver=MY_KERNEL_VER
 ```
+
+# Keeping Gentoo up-to-date
+
+To keep Gentoo up-to-date we have to regularly do this:
+- refresh portage database:
+  ```shell
+  emerge-webrsync
+  ```
+- update "world" (it is term from FreeBSD (Gentoo portage is inspired by its "ports" build system)
+  where core system build is called "world" and make targets are "buildworld" and "installworld"):
+  ```shell
+  emerge --ask --verbose --update-if-installed --deep --newuse @world
+  ```
+- now list and read news:
+  ```shell
+  eselect news list | less
+  ```
+- now merge config files in `/etc/` using (see https://wiki.gentoo.org/wiki/Handbook:X86/Portage/Tools):
+  ```shell
+  dispatch-conf
+  ```
+- finally remove obsolete packages:
+  ```shell
+  emerge -a --depclean
+  ```
+  - often you will like to keep some of listed packages run `emerge -n PKG_NAME`,
+    for example I used:
+    ```shell
+    emerge -an media-fonts/dejavu 
+    # confirm yes, if it will just tell you to add package(s) to favorite
+    ```
+  - and then again run `emerge -a --depclean`
+
+Optional: or use `cfg-update` to merge files in `/etc/`
+- I decided to disable X support (I use Wayland and cfg-updated depends on xauth, etc...)
+- add to your `/etc/portage/package.use/custom`:
+  ```
+  # disable X (we use wayland where xauth for root will not work)
+  app-portage/cfg-update -X
+  ```
+- and then install with:
+  ```shell
+  emerge -an app-portage/cfg-update
+  ```
+
+# Tips
+
+Getting human-readable build time from /var/log/emerge.log:
+- from https://forums.gentoo.org/viewtopic-p-8772373.html?sid=0765dc9998761ae6840c9f11aa806dfc
+- example:
+  ```shell
+  # Must have read access to /var/log/emerge.log (portage group or root)
+  
+  $ qlop -tH firefox
+
+  2023-12-24T16:09:00 >>> www-client/firefox: 1 hour, 22 minutes, 13 seconds
+  ```
+- seeing builds from last emerge:
+  ```shell
+  qlop -l
+  2023-12-28T07:13:37 >>> sys-libs/zlib: 36s
+  2023-12-28T07:14:13 >>> dev-util/gn: 1′44″
+  2023-12-28T07:15:57 >>> net-libs/nodejs: 56′00″
+  ```
+- seeing build in progress (for 1st build there is no ETA - no reference in log....):
+  ```shell
+  qlop -r
+  2023-12-28T08:11:57 >>> www-client/chromium... (4 of 4) ETA: unknown
+  ```
+- see all Today builds: `qlop -d today`
+
+Also see `man q` that references many other tools starting with `q`
+- for example see how much space is taking Package firefox:
+  ```shell
+  qsize firefox
+  www-client/firefox: 51 files, 42 non-files, 212.8M
+  ```
 

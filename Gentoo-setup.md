@@ -397,3 +397,47 @@ Here is compressed version from [[Gentoo]] wiki.
 TODO:
 - XDG, usermod, service seatd,...
 
+# X-Window install
+
+It is always usefull to have X-Window as fallback (if Wayland does not work) - we can
+follow https://wiki.gentoo.org/wiki/Xorg/Guide - I plan to install X-Window + XFCE and
+use `startx` to start X-Window and `sway` to start Wayland.
+
+NOTE this:
+- all my real hardware is NVidia or Intel GPU (no AMD/ATI)
+- I plan to also use Gentoo as VM - so qxl, VMware or VirtualBox guest support is wanted.
+- here are my settings in `etc/portage/make.conf`
+  ```shell
+  INPUT_DEVICES="libinput vmmouse"
+  VIDEO_CARDS="intel nouveau qxl i915 nvidia vesa virtualbox vmware"
+  USE=" ... xvfb xa"
+  ```
+WARNING! In case of my old NVidia GT218 there is bad news, looking at
+- https://wiki.gentoo.org/wiki/NVIDIA
+- last driver that supports that card is 340
+- this should help (but not yet tested) - from https://wiki.gentoo.org/wiki/NVIDIA/nvidia-drivers:
+  ```shell
+  echo '>x11-drivers/nvidia-drivers-340' >> /etc/portage/package.mask/nvidia-gt218
+  ```
+
+Following: https://wiki.gentoo.org/wiki/Xorg/Guide
+First we should check if we have correct flags for Driver:
+```shell
+emerge -pv  x11-base/xorg-drivers
+```
+When it looks reasonable, building with:
+```shell
+emerge -an x11-base/xorg-server
+env-update
+source /etc/profile
+```
+Additionally I plan to use:
+```shell
+emerge -an  x11-apps/xinit x11-terms/xterm 
+# has to be in this order
+emerge -an xfce-extra/xfce4-notifyd
+emerge -an xfce-base/xfce4-meta
+# TODO startup...
+```
+
+
