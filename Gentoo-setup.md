@@ -50,16 +50,15 @@ where I plan to use Wayland with Sway:
 # /etc/portage/package.use/custom
 
 # Custom USE flags per app
-app-text/ghostscript-gpl -dbus 
-app-arch/cpio  -nls                                         
+app-text/ghostscript-gpl -dbus
+app-arch/cpio  -nls
 app-editors/vim -X -acl -crypt -sound
 
 # required to install sway/wayland
 >=gui-apps/swaybg-1.2.0 gdk-pixbuf
 # required for Wayland
 sys-auth/seatd server
-# ensure that Firefox really uses Wayland
-www-client/firefox -X pulseaudio openh264
+www-client/firefox pulseaudio openh264
 # required to build firefox
 >=media-libs/libvpx-1.13.1 postproc
 >=media-plugins/alsa-plugins-1.2.7.1-r1 pulseaudio
@@ -103,7 +102,7 @@ We need to first build 2 cpu utils to later use proper CPU flags for compilers.
   ```
 - and also prepare environment script `init_shell.sh`
   ```shell
-  source /etc/profile 
+  source /etc/profile
   # change ZOTAC-WL (ZOTAC PC with Wayland) to your environment name
   export PS1="(ZOTAC-WL) ${PS1}"
   ```
@@ -274,7 +273,6 @@ Installing kernel source:
   # first run on Build Server chroot (in my case it will build 2 CPIO packages and lspci)
   emerge -a sys-kernel/gentoo-sources sys-apps/pciutils sys-kernel/dracut \
     sys-fs/btrfs-progs sys-fs/lvm2
-     
   ```
 - when build on Server is finished run on Client (`-gk` to install CPIO binaries):
   ```shell
@@ -372,7 +370,7 @@ NOTES:
 - the first FS UUID (8202950e-f135-43fb-8dbd-7f599ae1ca03) is UUID of filesystem
   that holds `/boot` folder (Host Linux filesystem)
 - second FS UUID (7da4d92f-aa4e-441b-893e-39ea40ba42d1) is that of main BTRFS filesystem, that
-  holds my Gentoo Linux. 
+  holds my Gentoo Linux.
 - finally you need to get right `subvolid` (257 in my case) which is BTRFS subvolume ID where is installed
   my Gentoo - you can get it on Host using `btrfs su li /BTRFS_MOUNT_POINT`
 - finally I do on Host (openSUSE LEAP):
@@ -419,6 +417,10 @@ WARNING! In case of my old NVidia GT218 there is bad news, looking at
   ```shell
   echo '>x11-drivers/nvidia-drivers-340' >> /etc/portage/package.mask/nvidia-gt218
   ```
+- PROBLEM: As of Dec 2023 - oldest `nvidia-drivers-X`
+  package is `x11-drivers/nvidia-drivers-390.157`, but my card is supported by 340 only...
+  In such case the only "solution" is to remove "nvidia" from `VIDEO_CARDS`...
+
 
 Following: https://wiki.gentoo.org/wiki/Xorg/Guide
 First we should check if we have correct flags for Driver:
@@ -428,16 +430,53 @@ emerge -pv  x11-base/xorg-drivers
 When it looks reasonable, building with:
 ```shell
 emerge -an x11-base/xorg-server
-env-update
-source /etc/profile
+echo XSESSION="Xfce4" > /etc/env.d/90xsession
+env-update && source /etc/profile
 ```
 Additionally I plan to use:
 ```shell
-emerge -an  x11-apps/xinit x11-terms/xterm 
+emerge -an  x11-apps/xinit x11-terms/xterm
 # has to be in this order
+echo 'media-libs/libcanberra pulseaudio' >> /etc/portage/package.use/custom
 emerge -an xfce-extra/xfce4-notifyd
+echo 'gnome-base/gvfs blueray fuse samba gphoto2' >> /etc/portage/package.use/custom
 emerge -an xfce-base/xfce4-meta
 # TODO startup...
 ```
 
+To start X-Window few requirements must be met:
+- resolvable hostname - ping below must work properly:
+  ```shell
+  ping `hostname`
+  ```
+  - otherwise there will be `xauth` related errors
+- due required X-Server privileges, the `elogind` must be running in OpenRC environment (my case)
+  - from https://wiki.gentoo.org/wiki/Non_root_Xorg
+  ```shell
+  rc-update add elogind boot
+  /etc/init.d/elogind start
+  ```
+  - you need to logout and login, because there is `elogind` PAM module executed
+    on login
+  - otherwise X-server will report permission error when accessing `/dev/ttyX`
+When done you can start X-Window using `startx` command...
+  
+If mouse and keyboard does not work we need to follow
+- https://wiki.gentoo.org/wiki/Libinput
+- emerge:
+  ```shell
+emerge -an x11-misc/xdotool x11-misc/wmctrl
+  ```
+- add your user to `input` group:
+  ```shell
+  usermod -a -G input USERNAME
+  ```
+  - and login again to become member of `input` group
+- to detect PS/2 mouse I needed to reboot machine - than it worked:
+  ```shell
+  libinput list-devices | fgrep -A 1 -i ps/2
+
+  Device:           ImPS/2 Generic Wheel Mouse
+  Kernel:           /dev/input/event15
+  ```
 

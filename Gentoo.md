@@ -49,10 +49,19 @@ equery f sys-fs/ncdu
 euse -i cdda
 ```
 
+Listing all installed packages:
+- from https://forums.gentoo.org/viewtopic-t-1037230-start-0.html
+```
+# just names
+qlist -I
+# with version numbers
+qlist -Iv
+```
+
 # Installation notes
 
 Although there is no PDF version of installation manual, there is
-"single HTML page" version on: 
+"single HTML page" version on:
 - https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
 - tip provided here: https://forums.gentoo.org/viewtopic-t-1086112-start-0.html
 
@@ -80,7 +89,7 @@ I want to make build compatible with these 2 distinct processors from same (AMD)
 1. AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ (my old bare-metal machine)
 2. AMD EPYC 7763 64-Core Processor (VM in Azure "Size": `Standard E4as v5 (4 vcpus, 32 GiB memory)` or
    "CLI" Size:  `Standard_E4as_v5`) - If I understand it properly the series with `a` letter
-   are using AMD CPUs - so E4as uses AMD 
+   are using AMD CPUs - so E4as uses AMD
    EPYC - see https://azure.microsoft.com/en-us/pricing/details/virtual-machines/series/
 
 It may sound easy (saying that K8 is simply subset of EPYC), but there is an catch:
@@ -258,7 +267,7 @@ To make them available to clients we can again follow guide and:
   ```
 
 We have to _replace_ `sync-url` instead of using `make.conf`, otherwise emerge
-will attempt to sometimes fetch binaries from Official Gentoo server - which 
+will attempt to sometimes fetch binaries from Official Gentoo server - which
 WILL clash (because they expect systemd).
 
 So in this case edit `/etc/portage/binrepos.conf/gentoobinhost.conf` this way
@@ -363,6 +372,10 @@ Gentoo is ideal for experiments - including Wayland.
 Official guide is at: https://wiki.gentoo.org/wiki/Wayland
 You should have working DRM (see above section).
 
+However it is good idea to keep both X and Wayland support in applications, because
+many things in Wayland does not work yet properly (for example some bookmarks menus
+in Firefox...)
+
 Here is interesting list of Wayland applications:
 - https://github.com/natpen/awesome-wayland
 
@@ -396,7 +409,7 @@ emerge -an x11-misc/dmenu
 emerge -an gui-apps/waybar
 ```
 
-NOTE: For Waybar there are many feature related flags, I use 
+NOTE: For Waybar there are many feature related flags, I use
 these in `/etc/portage/package.use/custom`
 ```
 gui-apps/waybar pulseuadio network evdev experimental
@@ -523,8 +536,6 @@ USE="-openmp -fortran -qmanifest -imap -pop3 -qtegrity -tftp -multilib compress-
 ```
 Append per-package flags to `/etc/portage/package.use/custom`
 ```
-# ensure that Firefox really uses Wayland
-www-client/firefox -X
 # Custom USE flags per app
 app-text/ghostscript-gpl -dbus
 app-arch/cpio  -nls
@@ -586,22 +597,22 @@ There are several USE flags that need to be set:
 - you should have properly set and build kernel under /usr/src/linux, otherwise
   there will be several warnings:
   ```
- * Determining the location of the kernel source code                                                                   
- * Unable to find kernel sources at /usr/src/linux                                                                      
- * Please make sure that /usr/src/linux points at your running kernel,                                                  
- * (or the kernel you wish to build against).                                                                           
- * Alternatively, set the KERNEL_DIR environment variable to the kernel sources location                                
+ * Determining the location of the kernel source code
+ * Unable to find kernel sources at /usr/src/linux
+ * Please make sure that /usr/src/linux points at your running kernel,
+ * (or the kernel you wish to build against).
+ * Alternatively, set the KERNEL_DIR environment variable to the kernel sources location
  * Unable to calculate Linux Kernel version for build, attempting to use running version
- * Unable to check for the following kernel config options due                                            
- * to absence of any configured kernel sources or compiled                                                              
- * config:                                                                                                              
+ * Unable to check for the following kernel config options due
+ * to absence of any configured kernel sources or compiled
+ * config:
  *  - PID_NS - PID_NS is required for sandbox to work
- *  - NET_NS - NET_NS is required for sandbox to work 
+ *  - NET_NS - NET_NS is required for sandbox to work
  *  - SECCOMP_FILTER - SECCOMP_FILTER is required for sandbox to work
- *  - USER_NS - USER_NS is required for sandbox to work                                                                 
- *  - ADVISE_SYSCALLS - CONFIG_ADVISE_SYSCALLS is required for the renderer (bug #552576)                              
- *  - COMPAT_VDSO - CONFIG_COMPAT_VDSO causes segfaults (bug #556286)                                                  
- *  - GRKERNSEC - CONFIG_GRKERNSEC breaks sandbox (bug #613668)                                                        
+ *  - USER_NS - USER_NS is required for sandbox to work
+ *  - ADVISE_SYSCALLS - CONFIG_ADVISE_SYSCALLS is required for the renderer (bug #552576)
+ *  - COMPAT_VDSO - CONFIG_COMPAT_VDSO causes segfaults (bug #556286)
+ *  - GRKERNSEC - CONFIG_GRKERNSEC breaks sandbox (bug #613668)
  * You're on your own to make sure they are set if needed.
   ```
 
@@ -621,6 +632,16 @@ Above build will take lot of time:
   egrep '^\[' /var/tmp/portage/www-client/chromium-120.0.6099.129/temp/build.log | tail -1 | sed 's/ .*//'
 
   [44040/58074]
+  ```
+
+How to resume interrupted build:
+- from https://forums.gentoo.org/viewtopic-p-792914.html?sid=d548ce182c5a97ed9bfb04b7405ba62d
+- ensure that you are using right version:
+  ```shell
+  x=/var/db/repos/gentoo/www-client/chromium/chromium-120.0.6099.129.ebuild
+  ebuild $x compile
+  ebuild $x install
+  ebuild $x qmerge
   ```
 
 # My favorite GUI packages
@@ -785,7 +806,7 @@ To keep Gentoo up-to-date we have to regularly do this:
   - often you will like to keep some of listed packages run `emerge -n PKG_NAME`,
     for example I used:
     ```shell
-    emerge -an media-fonts/dejavu 
+    emerge -an media-fonts/dejavu
     # confirm yes, if it will just tell you to add package(s) to favorite
     ```
   - and then again run `emerge -a --depclean`
