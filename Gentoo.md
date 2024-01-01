@@ -594,6 +594,8 @@ There are several USE flags that need to be set:
   ```shell
   emerge -an www-client/chromium
   ```
+- you need around 30GB to build and install Chromium (14GB build, and another space
+  for install, etc...)
 - you should have properly set and build kernel under /usr/src/linux, otherwise
   there will be several warnings:
   ```
