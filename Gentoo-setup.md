@@ -466,7 +466,7 @@ If mouse and keyboard does not work we need to follow
 - https://wiki.gentoo.org/wiki/Libinput
 - emerge:
   ```shell
-emerge -an x11-misc/xdotool x11-misc/wmctrl
+  emerge -an x11-misc/xdotool x11-misc/wmctrl
   ```
 - add your user to `input` group:
   ```shell
