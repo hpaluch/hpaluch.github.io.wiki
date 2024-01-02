@@ -41,7 +41,7 @@ Required copies:
 # CWD in future chroot
 mkdir -p etc/portage/repos.conf
 cp usr/share/portage/config/repos.conf etc/portage/repos.conf/gentoo.conf
-cp -d /etc/resolv.conf etc
+cp -L /etc/resolv.conf etc
 ```
 
 Now here is my `etc/portage/package.use/custom` common for all deployments
@@ -387,7 +387,8 @@ Here is compressed version from [[Gentoo]] wiki.
 - now on Build Server run:
   ```shell
   # chroot of Build Server
-  emerge -an gui-wm/sway sys-auth/seatd gui-apps/foot x11-misc/dmenu media-fonts/terminus-font
+  emerge -an gui-wm/sway sys-auth/seatd gui-apps/foot x11-misc/dmenu media-fonts/terminus-font \
+      gui-apps/waybar
   # on Client use -angk
   emerge -angk ...
   ```
