@@ -197,6 +197,13 @@ Now on build-server we can rebuild world using:
 emerge --ask --verbose --update --deep --newuse @world
 ```
 
+Merging changes in `/etc/`
+- use for example https://wiki.gentoo.org/wiki/Dispatch-conf
+- run command:
+  ```shell
+  dispatch-conf
+  ```
+
 Now we need to publish binary packages on build server
 - following https://wiki.gentoo.org/wiki/Binary_package_guide
 - on build server install lighttpd:

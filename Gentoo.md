@@ -159,6 +159,9 @@ Here are my favorite packages:
   delete. NOTE: Use `-x` options to NOT descend into other filesystems (`/proc`, etc...)
 * app-admin/sysstat - provides important tools `iostat` and `pidstat`
 * sys-apps/smartmontools (for bare-metal to quickly SSDs wear...)
+* sys-process/lsof - list files open by process(es)
+* app-portage/gentoolkit - lot of useful repository query commands
+* net-firewall/nftables - latest kernel firewall (but needs config)
 
 # Installing Git
 
@@ -651,9 +654,19 @@ How to resume interrupted build:
 Here is my list:
 - `app-text/evince` PDF viewer (but has some gnome dependencies)
 - `www-client/firefox` Firefox build from source
-- `media-video/vlc` multimedia player
+- `media-video/vlc` multimedia player - be careful - it may stick ffmpeg to old version with
+   some configuration parameters
 - `media-gfx/gthumb` image viewer (dependencies in Gnome libraries)
 - `media-gfx/imagemagick` image converter
+- `x11-misc/vdpauinfo` - info on hardware video acceleration
+- xfce4 plugins:
+  ```shell
+  emerge -an xfce-extra/xfce4-cpugraph-plugin xfce-extra/xfce4-diskperf-plugin \
+    xfce-extra/xfce4-netload-plugin xfce-extra/xfce4-pulseaudio-plugin
+  ```
+- `media-sound/audacious` - GUI audio player
+- `dev-util/geany` - lightweight IDE (I use it as simple editor with syntax highlight)
+
 
 NOTE: For gthumb, to avoid building lot of not needed deps
 -  add to `/etc/portage/package.use/custom`:
@@ -850,6 +863,13 @@ Getting human-readable build time from /var/log/emerge.log:
   2023-12-28T08:11:57 >>> www-client/chromium... (4 of 4) ETA: unknown
   ```
 - see all Today builds: `qlop -d today`
+
+
+Manual way to get all initiated emerges (will not handle properly special cases - for
+example `@world`...:
+```shell
+fgrep '*** emerge ' /var/log/emerge.log | awk '{print $NF}' | sort -
+```
 
 Also see `man q` that references many other tools starting with `q`
 - for example see how much space is taking Package firefox:
