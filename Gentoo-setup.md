@@ -488,3 +488,56 @@ If mouse and keyboard does not work we need to follow
   Kernel:           /dev/input/event15
   ```
 
+# Importing VM from VirtualBox to libvirt
+
+I simply do this to copy VM from VirtualBox to libvirt (virt-manager):
+
+1. exporting VM from VirtualBox to OVA
+2. unpacking OVA with `tar xvf file.ova` (really!)
+3. converting VMDK to QCOW2 using `qemu-img convert -O qcow2 image.vmdk image.qcow2`
+4. Copying QCOW2 image to target `/var/lib/libvirt/images` and changing owner to `root:root`
+5. invoking `virsh pool-refresh default`
+6. verifying with `virsh vol-list default`
+7. Creating empty VM of type `Gentoo 2022`
+8. Attaching above Volume in pool `default`
+9. Booting VM.
+
+However there are artifacts of VirtualBox Guest tools that should be replaced with QEMU/KVM stuff:
+
+First uninstalling VirtualBox guest tools:
+```shell
+# find packages that looks like virtualbox
+find /var/db/pkg/ -type d -name '*box*'
+# removing list - answer No!
+emerge -Ca app-emulation/virtualbox-guest-additions
+# I have to stick these packages (to be not removed)
+# Your list will be likely different!
+# Answer Yes to make these packages sticky:
+emerge -an media-fonts/liberation-fonts app-editors/nano 11-apps/xrefresh x11-apps/xrandr
+# run again:
+emerge -ca
+# verify that only these packages will be removed (I don't need gpgme or w3m):
+# acct-group/vboxguest dev-libs/boehm acct-user/vboxguest app-crypt/gpgme
+# acct-group/vboxsf virtual/w3m-1 www-client/w3m
+# If sure, answer Yes to confirm removal...
+```
+
+Finally we should install QEMU guest agent and SPICE/QXL utilities:
+- I have to manually change card type from `Virtio` to `QXL` in `virt-manager`
+  (some functions not yet work properly with Virtio PV card)
+- install and run QEMU guest agent:
+  ```shell
+  emerge -an app-emulation/qemu-guest-agent
+  rc-update add qemu-guest-agent default
+  ```
+- and SPICE VDA agent:
+  ```shell
+  emerge -an app-emulation/spice-vdagent
+  rc-update add spice-vdagent default
+  ```
+- reboot system to ensure that all changes will be propagated
+
+
+
+
+
