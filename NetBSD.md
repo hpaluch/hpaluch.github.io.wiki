@@ -75,6 +75,17 @@ Issues:
 - under KVM, you have to use old i440fx machine type. When new Q35 is used, NetBSD
   will be unable to find any kind of virtual disk (both VirtIO BLK and/or VirtIO SCSI).
 
+## Problems with NetBSD 10 RC3
+
+I experience several problems with NetBSD 10 RC3:
+
+1. panic right on reboot (need serial cable to log it)
+1. tar hangs up when backing up floppy devices (kernel somehow starts accessing floppy
+   and blocks tar and later timeouts)
+1. DRM nouveau no longer works on my NVidia GT 218 (some weird error)
+
+I will try to collect more information when available...
+
 ## Verifying installation sets
 
 I don't know why but there is no handy command to verify integrity of installed files
