@@ -41,8 +41,8 @@ I was unable to find reliable guide in official docs. So here is my DIY version:
   externaly  because it is mapped under software RAID.
 
 * at first you need to enable root telnet access using trick
-  from https://nweightman.wordpress.com/2014/04/25/nsa310-using-ssh/
-  generally you need to replace your url after `/adv,` wich `/cgi-bin/remote_help-cgi?type=backdoor`
+  from https://web.archive.org/web/20140719124143/https://nweightman.wordpress.com/2014/04/25/nsa310-using-ssh/
+  generally you need to replace your url after `/adv,` with `/cgi-bin/remote_help-cgi?type=backdoor`
 * then login via telnet on IP of your NSA310 - use `root` login and your administrator's password.
 * now we need to activate software RAID partition on this external USB drive using (partially
   from https://kb.zyxel.com/KB/searchArticle!gwsViewDetail.action?articleOid=013308&lang=EN):
