@@ -74,6 +74,24 @@ Another highlights:
 Issues:
 - under KVM, you have to use old i440fx machine type. When new Q35 is used, NetBSD
   will be unable to find any kind of virtual disk (both VirtIO BLK and/or VirtIO SCSI).
+- `tar` hangs up when trying to backup Floppy device under `/dev` - because kernel attempts
+  to access it. Workaround is to insert formatted floppy in driver while `tar` is running...
+  This problem is observer in both NetBSD 9.3 and 10 RC3.
+- CVS "stable" branch is not what you may think: It is NOT branch where only security and bugfixes
+  are imported. Actually there ARE all these three: security fixes, bug fixes and "minor features".
+  If you install world from latest "stable" branch you will get this warning (from `/usr/src/etc/motd.stable`):
+
+  > This system is running a development snapshot of a stable branch of the NetBSD
+  > operating system, which will eventually lead to a new formal release.  This
+  > snapshot may contain bugs or other unresolved issues and is not yet considered
+  > release quality.  Please bear this in mind and use the system with care.
+
+  Please see http://www.netbsd.org/releases/release-map.html
+
+  However when there are security fixes you have to use "stable" branch (there
+  is no minor patch branch anymore despite above release-map) and follow
+  instructions how to cherry-pick only fixes and build install them. See for example, kernel
+  security fix: https://ftp.netbsd.org/pub/NetBSD/security/advisories/NetBSD-SA2022-004.txt.asc
 
 ## Problems with NetBSD 10 RC3
 
@@ -205,6 +223,9 @@ To see systat(1) like in [[OpenBSD]] you have to use `vmstat` argument, i.e.:
 ```bash
 systat vmstat
 ```
+- Note that `systat` has vim like commands, for example `:drives` will show list
+  of displayed drives. `:drives cd0 wd1` will replace list of displayed drives
+  with `cd0` and `wd1`
 
 Or you can try `systat pigs` (what name?) to see CPU intensive processes...
 
@@ -450,7 +471,7 @@ We will follow later option.
 
 I will start with *stable* tarball (it is updated daily and it is fastest option):
 Notice that it is under `NetBSD-release-9` dir - which is confusing, one would
-except `NetBSD-stable-9`...
+expect `NetBSD-stable-9`...
 
 ```shell
 mkdir ~/9-stable
@@ -534,14 +555,16 @@ Now we will follow guide:
    ```shell
    ./build.sh -O ../obj -T ../tools -U -j 2 distribution
    ```
+   It took 4 hours and 28 minutes on old 2 core machine. Mainly because also toolchain is build.
 1. Build kernel
    ```shell
    ./build.sh -O ../obj -T ../tools -U -j 2 kernel=GENERIC
    ```
+   It took 22 minutes to build kernel on old 2 core machine.
 1. Install kernel
    ```shell
    doas mv /netbsd /netbsd.old
-   doas  mv /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd /
+   doas mv /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd /
    # ALERT! Booting new kernel
    doas reboot
    ```
@@ -557,6 +580,18 @@ Now we will follow guide:
    doas /usr/sbin/postinstall -s /usr/src fix
    doas /usr/sbin/etcupdate -s /usr/src
    ```
+
+   WARNING! Ensure that these two lines stays in `/etc/ttys`!
+
+   ```
+   console "/usr/libexec/getty Pc"         wsvt25  off secure
+   constty "/usr/libexec/getty Pc"         wsvt25  on secure
+   ```
+
+   Do not allow to overwrite it with "vt100" - in such case full screen
+   apps (mc) will be only black and white and all extended keys will
+   stop working...
+
 1. final reboot
    ```shell
    reboot
