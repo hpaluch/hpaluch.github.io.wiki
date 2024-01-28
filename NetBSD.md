@@ -2198,6 +2198,116 @@ To setup `nullfs` example do this:
   ```shell
   umount /mnt/puffs-mnt
   ```
+# Backup/restore
+
+I use trivial .tar.gz archive to backup system and restore + dedicated backup partition
+
+In my case NetBSD is installed on 2nd drive `wd1`, using MBR partitions and BIOS mode.
+
+To backup:
+- boot in single mode, confirm `/bin/sh` as shell
+- mount backup partition I use something like `mount /dev/wd1e /backups` (in my example I use partition on 
+  same disk - to avoid loss of data I then copy it over network to other machine).
+- ensure that you have copy of important files:
+  - copy of `/etc/fstab` - my example (NetBSD on 2nd drive):
+    ```
+    # NetBSD /etc/fstab
+    # See /usr/share/examples/fstab/ for more examples.
+    /dev/wd1a               /       ffs     rw,log,noatime           1 1
+    /dev/wd1e               /backups        ffs     rw,log,noatime,noauto 1 2
+    /dev/wd1b               none    swap    sw,dp            0 0
+    kernfs          /kern   kernfs  rw
+    ptyfs           /dev/pts        ptyfs   rw
+    procfs          /proc   procfs  rw
+    /dev/cd0a               /cdrom  cd9660  ro,noauto
+    tmpfs           /var/shm        tmpfs   rw,-m1777,-sram%25
+    ```
+  - MBR partition output of `fdisk wd1`:
+    ```shell
+    doas fdisk wd1
+    ...
+    Partition table:
+    0: NetBSD (sysid 169)
+        start 2048, size 716800753 (350000 MB, Cyls 0/32/33-44618/232/15), Active
+    1: <UNUSED>
+    2: <UNUSED>
+    3: <UNUSED>
+    ...
+    ```
+  - disklabel
+    ```shell
+    doas disklabel wd1
+    ...
+
+    5 partitions:
+    #        size    offset     fstype [fsize bsize cpg/sgs]
+     a: 409600000      2048     4.2BSD      0     0     0  # (Cyl.      2*- 406351*)
+     b:  67108864 409602048       swap                     # (Cyl. 406351*- 472927*)
+     c: 716800753      2048     unused      0     0        # (Cyl.      2*- 711113*)
+     d: 937703088         0     unused      0     0        # (Cyl.      0 - 930260)
+     e: 240091136 476710912     4.2BSD      0     0     0  # (Cyl. 472927*- 711113*)
+    ```
+  - I use `a` root filesystem, `b` swap and `e` backup partition.
+  - IMPORTANT! Note which version of FFS filesystem you use (you will need to specify it to
+    `newfs` command when formatting new filesystem:
+    ```shell
+    doas dumpfs -s wd1a | grep '^\(format\|fsmnt\)'
+    
+    format  FFSv1
+    fsmnt   /
+    
+    doas dumpfs -s wd1e | grep '^\(format\|fsmnt\)'
+
+    format  FFSv2
+    fsmnt   /backups
+    ```
+- use tar to backup filesystem:
+  ```shell
+  tar -cvz --numeric-owner --one-file-system \
+        -f /backups/netbsd93-rootfs-01-clean-`date '+%Y%m%d-%H%M'`.tar.gz -C / .
+  ```
+- unmount backup partition
+
+To restore:
+- boot from NetBSD installation CD, select Utilities -> Shell
+- setup all partitions using disk and disklabel
+- when running `newfs` be sure to specify proper version:
+  ```shell
+  # for FFSv2
+  newfs -O 2 /dev/rwd1a
+  ```
+  For `FFSv1` just omit `-O 2` - it is default for NetBSD 9.3
+- mount both backup partition and target partition:
+  ```shell
+  # mount backup partition read-only
+  mount -r /dev/wd1e /mnt
+  # mount formatted root filesystem
+  mount /dev/wd1a /mnt2
+  ```
+- unpack tar with `p` (preserve file permissions)
+  ```shell
+  tar xpvf /mnt/my_backup.tar.gz -C /mnt2
+  ```
+
+Restoring boot records:
+- valid for MBR and BIOS mode only!
+- to restore MBR boot record I run:
+  ```shell
+  fdisk -c /usr/mdec/mbr /dev/rwd1d
+  ```
+- to restore boot record on root filesystem (`wd1a`) you have to:
+  ```shell
+  # expecting that you have mounted rootfs on /mnt2
+  # cp below should not be needed (should be part of .tar.gz backup)
+  cp /usr/mdec/boot /mnt2/boot
+  # NOW important:
+  # 1. for FFSv1:
+  installboot -v /dev/rwd1a /usr/mdec/bootxx_ffsv1
+  # 2. for FFSv2:
+  installboot -v /dev/rwd1a /usr/mdec/bootxx_ffsv2
+  ```
+- double check that you use right `ffsv1` of `ffsv2` boot block - otherwise
+  system will fail to boot with just confusing error!
 
 # Resources
 
