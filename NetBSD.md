@@ -76,7 +76,12 @@ Issues:
   will be unable to find any kind of virtual disk (both VirtIO BLK and/or VirtIO SCSI).
 - `tar` hangs up when trying to backup Floppy device under `/dev` - because kernel attempts
   to access it. Workaround is to insert formatted floppy in driver while `tar` is running...
-  This problem is observer in both NetBSD 9.3 and 10 RC3.
+  This problem is observed on both NetBSD 9.3 and 10 RC3.
+  - reported here:  http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57883
+  - duplicate of: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=55815
+
+  Later (PR 55815) is interesting reading - there is a bit heated debate what is right and what is wrong...
+
 - CVS "stable" branch is not what you may think: It is NOT branch where only security and bugfixes
   are imported. Actually there ARE all these three: security fixes, bug fixes and "minor features".
   If you install world from latest "stable" branch you will get this warning (from `/usr/src/etc/motd.stable`):
@@ -98,9 +103,12 @@ Issues:
 I experience several problems with NetBSD 10 RC3:
 
 1. panic right on reboot (need serial cable to log it)
+   - reported here: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57890
 1. tar hangs up when backing up floppy devices (kernel somehow starts accessing floppy
    and blocks tar and later timeouts)
+   - existing bug: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=55815
 1. DRM nouveau no longer works on my NVidia GT 218 (some weird error)
+   - existing bug: http://gnats.netbsd.org/54981
 
 I will try to collect more information when available...
 
