@@ -104,9 +104,12 @@ I experience several problems with NetBSD 10 RC3:
 
 1. panic right on reboot (need serial cable to log it)
    - reported here: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=57890
+   - problem resolved by patch from "riastradh".
 1. tar hangs up when backing up floppy devices (kernel somehow starts accessing floppy
    and blocks tar and later timeouts)
    - existing bug: http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=55815
+   - workaround: append `--no-acls --no-xattrs` to tar command. Please note that
+     original text (`--no-extattr`) is invalid - tar now accepts only `--no-xattrs`
 1. DRM nouveau no longer works on my NVidia GT 218 (some weird error)
    - existing bug: http://gnats.netbsd.org/54981
 
@@ -2274,6 +2277,20 @@ To backup:
   tar -cvz --numeric-owner --one-file-system \
         -f /backups/netbsd93-rootfs-01-clean-`date '+%Y%m%d-%H%M'`.tar.gz -C / .
   ```
+- example of NetBSD 10 RC3 backup script `backup_wd500.sh` installed on other
+  disk (Wester Digital 500GB - so nicknamed `wd500`):
+  ```shell
+  #!/bin/sh
+  set -eux
+  # following required to stop opening devices: --no-acls --no-xattrs
+  # see: bin/55815
+  os_name=`uname -s | tr '[:upper:]' '[:lower:]'`
+  tar -cvz --numeric-owner --one-file-system \
+  	--no-acls --no-xattrs \
+          -f /backups-wd/backups/netbsd`uname -r`-rootfs-02-source-ready-`date '+%Y%m%d-%H%M'`.tar.gz -C / .
+  exit 0
+  ```
+
 - unmount backup partition
 
 To restore:
