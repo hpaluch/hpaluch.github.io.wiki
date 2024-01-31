@@ -1,0 +1,72 @@
+# Funtoo
+
+Funtoo is [[Gentoo]] alternative. I'm now discovering it. See homepage: https://www.funtoo.org/Welcome
+
+One appealing feature is that Funtoo is supposed to be more "release" like than pure "rolling" Gentoo.
+This should make it easier to manage. However last time there was no upgrade path:
+ 
+> https://forums.funtoo.org/topic/5159-14-release-is-being-retired-in-2024/
+>
+> We are officially retiring 1.4-release in 2024, which means that if you have not yet done so,
+> now is the time to upgrade to next-release. The official way to do this is to do a REINSTALL of Funtoo.
+> You may be able to in-place upgrade from 1.4-release to next-release but THIS IS NOT OFFICIALLY SUPPORTED
+> so if you can't get it to work, you can ask on Discord for help unofficially but if you can't work
+> through the various quirks you WILL need to reinstall.
+>
+> Really, a reinstall should be done unless you have a very specific reason why you can't. 
+> ...
+
+
+However Funtoo is more opinionated than Gentoo. For example, if you disable Fonts support in Grub
+the `ego boot update` will simply crash with Python stacktrace.
+
+Following more or less:
+- https://www.funtoo.org/InstallPrintable
+
+What is different:
+- Install CD - there is helper command `fchroot` that do all necessary steps to prepare and enter chroot.
+- only OpenRC is supported (no S-word allowed :-)
+- While Gentoo uses Profile + USE flags. Funtoo has more categories - arch, build, subarch, flavor
+  and mixins. Please see https://www.funtoo.org/Install/Profiles for details.
+- Funtoo uses binary Debian kernel as default
+- `emerge-webrsync` is replaced with `ego sync`
+- grub configuration is updated with ` ego boot update`
+
+# Builserver
+
+I always use build server (Debian12 host with Funtoo in chroot) to avoid building
+same binaries again and again...
+
+On Debian 12 host I install nginx and certbot and acquire Let's Encrypt https certificate.
+Then I add to `/etc/nginx/sites-available/default`
+```nginx
+       location /funtoo/portage {
+                alias /srv/funtoo/AZ-SRV/var/cache/portage;
+        }
+```
+My Funtoo chroot is right under `/srv/funtoo/AZ-SRV`.
+
+
+There is official docs regarding building and consuming binary packages:
+- https://www.funtoo.org/How_to_set_up_a_binary_package_server 
+
+Differences from Gentoo:
+- Funtoo uses `/var/cache/portage/packages` instead of `/var/cache/binpkgs`
+
+I'm currently testing this `/etc/portage/make.conf`:
+```shell
+CFLAGS="-mtune=generic -O2 -pipe"
+CXXFLAGS="${CFLAGS}"
+MAKEOPTS="-j4"
+USE="mmx sse sse2"
+LINGUAS="en en_US"
+# for Server:
+FEATURES="buildpkg userfetch"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual/*'"
+# for Client
+#FEATURES="buildpkg userfetch getbinpkg"
+#EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'acct-*/* virtual/*'"
+#PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
+```
+
+
