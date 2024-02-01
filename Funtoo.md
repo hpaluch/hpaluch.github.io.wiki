@@ -69,4 +69,34 @@ EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual
 #PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
 ```
 
+# Fixing ncdu: Illegal instruction
+
+When I build `ncdu` (tested `sys-fs/ncdu-2.3:0`) on Host with CPU that is incompatible with client I will get:
+
+```shell
+$ ncdu
+
+Illegal instruction
+
+$ sudo dmesg
+
+traps: ncdu[1995] trap invalid opcode ip:23bd81 sp:7fff83e84e70 error:0 in ncdu[220000+5b000]
+```
+
+It is because `ncdu` is written in Zig language that ignores CFLAGS et al. and rather by default
+optimizes code for current (= build server's) CPU - which is problem for me...
+
+Try this workaround:
+```shell
+# run command below on build server:
+ZIG_FLAGS="-Doptimize=ReleaseFast -Dcpu=x86_64" emerge -a ncdu
+# after build run this command on client:
+emerge -agk sys-fs/ncdu
+# and run (-x does not enter volumes)
+ncdu -x
+# Wow! No longer "Illegal instruction"
+```
+
+Resources:
+- https://zig.news/kristoff/how-to-release-your-zig-applications-2h90
 
