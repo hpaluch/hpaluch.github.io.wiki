@@ -40,3 +40,45 @@ You can verify that VM filesystem is real subdirectory using command like this:
 ```shell
 ls -l /var/lib/vz/images/402/subvol-402-disk-0.subvol/
 ```
+
+# Gentoo note
+
+I was curious and tried container with Gentoo  using
+```shell
+pveam download local gentoo-current-openrc_20231009_amd64.tar.xz
+pct create 224 /var/lib/vz/template/cache/gentoo-current-openrc_20231009_amd64.tar.xz \
+ --hostname gentoo-ct --rootfs local:0 --password TopSecretPassword
+```
+
+But when I tried emerge any package (in my case `emerge-webrsync && emerge -an tmux`, got:
+```
+mount: /proc: cannot mount none read-only.
+       dmesg(1) may have more information after failed mount system call.
+Unable to mark /proc slave: 32
+ * The ebuild phase 'die_hooks' has been aborted since PORTAGE_BUILDDIR
+ * does not exist: '/var/tmp/portage/dev-libs/libevent-2.1.12-r1'
+```
+
+There exist two workarounds:
+
+Workaround A:
+- https://forums.gentoo.org/viewtopic-t-1095098-start-0.html
+- disable `pid-sandbox` feature:
+- add to `/etc/portage/make.conf`
+  ```shell
+  FEATURES="-pid-sandbox"
+  ```
+  It is likely less secure.
+
+Workaround B:
+- https://forum.proxmox.com/threads/gentoo-lxc-image-does-not-have-correct-features.77891/
+- allow container nesting:
+```shell
+pct set CONTAINER_ID --features nesting=1
+```
+And "power cycle" container (shutdown and start again).
+
+
+
+
+
