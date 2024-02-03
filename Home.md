@@ -8,6 +8,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
 * [[Arch Linux]]
+* [[Clonezilla]]
 * [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
