@@ -100,3 +100,43 @@ ncdu -x
 Resources:
 - https://zig.news/kristoff/how-to-release-your-zig-applications-2h90
 
+# Metalog - dedicated firewall log
+
+Metalog is only official logger. By default it logs everything to `/var/log/everything/current`.
+I want to log firewall (nftables - basically same as in [[Gentoo-setup]]) to dedicated files but not
+else. 
+
+Firewall messages have this characteristics:
+- comes from kernel
+- contains literal string `[NFT]`
+
+I added this to `/etc/metalog.conf`
+```
+# My rule - must be first
+Kernel firewall :
+
+    facility = "kern"
+    regex    = "\[NFT\]"
+    logdir   = "/var/log/firewall"
+    break    = 1
+
+# Original rules follow
+Everything important :
+...
+```
+# Bugs
+
+Unable to emerge Ruby on Rails
+```shell
+emerge -an dev-ruby/rails
+
+emerge: there are no ebuilds to satisfy ">=dev-ruby/sprockets-3.0.0:*[ruby_targets_ruby31(-)]".
+(dependency required by "dev-ruby/sprockets-rails-3.2.2::ruby-kit[-test,ruby_targets_ruby31]" [ebuild])
+(dependency required by "dev-ruby/rails-6.1.4::ruby-kit[ruby_targets_ruby31]" [ebuild])
+(dependency required by "dev-ruby/rails" [argument])
+```
+
+Already happened in the past (but different versions):
+- https://bugs.funtoo.org/browse/FL-8955
+
+
