@@ -529,6 +529,37 @@ WARNING! Above tar command does not include extended attributes (required for se
 selinux.
 
 
+# Getting Storage usage from CLI
 
+When using `pvesm status` it displays disk usage in bytes, which is not much useful for humans.
+But based on https://forum.proxmox.com/threads/how-to-alert-on-disk-space.90982/ found
+that this simple command produces nice output:
 
+```shell
+pvesh get /nodes/`hostname`/storage
+
+┌──────────────────────────┬───────────┬─────────┬────────┬────────────┬─────────┬────────┬────────────┬────────────┬───────────────┐
+│ content                  │ storage   │ type    │ active │      avail │ enabled │ shared │      total │       used │ used_fraction │
+╞══════════════════════════╪═══════════╪═════════╪════════╪════════════╪═════════╪════════╪════════════╪════════════╪═══════════════╡
+│ images,rootdir           │ ssd-thin  │ lvmthin │ 1      │  42.37 GiB │ 1       │ 0      │  56.27 GiB │  13.90 GiB │        24.70% │
+├──────────────────────────┼───────────┼─────────┼────────┼────────────┼─────────┼────────┼────────────┼────────────┼───────────────┤
+│ images,vztmpl,backup,iso │ local     │ dir     │ 1      │  24.02 GiB │ 1       │ 0      │ 103.78 GiB │  74.54 GiB │        71.83% │
+├──────────────────────────┼───────────┼─────────┼────────┼────────────┼─────────┼────────┼────────────┼────────────┼───────────────┤
+│ rootdir,images           │ local-lvm │ lvmthin │ 1      │ 154.47 GiB │ 1       │ 0      │ 392.75 GiB │ 238.28 GiB │        60.67% │
+└──────────────────────────┴───────────┴─────────┴────────┴────────────┴─────────┴────────┴────────────┴────────────┴───────────────┘
+```
+
+All storage units are nicely formatted - you can see both GiB's and percentages.
+Tested on Proxmox VE 8.1-4.
+
+Tip: There is also one handful parameter to specify output format:
+
+```
+man pvesh
+
+...
+--output-format <json | json-pretty | text | yaml> (default = text)
+```
+
+I plan to use some simple monitoring (probably `monit`?) to send alerts when disk usage exceeds specific threshold.
 
