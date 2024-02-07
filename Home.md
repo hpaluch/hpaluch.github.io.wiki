@@ -46,6 +46,7 @@ Here shall be published my tips manuals and tutorials.
   * [[FreeBSD]]
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
+    * [[NetBSD GitLab]] - early experiment
   * [[OpenBSD]]
     * [[OpenBSD i8254 trap]]
     * [[OpenBSD UEFI]]

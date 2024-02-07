@@ -1,0 +1,149 @@
+# Installing GitLab on NetBSD
+
+Experiment: installing GitLab from source on NetBSD.
+
+WARNING! Early reserach project. Not working yet and there is no guarantee that it will ever be working.!
+
+Tested environment
+* NetBSD 10.0 RC4/amd64
+* VM with 1 vCPU, 6GB RAM, 40GB disk (Virtio-BLK), rootfs has 32GB and swap has 8GB
+
+General packages installed
+```shell
+pkgin up
+pkgin in curl vim mc wget doas
+pkgin in mozilla-rootcerts mozilla-rootcerts-openssl
+```
+
+# Building GitLab
+
+We will try version 16.6.6 (or any latest version in 16.6.stable branch).
+
+We will more or less follow official guide for Linux
+- https://gitlab.com/gitlab-org/gitlab/-/blob/v16.6.6-ee/doc/install/installation.md?ref_type=tags
+
+Packages required for building GitLab.
+```shell
+pkgin in gmake bash
+```
+Tested versions:
+- bash-5.2.21nb1
+- gmake-4.4.1
+- Packages required for building GitLab.
+```shell
+pkgin in gmake bash pkg-config
+```
+Tested versions:
+- bash-5.2.21nb1
+- gmake-4.4.1
+- pkg-config-0.29.2nb2
+
+
+## Building custom Git
+
+First step is to build custom `git` for GitLab from Gitaly package, where Gitaly
+version should be same as desired GitLab version - 16.6.6 in our case.
+
+Install system Git needed to bootstrap build of other Git from Gitaly:
+```shell
+pkgin in git
+```
+- tested: git-2.43.0
+
+Additionally we have to emulate `nproc` command (to fake number of processors = parallel builds)
+- create directory with `mkdir -p /usr/local/bin`
+- create script `/usr/local/bin/nproc` with contents:
+  ```shell
+  #!/bin/sh
+  sysctl -n hw.ncpu
+  exit 0
+  ```
+
+Let's try build as non-privileged user - OTHER than `git` (we will need it later):
+```shell
+mkdir -p ~/projects
+cd ~/projects/
+curl -fLO https://gitlab.com/gitlab-org/gitaly/-/archive/16-6-stable/gitaly-16-6-stable.tar.gz
+tar xf gitaly-16-6-stable.tar.gz 
+cd gitaly-16-6-stable
+
+git clone -b 16-6-stable https://gitlab.com/gitlab-org/gitaly.git
+cd gitaly
+
+# tested following commit
+git describe
+
+  v16.6.7-1-g74f0c2735
+
+git branch -v
+
+  * 16-6-stable 74f0c2735 Merge remote-tracking branch 'dev/16-6-stable' into 16-6-stable
+
+# run "nproc" - to verify that it returns proper value - number of CPUs
+nproc
+
+# append V=1 for verbose build commands:
+gmake build-git GIT_PREFIX=/usr/local
+# this needs root privileges with original PATH (including /usr/pkg/bin)
+su
+gmake install-git GIT_PREFIX=/usr/local
+exit # exit root shell
+
+# test version
+/usr/local/bin/git --version
+
+git version 2.42.0
+```
+
+## Install Ruby
+
+GitLab requires Ruby 3.0.6 or later 3.x with some specific support.
+
+Trying:
+
+```shell
+pkgin in ruby
+```
+Installed: `libyaml-0.2.5 ruby-3.2.2 ruby32-base-3.2.2nb3`
+
+## Install Go
+
+Go 1.20 is Minimum (I expect). 
+
+NOTE: Go is build-only dependency (build binaries are always static and they don't depend on any
+kind of Go runtime).
+
+```shell
+pkgin in go
+# these links are required by GitLab
+ln -s /usr/pkg/go121/bin/go* /usr/local/bin/
+
+# test version
+/usr/local/bin/go version
+
+  go version go1.21.5 netbsd/amd64
+```
+Installed: `go-1.21.5 go121-1.21.5nb1`
+
+## Installing nodejs and yarn
+
+Nodejs 18.17.x recommended (higher version may work and we will see).
+```shell
+pkgin in 'nodejs>=18<19'
+```
+Installed: `brotli-1.1.0 icu-74.2 libcares-1.23.0 libuv-1.47.0 nghttp3-1.1.0 ngtcp2-1.1.0 nodejs-18.18.2nb3`
+
+But yarn will upgrade it anyway...
+```shell
+pkgin in yarn
+
+# yarn-1.22.21 nodejs-21.4.0
+```
+
+## TODO:
+
+* git user
+* postgresql
+* redis
+* ...
+
