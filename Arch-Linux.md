@@ -25,6 +25,12 @@ Several complex packages are missing or challenging on Arch Linux:
 
 * GitLab - no official Omnibus packages, you have to carefully follow
   custom installation guide at: https://wiki.archlinux.org/title/GitLab
+
+  > Update: I did it (with small changes regarding new sidekiq-cluster startup).
+  > But later found that https://gitlab.archlinux.org does NOT
+  > use that package. They rather use Docker
+  > image - see https://gitlab.archlinux.org/archlinux/infrastructure/-/blob/master/roles/gitlab/tasks/main.yml?ref_type=heads#L13
+
 * OpenStack - installation (Host!) is entirely missing as one can see
   an empty chapter: https://wiki.archlinux.org/title/OpenStack#Deploy_OpenStack
   (all remainder of Wiki describes Guest images, but not Host installation).
@@ -500,3 +506,13 @@ I have to install Chromium (open-source base for Chrome):
 sudo pacman -S --needed chromium
 ```
 
+= Resources
+
+* Infrastructure
+  - nice overview: https://wiki.archlinux.org/title/DeveloperWiki:Staff_Services
+  - key project with ansible roles: https://gitlab.archlinux.org/archlinux/infrastructure
+* creating custom packages (TODO)
+  - https://wiki.archlinux.org/title/Pacman/Tips_and_tricks#Custom_local_repository
+  - https://wiki.archlinux.org/title/Creating_packages
+  - https://wiki.archlinux.org/title/PKGBUILD
+  - https://wiki.archlinux.org/title/Arch_package_guidelines
