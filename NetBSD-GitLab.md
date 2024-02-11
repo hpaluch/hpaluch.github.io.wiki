@@ -2,7 +2,15 @@
 
 Experiment: installing GitLab from source on NetBSD.
 
-WARNING! Early reserach project. Not working yet and there is no guarantee that it will ever be working.!
+WARNING! Early research project. Not working yet and there is no guarantee that it will ever be working.!
+
+> Roadblock:
+>
+> NetBSD still (including 10RC4) does not support `LC_COLLATE` for `setlocale(3)` which is
+> roadblock - GitLab requires full UTF-8 compatible locale support both in PostgreSQL and also for Ruby language.
+>
+> In case of PostgreSQL it could be possible to workaround it in 16+ version using ICU library.
+> But I don't know of any meaningful workaround for Ruby lang.
 
 Tested environment
 * NetBSD 10.0 RC4/amd64
@@ -170,44 +178,149 @@ en_US.UTF-8
 Problem specifying UTF-8 locale:
 - https://www.reddit.com/r/NetBSD/comments/xfed2f/how_to_set_a_systemwide_locale/?rdt=61171
 
-I decided to install postgresql14:
+First try postgresql13 (minimum required by GitLab)
 ```shell
-pkgin in postgresql14-server postgresql14-client postgresql14-contrib postgresql14-docs
+pkgin in postgresql13-server postgresql13-client postgresql13-contrib postgresql13-docs
+# installed versions 13.13, script below is in -contrib package:
 cp /usr/pkg/share/examples/rc.d/pgsql /etc/rc.d
 # enable pgsql startup:
 echo pgsql=YES >> /etc/rc.conf
 ```
-Applied this patch:
+Apply this change:
 ```diff
-diff -u usr/pkg/share/examples/rc.d/pgsql /etc/rc.d/pgsql
---- usr/pkg/share/examples/rc.d/pgsql	2023-12-28 17:56:28.000000000 +0000
-+++ /etc/rc.d/pgsql	2024-02-10 08:41:24.579080826 +0000
-@@ -73,7 +73,7 @@
- 		/usr/sbin/chown ${pgsql_user} ${pgsql_home}
- 		/usr/bin/chgrp ${pgsql_group} ${pgsql_home}
- 		/bin/chmod 0700 ${pgsql_home}
--		/usr/bin/su -m ${pgsql_user} -c "${command} init ${command_args}"
-+		/usr/bin/su -m ${pgsql_user} -c "${command} init ${command_args} -o --encoding=UTF8 -o --locale=en_US.UTF-8"
- 	fi
+diff -u /usr/pkg/share/examples/rc.d/pgsql /etc/rc.d/pgsql
+--- /usr/pkg/share/examples/rc.d/pgsql  2023-12-29 10:38:28.000000000 +0100
++++ /etc/rc.d/pgsql     2024-02-11 08:55:02.843286319 +0100
+@@ -71,7 +71,8 @@
+                /usr/sbin/chown ${pgsql_user} ${pgsql_home}
+                /usr/bin/chgrp ${pgsql_group} ${pgsql_home}
+                /bin/chmod 0700 ${pgsql_home}
+-               doit="/usr/bin/su -m ${pgsql_user} -c '${command} init ${command_args}'"
++               doit="/usr/bin/su -m ${pgsql_user} -c '${command} init ${command_args} -o --encoding=UTF8 -o --locale=en_US.UTF-8'"
++               echo "$doit"
+                eval $doit
+        fi
  }
 ```
 
-But got this:
+And boom!
+
 ```shell
 /etc/rc.d/pgsql start
 
 Initializing PostgreSQL databases.
+/usr/bin/su -m pgsql -c '/usr/pkg/bin/pg_ctl init -w -s -D /usr/pkg/pgsql/data -m fast -l /usr/pkg/pgsql/errlog -o --encoding=UTF8 -o --locale=en_US.UTF-8'
 initdb: error: invalid locale name "en_US.UTF-8"
 pg_ctl: database system initialization failed
 ```
 
-I'm pretty sure, that specified locale is correct (output of `locale -a`)
+Trying to find what is in source:
 
+> WARNING!
+>
+> Running make target below will build and INSTALL dependencies to your /usr/pkg target directory!
+> It is generally not recommended to mix binary and source packages in single system!
 
-Now verify that databases has proper locale (must end with `UTF-8`) and encoding (UTF8):
 ```shell
-su -m pgsql -c "/usr/pkg/bin/psql -l"
+# run as non-privileged user with 'doas' rights
+mkdir -p ~/pkgsrc
+cd ~/pkgsrc
+curl -fLO https://cdn.netbsd.org/pub/pkgsrc/pkgsrc-2023Q4/pkgsrc.tar.xz
+tar xpvf pkgsrc.tar.xz 
+doas mv pkgsrc /usr/
+# WARNING! initdb is actually in package -client
+cd /usr/pkgsrc/databases/postgresql13-client
+make print-build-depends-list
+
+  This package requires package(s) \
+  "bison-3.8.2nb1 cwrappers-20220403 digest-20220214 \
+   gettext-lib-0.22.3 gettext-tools-0.22.3 gmake-4.4.1 libtool-base-2.4.7nb1 \
+   libxml2-2.10.4nb6 m4-1.4.19nb1 mktools-20220614 perl-5.38.2 xmlcatmgr-2.2nb1" to build.
+
+# trying to skip build of dependencies:
+doas pkgin in bison cwrappers digest gettext-lib gettext-tools gmake libtool-base libxml2 m4 mktools perl xmlcatmg
+
+make print-run-depends-list
+
+  This package requires package(s) "libxml2>=2.10.4nb3 libxml2>=2.6.2" to run.
+
+make patch
+# be prepared to enter root's password several times...
+
+fgrep -r "invalid locale name" work/
+
+...
+work/postgresql-13.13/src/bin/initdb/initdb.c
+...
+
+
+Apply patch:
+```diff
+diff -up ../postgresql13-server/work/postgresql-13.13/src/bin/initdb/initdb.c.orig work/postgresql-13.13/src/bin/initdb/initdb.c
+--- ../postgresql13-server/work/postgresql-13.13/src/bin/initdb/initdb.c.orig   2024-02-11 09:37:17.979738078 +0100
++++ work/postgresql-13.13/src/bin/initdb/initdb.c       2024-02-11 10:06:29.479501757 +0100
+@@ -2157,6 +2157,7 @@ check_locale_name(int category, const ch
+ 
+        /* set the locale with setlocale, to see if it accepts it. */
+        res = setlocale(category, locale);
++       pg_log_error("res='%s' setlocale(category=%d, locale='%s')", res, category, locale);
+ 
+        /* save canonical name if requested. */
+        if (res && canonname)
 ```
+
+Now continue:
+```shell
+make build
+make install
+# provide root password
+# but because package is already installed it will be not reinstalled
+# have to do this:
+doas pkg_add -U /usr/pkgsrc/packages/All/postgresql13-client-13.13.tgz
+/etc/rc.d/pgsql start
+
+Initializing PostgreSQL databases.
+/usr/bin/su -m pgsql -c '/usr/pkg/bin/pg_ctl init -w -s -D /usr/pkg/pgsql/data -m fast -l /usr/pkg/pgsql/errlog -o --encoding=UTF8 -o --locale=en_US.UTF-8'
+initdb: error: res='en_US.UTF-8' setlocale(category=2, locale='en_US.UTF-8')
+initdb: error: res='(null)' setlocale(category=1, locale='en_US.UTF-8')
+initdb: error: invalid locale name "en_US.UTF-8"
+```
+
+Here are categories from `/usr/include/locale.h`
+```c
+#define LC_COLLATE      1
+#define LC_CTYPE        2
+```
+So NetBSD does not implement `LC_COLLATE` (`res='(null)'` means that `setlocale(3)` failed).
+
+- https://www.netbsd.org/~martin/evbarm-atf/last_atf.html
+
+> Expected failure
+>
+> `LC_COLLATE` support is not yet fully implemented:
+> `/work/src/tests/lib/libc/locale/t_wcscoll.c:120: setlocale(LC_COLLATE, t->locale) != NULL` not met
+
+Or `/usr/src/lib/libc/string/strcoll.c`
+```c
+int
+strcoll_l(const char *s1, const char *s2, locale_t loc)
+{
+        _DIAGASSERT(s1 != NULL);
+        _DIAGASSERT(s2 != NULL);
+
+        /* LC_COLLATE is unimplemented, hence always "C" */
+        /* LINTED */ (void)loc;
+        return (strcmp(s1, s2));
+}
+```
+
+There is `man setlocale` page and `category` integer values
+can be seen at `/usr/include/locale.h`
+
+
+See
+- target list: http://www.netbsd.org/docs/pkgsrc/build.html#build.helpful-targets
+- or https://www.netbsd.org/docs/pkgsrc/pkgsrc.pdf
 
 The only way how to get around this is to use PostgreSQL >=16 that supports ICU (system independent
 Collate and Unicode library):
