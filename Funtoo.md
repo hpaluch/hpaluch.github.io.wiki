@@ -124,6 +124,47 @@ Kernel firewall :
 Everything important :
 ...
 ```
+# Dual-boot with NetBSD
+
+I have following 2nd disk layout using MBR + BIOS scheme:
+- `/dev/sdb1` - NetBSD disklabel
+- `/dev/sdb2` - Funtoo Linux /boot
+- `/dev/sdb3` - Funtoo Linux swap
+- `/dev/sdb4` - Funtoo Linux /
+
+Grub is installed into MBR `/dev/sdb` (and it also occupies few blocks before start of `/dev/sdb1`).
+
+To add NetBSD to GRUB menu I appended to `/etc/boot.conf`:
+```
+"NetBSD" {
+	type win7
+	params  root=/dev/sdb1
+}
+```
+
+And run `ego boot update`. Using `type win7` under hood uses "chainloader"
+(grub simply loads specified sector from `/dev/sdb1` to RAM and jump to it
+(chains) to continue booting OS from /dev/sdb1)
+
+You can look into generated config at standard location `/boot/grub/grub.cfg`
+
+What is weird that although there is in `/usr/share/ego/python/funtoo/boot/extensions/grub.py`:
+```python
+if mytype in ["win7", "win8"] or mytype == "win10" and self.uefiboot is False:
+        boot_menu.lines.append("  chainloader " + mychainloader) if mychainloader else boot_menu.lines.append(
+                "  chainloader +4"
+        )
+elif mytype in ["vista", "dos", "winxp", "haiku"]:
+        boot_menu.lines.append("  chainloader " + mychainloader) if mychainloader else boot_menu.lines.append(
+                "  chainloader +1"
+        )
+elif mytype in ["win10"]:
+        boot_menu.lines.append("  chainloader " + mychainloader) if mychainloader else boot_menu.lines.append(
+                "  chainloader /EFI/Microsoft/Boot/bootmgfw.efi"
+        )
+```
+It works (I should rather choice OS with chainloader `+1` instead of `+4`) - it is mystery that it works.
+
 # Bugs
 
 Unable to emerge Ruby on Rails
