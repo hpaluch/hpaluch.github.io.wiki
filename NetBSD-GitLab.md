@@ -9,6 +9,8 @@ WARNING! Early research project. Not working yet and there is no guarantee that 
 > NetBSD still (including 10RC4) does not support `LC_COLLATE` for `setlocale(3)` which is
 > roadblock - GitLab requires full UTF-8 compatible locale support both in PostgreSQL and also for Ruby language.
 >
+> See http://cvsweb.netbsd.org/bsdweb.cgi/src/lib/libc/string/strcoll.c?rev=1.12&content-type=text/x-cvsweb-markup&only_with_tag=MAIN function `strcoll_l`...
+>
 > In case of PostgreSQL it could be possible to workaround it in 16+ version using ICU library.
 > But I don't know of any meaningful workaround for Ruby lang.
 
