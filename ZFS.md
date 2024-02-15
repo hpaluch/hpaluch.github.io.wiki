@@ -393,3 +393,173 @@ zfs export rpool
 ```
 Now you can reboot to your Proxmox/HDD and it should work...
 
+# ZFS on Ubuntu
+
+Ubuntu *was* pioneer of ZFS but suddenly they decided to remove ZFS support only to add it
+back in 23.10 Desktop release.
+- there is long discussion on that topic: https://discourse.ubuntu.com/t/future-of-zfs-on-ubuntu-desktop/33001
+- with little light at the end of tunnel:
+
+> I guess judging by https://github.com/canonical/subiquity/pull/1731 
+> it looks like subiquity is going to have zfs support?
+>
+> https://www.phoronix.com/news/Ubuntu-23.10-ZFS-Install
+> > Ubuntu 23.10 Restores ZFS File-System Support In Its Installer
+
+Currently testing 23.10 Desktop:
+- mirror list: https://launchpad.net/ubuntu/+cdmirrors
+- page https://cz.releases.ubuntu.com/releases/23.10.1/
+- ISO: https://cz.releases.ubuntu.com/releases/23.10.1/ubuntu-23.10.1-desktop-amd64.iso
+
+Notes:
+- must use Desktop installer (NOT Server)
+
+Tried in Proxmox VM:
+- 1 vCPU or more in `host` mode (I have 2 cores on host, so 1 vCPU is reasonable maximum for Guest)
+- 6GB (6144 MB) RAM or more (I have only 8 GB on host - so 6GB is reasonable maximum for Guest)
+- Machine: `q35` (allows to emulate PCIe instead of plain PCI when compared to i440fx - which was made
+  in late '90)
+- Graphics: `SPICE` (allows use of accelerated `remote-viewer` on Proxmox Web Console)
+- mode: BIOS
+- 32 GB disk. Must use Virtio-SCSI!
+  - Do NOT use Virtio-BLK - ZFS depends on unique disk serial numbers while
+    Virtio-BLK has none assigned by default unless additional settings are used!
+  - enabled discard, and Cache: write-back (unsafe)
+
+In Wizard did:
+- language: English
+- type: Install Ubuntu
+- keyboard English US
+- connect to network: I don't want to connect (try to avoid bloat)
+- Skip Update
+- Default installation
+- Erase Disk and Install Ubuntu:
+  - select Advanced Features: `EXPERIMENTAL: Erase disk and use ZFS`
+- partitions: just confirm the only layout (4 partitions, using 1 swap partition)
+- Time zone: select your best
+- setup your Account: ...
+- Theme: Dark
+- and finally installation should proceed...
+
+Notes:
+- although I selected to NOT install updates, I was ignored anyway (according to installation log)
+- you can click on top-bottom Console icon to see more details what is installer doing
+- there is no progress bar - so it is hard to estimate installation time.
+- Ubuntu uses its specific `zfs-zed.service` to manage some ZFS features.
+- there are many bloated packages installed but SSH server is missing (!). You have
+  to install it with `apt-get install openssh-server`
+
+ZFS Details:
+```shell
+# zpool status
+
+  pool: bpool
+ state: ONLINE
+config:
+
+	NAME                                          STATE     READ WRITE CKSUM
+	bpool                                         ONLINE       0     0     0
+	  scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-part2  ONLINE       0     0     0
+
+errors: No known data errors
+
+  pool: rpool
+ state: ONLINE
+config:
+
+	NAME                                          STATE     READ WRITE CKSUM
+	rpool                                         ONLINE       0     0     0
+	  scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-part4  ONLINE       0     0     0
+
+# zpool list
+
+NAME    SIZE  ALLOC   FREE  CKPOINT  EXPANDSZ   FRAG    CAP  DEDUP    HEALTH  ALTROOT
+bpool  1.88G  77.9M  1.80G        -         -     0%     4%  1.00x    ONLINE  -
+rpool  25.5G  2.05G  23.5G        -         -     3%     8%  1.00x    ONLINE  -
+
+# zfs list -t all
+
+NAME                                               USED  AVAIL  REFER  MOUNTPOINT
+bpool                                             77.8M  1.67G    96K  /boot
+bpool/BOOT                                        77.2M  1.67G    96K  none
+bpool/BOOT/ubuntu_d1awaj                          77.1M  1.67G  77.1M  /boot
+
+rpool                                             2.05G  22.7G    96K  /
+rpool/ROOT                                        2.04G  22.7G    96K  none
+rpool/ROOT/ubuntu_d1awaj                          2.04G  22.7G  1.05G  /
+rpool/ROOT/ubuntu_d1awaj/srv                        96K  22.7G    96K  /srv
+rpool/ROOT/ubuntu_d1awaj/usr                       224K  22.7G    96K  /usr
+rpool/ROOT/ubuntu_d1awaj/usr/local                 128K  22.7G   128K  /usr/local
+rpool/ROOT/ubuntu_d1awaj/var                      1015M  22.7G    96K  /var
+rpool/ROOT/ubuntu_d1awaj/var/games                  96K  22.7G    96K  /var/games
+rpool/ROOT/ubuntu_d1awaj/var/lib                  1010M  22.7G   921M  /var/lib
+rpool/ROOT/ubuntu_d1awaj/var/lib/AccountsService    96K  22.7G    96K  /var/lib/AccountsService
+rpool/ROOT/ubuntu_d1awaj/var/lib/NetworkManager    128K  22.7G   128K  /var/lib/NetworkManager
+rpool/ROOT/ubuntu_d1awaj/var/lib/apt              71.6M  22.7G  71.6M  /var/lib/apt
+rpool/ROOT/ubuntu_d1awaj/var/lib/dpkg             16.8M  22.7G  16.8M  /var/lib/dpkg
+rpool/ROOT/ubuntu_d1awaj/var/log                  4.22M  22.7G  4.22M  /var/log
+rpool/ROOT/ubuntu_d1awaj/var/mail                   96K  22.7G    96K  /var/mail
+rpool/ROOT/ubuntu_d1awaj/var/snap                 1.00M  22.7G  1.00M  /var/snap
+rpool/ROOT/ubuntu_d1awaj/var/spool                  96K  22.7G    96K  /var/spool
+rpool/ROOT/ubuntu_d1awaj/var/www                    96K  22.7G    96K  /var/www
+```
+
+Slimming Ubuntu 23.10.1 Desktop for CLI:
+- WORK IN PROGRESS
+- after reboot I uninstall lot of Desktop and other bloat - I plan to use CLI only
+
+```shell
+apt-get purge snapd
+# you will likely need reboot and then again
+apt-get purge snapd
+# command below will remove most GUI apps :-)
+apt-get purge libx11-6 plymouth\*
+# WARNING! Keep installed network-manager - it seems that networkd does not work well...
+apt-get purge kerneloops polkitd accountsservice sssd\*
+apt-get purge avahi\* bluez cloud\* cups-\* fwupd\* gnome-\* gsettings-\* irqbalance laptop-detect printer-driver-\*
+
+# run commands below in VM only (not on bare metal machine!)
+apt-get purge linux-firmware fwupd
+
+# finally removed auto-installed but now orphan packages:
+apt-get autoremove --purge
+```
+Comment out all `pam_motd.so` lines in `/etc/pam.d/*` - to avoid running
+bloat on every user login.
+
+TODO: After reboot it screwed network (I fixed it by few manual tweaks)
+
+Masked some timers:
+```shell
+systemctl mask motd-news.timer dpkg-db-backup.timer \
+   apt-daily-upgrade.timer man-db.timer apt-daily.timer e2scrub_all.timer fstrim.timer
+```
+
+And remember to disable worst SD crap ever:
+```shell
+systemctl mask --now systemd-oomd
+```
+Many unlucky users reported how that useless tool killed their LibreOffice or Firefox without
+any confirmation and without nay chance to save work...
+
+After reboot we have to again purge packages that failed on uninstall:
+```shell
+pkg -l | grep ^ic
+```
+
+When I try to again remove snapd with `apt-get purge snapd` there were these problems:
+- unable to delete `host-hunspell`. Fixed with:
+  ```shell
+  umount /var/snap/firefox/common/host-hunspell
+  ```
+- then `apt-get purge snapd` should finally remove it wit only error that  it was
+  unable to remove `/var/snap`. Fixed with:
+  ```shell
+  zfs destroy rpool/ROOT/ubuntu_d1awaj/var/snap
+  ```
+- these had to be removed manually:
+  ```shell
+  rm /etc/systemd/system/snapd.mounts.target.wants/var-snap-firefox-common-host\\x2dhunspell.mount
+  rm /etc/systemd/system/multi-user.target.wants/var-snap-firefox-common-host\\x2dhunspell.mount
+  rm /etc/systemd/system/var-snap-firefox-common-host\\x2dhunspell.mount
+  ```
