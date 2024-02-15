@@ -451,6 +451,52 @@ Notes:
 
 ZFS Details:
 ```shell
+# zpool history
+
+History for 'bpool':
+2024-02-15.17:06:10 zpool create -o ashift=12 -o autotrim=on -o feature@async_destroy=enabled -o feature@bookmarks=enabled -o feature@embedded_data=enabled -o feature@empty_bpobj=enabled -o feature@enabled_txg=enabled -o feature@extensible_dataset=enabled -o feature@filesystem_limits=enabled -o feature@hole_birth=enabled -o feature@large_blocks=enabled -o feature@lz4_compress=enabled -o feature@spacemap_histogram=enabled -O canmount=off -O normalization=formD -O acltype=posixacl -O compression=lz4 -O devices=off -O relatime=on -O sync=standard -O xattr=sa -O mountpoint=/boot -R /target -d bpool /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-part2
+2024-02-15.17:06:10 zpool set cachefile=/etc/zfs/zpool.cache bpool
+2024-02-15.17:06:11 zfs create -o canmount=off -o mountpoint=none bpool/BOOT
+2024-02-15.17:06:28 zfs create -o canmount=on -o mountpoint=/boot bpool/BOOT/ubuntu_d1awaj
+2024-02-15.17:46:40 zpool set cachefile= bpool
+2024-02-15.17:46:43 zpool export -a
+2024-02-15.17:48:08 zpool import -c /etc/zfs/zpool.cache -aN
+2024-02-15.18:16:07 zpool import -c /etc/zfs/zpool.cache -aN
+2024-02-15.18:44:29 zpool import -c /etc/zfs/zpool.cache -aN
+2024-02-15.19:13:12 zpool import -c /etc/zfs/zpool.cache -aN
+2024-02-15.19:18:49 zpool import -c /etc/zfs/zpool.cache -aN
+
+History for 'rpool':
+2024-02-15.17:06:16 zpool create -o ashift=12 -o autotrim=on -O canmount=off -O normalization=formD -O acltype=posixacl -O compression=lz4 -O devices=off -O dnodesize=auto -O relatime=on -O sync=standard -O xattr=sa -O mountpoint=/ -R /target rpool /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-part4
+2024-02-15.17:06:16 zpool set cachefile=/etc/zfs/zpool.cache rpool
+2024-02-15.17:06:17 zfs create -o canmount=off -o mountpoint=none rpool/ROOT
+2024-02-15.17:06:18 zfs create -o canmount=on -o mountpoint=/ rpool/ROOT/ubuntu_d1awaj
+2024-02-15.17:06:19 zfs create -o canmount=off rpool/ROOT/ubuntu_d1awaj/var
+2024-02-15.17:06:20 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/lib
+2024-02-15.17:06:21 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/lib/AccountsService
+2024-02-15.17:06:21 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/lib/apt
+2024-02-15.17:06:22 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/lib/dpkg
+2024-02-15.17:06:22 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/lib/NetworkManager
+2024-02-15.17:06:23 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/srv
+2024-02-15.17:06:23 zfs create -o canmount=off rpool/ROOT/ubuntu_d1awaj/usr
+2024-02-15.17:06:23 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/usr/local
+2024-02-15.17:06:24 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/games
+2024-02-15.17:06:25 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/log
+2024-02-15.17:06:25 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/mail
+2024-02-15.17:06:26 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/snap
+2024-02-15.17:06:26 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/spool
+2024-02-15.17:06:27 zfs create -o canmount=on rpool/ROOT/ubuntu_d1awaj/var/www
+2024-02-15.17:46:40 zpool set cachefile= rpool
+2024-02-15.17:46:44 zpool export -a
+2024-02-15.17:47:50 zpool import -N rpool
+2024-02-15.18:15:56 zpool import -N rpool
+2024-02-15.18:44:18 zpool import -N rpool
+# command below done by me:
+2024-02-15.18:53:40 zfs destroy rpool/ROOT/ubuntu_d1awaj/var/snap
+# on every boot there is "zpool import" which "opens" pool for use.
+2024-02-15.19:13:00 zpool import -N rpool
+2024-02-15.19:18:37 zpool import -N rpool
+
 # zpool status
 
   pool: bpool
