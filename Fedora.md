@@ -20,6 +20,12 @@ I _think_ that these two things helped to restore normal peformance.
 3. Finally reboot using `sudo reboot`
 4. In my case it helped to restore acceptable peformance of Fedora...
 
+Optional: GRUB adjustemnt - I want to see boot messages:
+```shell
+sudo grubby --update-kernel=ALL --remove-args=rhgb
+sudo grubby --update-kernel=ALL --remove-args=quiet
+```
+
 
 Important - disable OOMD - otherwise it will kill your Firefox or LibreOffice with
 unsaved work:
