@@ -5,13 +5,39 @@
 Installed Fedora 39 in default GUI as VM under Proxmox in UEFI
 mode (I use UEFI because one bare-metal machine uses UEFI).
 
+WARNING! Fedora 39 was extremely slow (both GUI and CLI and both as VM and bare metail).
+For example just `dnf search ANYTHING` caused Python process to eat all CPU for several minutes (!).
+I _think_ that these two things helped to restore normal peformance.
+
+1. Disable CPU mitigations using:
+   ```shell
+   grubby --update-kernel=ALL --args=mitigations=off
+   ```
+2. Remove ZRAM nonsense (you should have regular swap partition):
+   ```shell
+   sudo dnf remove zram-generator zram-generator-defaults
+   ```
+3. Finally reboot using `sudo reboot`
+4. In my case it helped to restore acceptable peformance of Fedora...
+
+
+Important - disable OOMD - otherwise it will kill your Firefox or LibreOffice with
+unsaved work:
+```shell
+sudo systemctl mask --now systemd-oomd
+```
+
 After reboot it was terribly slow
 - `packagekitd` eating all CPU
 - `gnome-software-center` eating all CPU
 - `/usr/libexec/sssd/sssd_kcm` eating CPU - not all, but still considerable bloat
 
-Fixed with:
+Tried:
 ```shell
+# pin elfutils
+sudo dnf install elfutils
+sudo dnf remove abrt
+
 dnf remove PackageKit gnome-software
 # who needs logo on bootup that covers kernel messags?
 dnf remove plymouth\*
