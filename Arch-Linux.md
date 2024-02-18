@@ -120,7 +120,7 @@ to setup our Arch linux for building package from AUR repositories:
 
 First we have to install development package and git:
 ```bash
-sudo pacman -S --needed base-devel git
+sudo pacman -S --needed base-devel devtools git
 ```
 
 Now checkout our AUR package:

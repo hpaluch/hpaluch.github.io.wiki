@@ -165,6 +165,42 @@ elif mytype in ["win10"]:
 ```
 It works (I should rather choice OS with chainloader `+1` instead of `+4`) - it is mystery that it works.
 
+# Example of changes
+
+Here is my experiment - maintaining "srv" (aka "core") edition of Funtoo Linux and seeing, how much updates are there.
+
+Doing
+```shell
+ego sync
+# on server:
+emerge -auDN @world
+# on client append -gk to use binaries
+
+# carefully study output:
+emerge -ac
+# on server only: (clean obsolete binaries):
+eclean -dp packages
+# review list and then run:
+eclean -d packages
+```
+
+* 2024-02-03:
+  - previous update (not tracked here)
+* 2024-02-12:
+  - 8 packages:
+    ```
+    [ebuild     U  ] sys-libs/ncurses-6.4_p20240210 [6.4_p20240127]
+    [ebuild     U  ] app-misc/ca-certificates-20240203 [20230311]
+    [ebuild     U  ] app-editors/vim-core-9.1.0076 [9.1.0059]
+    [ebuild     U  ] dev-vcs/git-2.43.1 [2.43.0]
+    [ebuild     U  ] dev-lang/rust-bin-1.76.0 [1.75.0]
+    [ebuild     U  ] virtual/rust-1.76.0 [1.75.0]
+    [ebuild     U  ] dev-db/postgresql-16.2 [16.1]
+    [ebuild     U  ] app-editors/vim-9.1.0076 [9.1.0059]
+    ```
+  - please note that only Rust binary takes 481MB installed...
+
+
 # Bugs
 
 Unable to emerge Ruby on Rails
