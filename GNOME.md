@@ -2,11 +2,10 @@
 
 GNOME 3+ is most psychopatic GUI ever seen.
 
-Why? Because you have exactly ONE choice how to do things. Any different
-opinion is strictly forbidden, humiliated and punished to all available extent.
-You have to resort to 3rd party extensions or tweaks to use it.
-
-However sometimes you have no other choice and use it.
+Why? Because you have exactly ONE way how to do things. Any different opinion
+is strictly forbidden, humiliated and punished to all available extent.  You
+have to resort to 3rd party extensions or tweaks to have freedom of choice - if
+such extension exists.
 
 # Common GNOME tweaks
 
@@ -48,20 +47,49 @@ sudo dnf install gnome-tweaks dconf-editor gnome-applets
 
 Stop hiding Dash:
 - Dash (application launch bar) is by default hidden - you have to click at top-left to reveal it
-- to fix this nonsense you have to do this:
+- there are two extensions that change this behaviour:
+
+  a) Dash to Dock - this will ensure that Dash (launch pad) will be always visible. It is similar
+     MacOS X ui.
+  b) Dash to Panel - this will replace both Dash and Top bar with single "panel".
+     It has similar look as windows Task bar.
+
+- to fix it you have to do this:
   ```shell
-  sudo dnf install gnome-shell-extension-dash-to-dock
-  # IMPORTANT: Now Log-out and Log-in - otherwise extension will not be visible!
+  sudo dnf install gnome-shell-extension-dash-to-dock gnome-shell-extension-dash-to-panel
+  # IMPORTANT: Now Log-out and Log-in - otherwise extensions will not be available!
   # And then:
   gnome-extensions list
+  #enable ONE of these extensions:
+  # a) ensure that Dash is always visible
   gnome-extensions enable dash-to-dock@micxgx.gmail.com
+  # b) OR move top-bar and Dash to single "Windows like" task bar at bottom:
+  gnome-extensions enable dash-to-panel@jderose9.github.com
   ```
+# Installing System Load Indicator
 
-# Building Ubuntu System Load Indicator under Fedora 39
+Indicator is an application that will show information on Top Bar
 
-NOTE: Indicator is an application that will show something on Top Bar.
+Here are instructions how to install two versions of system load indicators:
+
+## a) Installing standard Fedora Package
+
+- First install package:
+  ```shell
+  sudo dnf install gnome-shell-extension-system-monitor-applet
+  ```
+- Logout and Login so new Extension will be visible
+- Enable Extension using:
+  ```shell
+  gnome-extensions enable system-monitor-next@paradoxxx.zero.gmail.com
+  ```
+## b) Building Ubuntu System Load Indicator under Fedora 39
+
 
 I really like Ubuntu `System Load Indicator` (it will chart various kinds of system load - on top bar).
+(The only drawback is missing Tooltips (to know which chart is what). There is only one summary tooltip
+showing all information at once.)
+
 So i decided to build it for Fedora.
 
 Official Ubuntu page with downloads is here:
@@ -101,13 +129,13 @@ To quote above README.md
 Now simply click on Apps and click on `System Load Indicator` - it should magically
 appear on right-top.
 
-To enable more load charts simply right-click on CPU chart and select Preferences...
+To enable more load charts right-click on CPU chart and select Preferences...
 I prefer color scheme `XOSView` (it is name of very old X-Window program that did same thing).
 
 
 # Enable bold font in GNOME Terminal
 
-It was first deprecated and then removed. Because supreme GNOME God decided that it was wrong(!).
+It was first hidden and then removed entirely. Because supreme GNOME God decided that it was wrong(!).
 For details see:
 - https://bugzilla.gnome.org/show_bug.cgi?id=762247
 - https://gitlab.gnome.org/GNOME/gnome-terminal/-/issues/201
