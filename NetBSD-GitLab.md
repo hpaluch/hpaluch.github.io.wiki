@@ -319,6 +319,30 @@ strcoll_l(const char *s1, const char *s2, locale_t loc)
 There is `man setlocale` page and `category` integer values
 can be seen at `/usr/include/locale.h`
 
+Unfortunately same issue with latest stable OpenBSD 7.4 (Feb 2024):
+```c
+/usr/src/lib/libc/string/strcoll_l.c
+
+/*      $OpenBSD: strcoll_l.c,v 1.1 2017/09/05 03:16:13 schwarze Exp $ */
+/*
+ * Written in 2017 by Ingo Schwarze <schwarze@openbsd.org>.
+ * Released into the public domain.
+ */
+
+#include <string.h>
+
+int
+strcoll_l(const char *s1, const char *s2,
+    locale_t locale __attribute__((__unused__)))
+{
+        return strcmp(s1, s2);
+}
+```
+
+The only BSD from trinity (FreeBSD, NetBSD, OpenBSD) that has proper locale
+support seems to be FreeBSD (looked on version 14, file
+`/usr/src/lib/libc/string/strcoll.c`)
+
 
 See
 - target list: http://www.netbsd.org/docs/pkgsrc/build.html#build.helpful-targets
