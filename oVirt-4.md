@@ -1,5 +1,56 @@
 oVirt is virtualization backed by RedHat (some people say that it is Open Source vCenter, but be rather alert).
 
+> 2024 Update
+>
+> I'm unable to use EL9 version of oVirt 4.5, for example:
+> - https://mirror.rackspace.com/ovirt/ovirt-4.5/iso/ovirt-node-ng-installer/ovirt-node-ng-installer-latest-el9.iso
+> Because it will panic in glibc with this dreadful message:
+> 
+> ```
+> Run /init as init process
+> Fatal ...  glibc error: CPU does not ... support x86-64-v2
+> ```
+> Ah, yes, that damn `x86-64-v2`. CPU is old dual-core Opteron.
+>
+> (Tested under Proxmox VE - to see full error messages - adde HW -> Serial port,
+> on PVE host run 'qm terminal VMID', and in Boot menu
+> I pressed TAB and added `console=ttyS0` to boot arguments)
+>
+> So far, using EL8 Node ISO seems to work:
+> https://mirror.rackspace.com/ovirt/ovirt-4.5/iso/ovirt-node-ng-installer/ovirt-node-ng-installer-latest-el8.iso
+>
+> Under Proxmox I allocated:
+> - 2 vCPU (total cores on Host). Ensure `host` CPU type - required to for nested KVM virtualization support
+> - 6GB RAM (out of 8GB on Host)
+> - 74GB disk (required minimum is 64GB), VirtIO-SCSI
+> - single NIC (virtio-net)
+> 
+> Then I booted "Node" ISO - above `ovirt-node-ng-installer-latest-el8.iso`.
+> - setup is easy, just go through all options with exclamation.
+> - additionally enable your LAN card in Network menu and set suitable FQDN (I use `ovirt45-sh.example.com`)
+> After VM reboot you have to properly define FQDN in `/etc/hosts` for this VM and also for "Engine" - management
+> VM that has to be deployer later to this "Node". Example:
+> ```
+> 192.168.0.100 ovirt45-sh.example.com ovirt45-sh
+> 192.168.0.101 manage.example.com manage
+> ```
+> - in above example  `ovirt45-sh.example.com`  is our main "Node" FQDN and `manage.example.com` will be
+>   used for "Engine Appliance" - VM deployed to "Node"
+> - you may login as `root` even via SSH (it is enabled in "Node").
+> - before installing "Engine" Appliance (VM) we have to install it in "Node" with:
+>   ```shell
+>   # command below will download 1.8GB (Engine VM)
+>   dnf install ovirt-engine-appliance
+>   # there was GPG key problem, tried quick workaround:
+>   rpm -ivh /var/cache/dnf/ovirt-45-upstream-62781357e04a3932/packages/ovirt-engine-appliance-4.5-20231201120252.1.el8.x86_64.rpm
+>   ```
+> - after above install I strongly recommend to snapshot "Node" - so far no oVirt was configured yet
+> - when ready - main deployemnt ot "Engine" is done with command (`--4` forces IPv4 stack):
+>   ```shell
+>   hosted-engine --deploy --4
+>   ``` 
+
+
 oVirt consists of:
 * one `Engine` node that contains all management software and web portal and database
 * `Nodes` - there are run virtual machines (VMs). Nodes are managed primarily using 
