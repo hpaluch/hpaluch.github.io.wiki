@@ -18,25 +18,18 @@ oVirt is virtualization backed by RedHat (some people say that it is Open Source
 >
 > So far, using EL8 Node ISO seems to work:
 > https://mirror.rackspace.com/ovirt/ovirt-4.5/iso/ovirt-node-ng-installer/ovirt-node-ng-installer-latest-el8.iso
->
-> Under Proxmox I allocated:
-> - 2 vCPU (total cores on Host). Ensure `host` CPU type - required to for nested KVM virtualization support
-> - 6GB RAM (out of 8GB on Host)
-> - 74GB disk (required minimum is 64GB), VirtIO-SCSI
-> - single NIC (virtio-net)
-> 
-> Then I booted "Node" ISO - above `ovirt-node-ng-installer-latest-el8.iso`.
-> - setup is easy, just go through all options with exclamation.
-> - additionally enable your LAN card in Network menu and set suitable FQDN (I use `ovirt45-sh.example.com`)
-> After VM reboot you have to properly define FQDN in `/etc/hosts` for this VM and also for "Engine" - management
-> VM that has to be deployer later to this "Node". Example:
-> ```
-> 192.168.0.100 ovirt45-sh.example.com ovirt45-sh
-> 192.168.0.101 manage.example.com manage
-> ```
+> - details on OS version: `CentOS Stream: 8.7.2206.0`
+> - kernel `4.18.0-526.el8.x86_64`, `rpm -q kernel` => `kernel-4.18.0-526.el8.x86_64``
+> - in case of bare-metal I will have to rebuild somewhere:
+>   - https://elrepo.org/linux/elrepo/el8/SRPMS/kmod-forcedeth-0.0-9.el8_7.elrepo.src.rpm
 > - in above example  `ovirt45-sh.example.com`  is our main "Node" FQDN and `manage.example.com` will be
 >   used for "Engine Appliance" - VM deployed to "Node"
 > - you may login as `root` even via SSH (it is enabled in "Node").
+> - added few useful packages:
+>   ```shell
+>   dnf install --repo baseos net-tools # e.g. netstat
+>   dnf install --repo appstream mc vim-enhanced
+>   ```
 > - before installing "Engine" Appliance (VM) we have to install it in "Node" with:
 >   ```shell
 >   # command below will download 1.8GB (Engine VM)
@@ -49,6 +42,78 @@ oVirt is virtualization backed by RedHat (some people say that it is Open Source
 >   ```shell
 >   hosted-engine --deploy --4
 >   ``` 
+
+How to get working NVidia LAN - `forcedeth` module is missing from Node install (EL8), because
+upstream removed nearly all useful modules several years ago:
+- https://linux.web.cern.ch/rhel/releasenotes/RELEASE-NOTES-7.0-x86_64/
+
+- so I first installed node rom `ovirt-node-ng-installer-latest-el8.iso`` under KVM
+- now master art - how to install forcedeth module from: https://sigs.centos.org/kmods/install/
+  ```shell
+  $ dnf install --repo extras centos-release-kmods
+  $ dnf search --repo centos-kmods forcedeth
+
+  CentOS Stream 8 - Kmods                                                                 437 kB/s | 152 kB     00:00    
+  ========================================== Name & Summary Matched: forcedeth ===========================================
+  kmod-forcedeth.x86_64 : Nvidia nFore Ethernet Controller (forcedeth) driver
+
+
+  $ dnf install --repo baseos --repo centos-kmods kmod-forcedeth
+
+  Problem: package kmod-forcedeth-1:4.18.0~539-1.el8s.x86_64 from centos-kmods requires kernel-modules-uname-r >= 4.18.0-539.el8.x86_64, but none of the providers can be installed
+  - cannot install the best candidate for the job
+  - package kernel-modules-4.18.0-539.el8.x86_64 from baseos is filtered out by exclude filtering
+  - package kernel-modules-4.18.0-540.el8.x86_64 from baseos is filtered out by exclude filtering
+  - package kernel-modules-4.18.0-544.el8.x86_64 from baseos is filtered out by exclude filtering
+  - package kernel-modules-4.18.0-546.el8.x86_64 from baseos is filtered out by exclude filtering
+(try to add '--skip-broken' to skip uninstallable packages or '--nobest' to use not only best candidate packages)
+  ```
+- Here is the trick - updated versions on locked packages:
+  ```shell
+  x=/etc/dnf/plugins/versionlock.list
+  cp $x /root/
+  # update locks to our preferred kernel :-)
+  fgrep kernel $x
+
+     kernel-core-4.18.0-526.el8.x86_64
+     kernel-tools-libs-4.18.0-526.el8.x86_64
+     kernel-4.18.0-526.el8.x86_64
+     kernel-tools-4.18.0-526.el8.x86_64
+     kernel-modules-4.18.0-526.el8.x86_64
+
+  sed  -i.bak  -e 's/4\.18\.0-526/4.18.0-546/' $x
+
+  # and try again:
+
+  dnf install --repo baseos --repo centos-kmods kmod-forcedeth
+
+  # Should now proceed...
+
+  reboot
+
+  # verify that new kernel was booted and dry-run try to insert module
+
+  $ uname -r
+
+  4.18.0-546.el8.x86_64
+
+  $ modprobe forcedeth
+  
+  # no error => OK
+  ```
+
+Cloning VM to real disk:
+- you may NOT use CloneZilla
+- why? because there is used LVM Thin:
+  ```shell
+  lvs -a
+
+  ...
+  [pool00_tdata]                     onn Twi-ao---- <75.02g
+  [pool00_tmeta]                     onn ewi-ao----   1.00g
+  ...
+  ```
+- solution: use plain DD command (yes it is inefficient, but should work...)
 
 
 oVirt consists of:
