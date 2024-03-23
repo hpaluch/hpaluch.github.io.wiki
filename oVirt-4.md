@@ -118,19 +118,34 @@ Cloning VM to real disk:
 
 > WARNING!
 >
-> If you clone installed OS with `dd` there is one serious problem:
-> - All LVM commands (`pvs`, `vgs`, `lvs`) will fail becase so called PVID of disk changed
+> If you clone installed OS HDD with `dd` there is one serious problem affecting all LVM setups(!):
+> - All LVM commands (`pvs`, `vgs`, `lvs`) will fail because so called PVID of disk changed
 > - Workaround is described here https://bugzilla.redhat.com/show_bug.cgi?id=1969408#c1
 > - just delete file with `rm /etc/lvm/devices/system.devices` and reboot
 > - after reboot - when you login - there should be no more fatal Python error and also
 >   all LVM commands should work again.
 
-Additionally to fixing LVM PVID you have to also fix netw network card name.
+Additionally to fixing LVM PVID you have to also fix network card name.
 - run `ip l` to see network card names
 - rename file `/etc/sysconfig/network-scripts/ifcfg-enpXXX` to your new network card
   name
 - additionally you have to update network card name inside `ifcfg-enpXXX` - both `NAME=` and `DEVICE=`
 - reboot and watch if network was properly configured
+
+Last update:
+- unfortunately my favorite dual-core Opteron is not liked by oVirt 45/EL8:
+  ```
+[ ERROR ] fatal: [localhost]: FAILED! => {"changed": false, "msg": \
+   "The host has been set in non_operational status, deployment errors:
+      code 156: Host ovirt-x2.example.com moved to Non-Operational state as host CPU type is not supported
+      in this cluster compatibility version or is not supported at all,
+      code 9000: Failed to verify Power Management configuration for Host ovirt-x2.example.com.,
+      fix accordingly and re-deploy."}
+  ```
+- how to find AMD CPU generation: ```shell virsh -r capabilities | xmllint --xpath '//host/cpu/model/text()' - && echo Output: Opteron_G2 Full name from /proc/cpuinfo: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ ``` - to study: - https://lists.ovirt.org/archives/list/users@ovirt.org/thread/NOLWZUDPZMEAJYMNOV75QKQ42BQRQV4B/ - `ServerCPUList` on: https://raw.githubusercontent.com/oVirt/ovirt-engine/master/packaging/dbscripts/upgrade/pre_upgrade/0000_config.sql - cluster version 3 should be OK.  - https://bugzilla.redhat.com/show_bug.cgi?id=1893387 - will try:
+  ```shell
+  hosted-engine --deploy --ansible-extra-vars=he_cluster_comp_version=4.2
+  ```
 
 
 oVirt consists of:
