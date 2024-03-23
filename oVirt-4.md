@@ -113,7 +113,24 @@ Cloning VM to real disk:
   [pool00_tmeta]                     onn ewi-ao----   1.00g
   ...
   ```
+
 - solution: use plain DD command (yes it is inefficient, but should work...)
+
+> WARNING!
+>
+> If you clone installed OS with `dd` there is one serious problem:
+> - All LVM commands (`pvs`, `vgs`, `lvs`) will fail becase so called PVID of disk changed
+> - Workaround is described here https://bugzilla.redhat.com/show_bug.cgi?id=1969408#c1
+> - just delete file with `rm /etc/lvm/devices/system.devices` and reboot
+> - after reboot - when you login - there should be no more fatal Python error and also
+>   all LVM commands should work again.
+
+Additionally to fixing LVM PVID you have to also fix netw network card name.
+- run `ip l` to see network card names
+- rename file `/etc/sysconfig/network-scripts/ifcfg-enpXXX` to your new network card
+  name
+- additionally you have to update network card name inside `ifcfg-enpXXX` - both `NAME=` and `DEVICE=`
+- reboot and watch if network was properly configured
 
 
 oVirt consists of:
