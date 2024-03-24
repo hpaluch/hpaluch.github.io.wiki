@@ -1,4 +1,62 @@
-oVirt is virtualization backed by RedHat (some people say that it is Open Source vCenter, but be rather alert).
+# oVirt
+
+To quote https://www.ovirt.org/
+
+> oVirt is an open-source distributed virtualization solution,
+> designed to manage your entire enterprise infrastructure.
+> oVirt uses the trusted KVM hypervisor and is built upon several other community projects,
+> including libvirt, Gluster, PatternFly, and Ansible.
+
+
+> WARNING! This page is in flux. As of Mar 2024 I'm trying to install fresh
+> oVirt 4.5/EL8 on old Opteron G2 machine. There are some rough edges, because RedHat is
+> pushing EL9 with its `x86-64-v2` architecture requirement (EL9 no longer boots on this
+> Opteron machine - glibc simply aborts on such machine killing init process).
+>
+> See
+> - https://www.phoronix.com/news/RHEL-9-x86-64-v2-Plans
+> - https://developers.redhat.com/blog/2021/01/05/building-red-hat-enterprise-linux-9-for-the-x86-64-v2-microarchitecture-level
+
+If you are familiar with VMware you can easily map oVirt terms to VMware:
+
+* oVirt Node <=> vSphere - server that can runs virtual machines
+* Hosted Engine (HE) <=> vCenter as VM on vSphere - central management software - may run on dedicated server
+  or as VM inside selected Node(s)
+* oVirt uses Datacenter and Cluster hierarchy
+* oVirt *requires* shared storage, any of:
+  * NFS
+  * iSCSI
+  * Gluster
+  * FCP (Fibre Channel Protocol - for SAN)
+* NOTE: Unlike vSphere - oVirt 4.5 simply refuses to install and/or use Local storage (although under
+  hood, staged `HostedEngineLocal` actually run on local storage and LibVirt NAT network for customization
+  before final deployment to shared storage and defined IP address).
+
+
+Originally oVirt was base product for RHEVM (commercial
+virtualization sold by RedHat) - similarly as Fedora (or now CentOS stream?) is
+base for RHEL.  However RedHat later abandoned RHEV development as can be seen
+on https://blogs.ovirt.org/2022/02/future-of-ovirt-february-2022/. Basically
+some incompetent RedHat/IBM manager decided that only right future is in
+OpenShift containers and nothing else...
+
+Fortunately it seems that oVirt is still in good shape, because it is also
+backed by other entities that use it and contribute.
+- main GitHub namespace: https://github.com/oVirt
+
+Here is my personal top-list of "complexity":
+
+* OpenStack - hardest to install - if you can install OpenStack you can do everything in your life!
+  See my project https://github.com/hpaluch/osfs for example - it took me several weeks to install
+  basic OpenStack on bridged network
+* oVirt - somewhere between - easier to install than OpenStack (also thanks to Ansible). However
+  you still have to carefully plan deployment - including preparation of suitable *shared storage*
+* Proxmox VE - very easy to install, plus native support for local storage. However cluster is a bit
+  more fragile and you need to understand what is happening in background. Also there are some poor
+  design decisions - for example dumping and restoring iptables every 10s which put high strain on machine
+  without good reason. Or many commands have arbitrary 10s timeout after witch blind error is reported causing
+  inconsistency (it happened to me when I enlarged virtual disk on loaded machine - UI throw error although command
+  completed successfully later but UI still reported old disk size)
 
 > 2024 Update
 >
