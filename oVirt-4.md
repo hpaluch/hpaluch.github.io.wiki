@@ -133,7 +133,7 @@ Additionally to fixing LVM PVID you have to also fix network card name.
 - reboot and watch if network was properly configured
 
 Last update:
-- unfortunately my favorite dual-core Opteron is not liked by oVirt 45/EL8:
+- unfortunately my favorite dual-core Opteron is not liked by oVirt 4.5/EL8:
   ```
 [ ERROR ] fatal: [localhost]: FAILED! => {"changed": false, "msg": \
    "The host has been set in non_operational status, deployment errors:
@@ -142,10 +142,25 @@ Last update:
       code 9000: Failed to verify Power Management configuration for Host ovirt-x2.example.com.,
       fix accordingly and re-deploy."}
   ```
-- how to find AMD CPU generation: ```shell virsh -r capabilities | xmllint --xpath '//host/cpu/model/text()' - && echo Output: Opteron_G2 Full name from /proc/cpuinfo: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+ ``` - to study: - https://lists.ovirt.org/archives/list/users@ovirt.org/thread/NOLWZUDPZMEAJYMNOV75QKQ42BQRQV4B/ - `ServerCPUList` on: https://raw.githubusercontent.com/oVirt/ovirt-engine/master/packaging/dbscripts/upgrade/pre_upgrade/0000_config.sql - cluster version 3 should be OK.  - https://bugzilla.redhat.com/show_bug.cgi?id=1893387 - will try:
-  ```shell
-  hosted-engine --deploy --ansible-extra-vars=he_cluster_comp_version=4.2
-  ```
+- how to find AMD CPU generation:
+
+```shell
+virsh -r capabilities | xmllint --xpath '//host/cpu/model/text()' - && echo
+
+ Output: Opteron_G2
+ Full name from /proc/cpuinfo: AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
+```
+
+- to study:
+  - https://lists.ovirt.org/archives/list/users@ovirt.org/thread/NOLWZUDPZMEAJYMNOV75QKQ42BQRQV4B/
+  - `ServerCPUList` on: https://raw.githubusercontent.com/oVirt/ovirt-engine/master/packaging/dbscripts/upgrade/pre_upgrade/0000_config.sql
+  - cluster version 4.2 should be OK.
+  - https://bugzilla.redhat.com/show_bug.cgi?id=1893387
+- will try:
+
+```shell
+hosted-engine --deploy --4 --ansible-extra-vars=he_cluster_comp_version=4.2
+```
 
 
 oVirt consists of:
