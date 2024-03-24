@@ -19,6 +19,18 @@ Notable highlights:
 
 # Traps
 
+## Emulated SATA partition corruption
+
+Never(!) use emulated SATA in Proxmox VE. It will sooner or later corrupt
+your MBR partition on disk (it really happened to us). It was fixed
+only recently:
+- https://git.proxmox.com/?p=pve-qemu.git;a=commitdiff;h=816077299c92b2e20b692548c7ec40c9759963cf;hp=ef3308db717b00df6dfc25495a6263703fa84d67
+- https://mail.gnu.org/archive/html/qemu-devel/2023-08/msg04264.html
+- https://forum.proxmox.com/threads/vm-efi-boot-corrupt.82922/
+- https://bugzilla.proxmox.com/show_bug.cgi?format=multiple&id=2874
+
+# Other
+
 If you use LVM and/or ZFS, please be aware that you can't put 2 HDDs with installed Proxmox to single PC.
 It will fail with error "duplicate VG" or with error "duplicate ZFS pool"...
 
