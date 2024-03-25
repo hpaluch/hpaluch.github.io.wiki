@@ -215,6 +215,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Installing XP SP3 under Proxmox VE]]
   * [[Installing Windows 7 under Proxmox VE]]
   * [[Containers in Proxmox VE]]
+  * [[Proxmox in Azure]] - work in progress (WIP)
   * [[Quick ESXi 6.5 review]]
   * [[Ovftool]]
   * [[Xen]] - Xen Hypervisor - first open source virtualization for Linux
