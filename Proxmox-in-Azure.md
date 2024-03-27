@@ -6,7 +6,7 @@ Theoretically it is easy:
 - use `--image Debian:debian-12:12-gen2:latest` when creating VM using Azure CLI
 - follow https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_12_Bookworm
 
-Here is example script for "Azure Shell". Note that it require:
+Here is example script for "Azure Shell". Note that it requires:
 - that you already have created your VNet and Subnet - variable `subnet`
 - have your own SSH key-pair - public key path in `ssh_key_path` variable
 - having e-mail address for Shutdown set in `shutdown_email`
@@ -82,7 +82,7 @@ $ ls -l /dev/kvm
 crw-rw---- 1 root kvm 10, 232 Mar 25 15:43 /dev/kvm
 ```
 
-# Setup
+# Example Setup
 
 As usual start with updates/upgrades:
 ```shell
@@ -260,7 +260,6 @@ iface eth0 inet dhcp
 
 This basically saves our network configuration.
 
-Now tricky stuff:
 
 Notice current network configuration:
 
@@ -294,4 +293,103 @@ Notice current network configuration:
    nameserver 168.63.129.16
    ```
 
+Now we have to do in single step (without reboot)
+- move out current DHCP configuration:
+  ```shell
+  mv /etc/network/interfaces.d/50-cloud-init /root
+  ```
+- create new minimalist static IP configuration `/etc/network/interfaces`, in my case:
+  - following https://pve.proxmox.com/wiki/Network_Configuration#_default_configuration_using_a_bridge
 
+```shell
+auto lo
+iface lo inet loopback
+
+auto eth0
+#real IP address
+iface eth0 inet static
+    address  10.101.0.4/24 
+    gateway  10.101.0.1
+```
+
+Ensure static DNS configuration:
+- backup linked `/etc/resolv.conf` as file with: `cp -L /etc/resolv.conf /root`
+- disable `systemd-resolved` with `systemctl mask --now systemd-resolved`
+- remove link and restore as regular file:
+  ```shell
+  rm /etc/resolv.conf 
+  cp /root/resolv.conf /etc/
+  ```
+
+Double-check contents of `/etc/network/interfaces` and `/etc/resolv.conf` and then reboot
+with: `sudo reboot`
+
+After reboot we will follow `Masquerading (NAT) with iptables`
+from https://pve.proxmox.com/wiki/Network_Configuration#_default_configuration_using_a_bridge
+- verify that there is no address conflict (that you have unused network `10.10.10.0/24`
+- simply *append* to `/etc/network/interfaces`
+
+```
+auto vmbr0
+#private sub network
+iface vmbr0 inet static
+    address  10.10.10.1/24
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+
+    post-up   echo 1 > /proc/sys/net/ipv4/ip_forward
+    post-up   iptables -t nat -A POSTROUTING -s '10.10.10.0/24' -o eth0 -j MASQUERADE
+    post-down iptables -t nat -D POSTROUTING -s '10.10.10.0/24' -o eth0 -j MASQUERADE
+```
+- double check contents of `/etc/network/interfaces` notice that iptables commands
+  reference main network interface (`eth0` in Azure)
+
+- after reboot verify that there is new `vmbr0` interface with gateway address 10.10.10.1:
+  ```shell
+  $ ip -br -4 a
+
+  lo               UNKNOWN        127.0.0.1/8 
+  eth0             UP             10.101.0.4/24 metric 100 
+  vmbr0            UNKNOWN        10.10.10.1/24 
+  ```
+- and also verify masquerading rule in iptables:
+  ```shell
+  $ sudo iptables -L -n -t nat
+
+  ... other chains are empty ...
+
+  Chain POSTROUTING (policy ACCEPT)
+  target     prot opt source               destination         
+  MASQUERADE  0    --  10.10.10.0/24        0.0.0.0/0   
+  ```
+
+To access Proxmox Web UI these ports should be open:
+- open in Azure Portal -> Proxmox VM -> Network Settings -> Create port rule -> Inbound rule
+- tcp/8006 (main web ui) - use `https://IP_OF_PROXMOX:8006`
+- tcp/3128 (Spice console)
+
+Then access your Proxmox VE using `https://IP_OF_PROXMOX:8006`
+- you need to first set root's password using:
+  ```shell
+  passwd root
+  ```
+- now you are nearly done - download some ISO image to `/var/lib/vz/template/iso/`, for example:
+  ```shell
+  cd /var/lib/vz/template/iso/
+  curl -fLO https://ftp.linux.cz/pub/linux/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-minimal.iso
+  ```
+
+Now you can create and run your first vm!
+- but: there is NO DHCP server on Proxmox (unless you install configure it)
+- you have to assign static IP in VM, in my case:
+  - IP: 10.10.10.100 (any IP except ending .1)
+  - Mask: 255.255.255.0
+  - Gateway: 10.10.10.1
+  - DNS: same IP as in Proxmox /etc/resolv.conf
+
+Notes:
+- because VM is in private NAT network you can access it only from Proxmox Host (no access
+  from outside)
+- remember to access your Proxmox with Azure Snapshot - preferably before each network configuration
+  change
