@@ -342,6 +342,15 @@ iface vmbr0 inet static
     post-up   iptables -t nat -A POSTROUTING -s '10.10.10.0/24' -o eth0 -j MASQUERADE
     post-down iptables -t nat -D POSTROUTING -s '10.10.10.0/24' -o eth0 -j MASQUERADE
 ```
+- important - on `iptables` command the `-o eth0` must reference interface that
+  has "public" (routable) IP address - in our case `eth0`. However if use
+  "regular" Proxmox VE installation it is `vmbr0` (!).
+- if you use firewall you have to also append two additional `post-up` lines to NAT interface:
+  ```
+  post-up   iptables -t raw -I PREROUTING -i fwbr+ -j CT --zone 1
+  post-down iptables -t raw -D PREROUTING -i fwbr+ -j CT --zone 1
+  ```
+  - see https://pve.proxmox.com/wiki/Network_Configuration
 - double check contents of `/etc/network/interfaces` notice that iptables commands
   reference main network interface (`eth0` in Azure)
 
@@ -383,7 +392,7 @@ Then access your Proxmox VE using `https://IP_OF_PROXMOX:8006`
 Now you can create and run your first vm!
 - but: there is NO DHCP server on Proxmox (unless you install configure it)
 - you have to assign static IP in VM, in my case:
-  - IP: 10.10.10.100 (any IP except ending .1)
+  - IP: 10.10.10.99 (any IP except ending .1 and below .100 - we plan to use upper addresses for DHCP)
   - Mask: 255.255.255.0
   - Gateway: 10.10.10.1
   - DNS: same IP as in Proxmox /etc/resolv.conf
@@ -393,3 +402,48 @@ Notes:
   from outside)
 - remember to access your Proxmox with Azure Snapshot - preferably before each network configuration
   change
+
+## Adding DHCP+DNS Server to NAT network
+
+To save us lot of work (and log DNS and DHCP requests)
+we can use `dnsmasq` to provide DNS and DHCP for NAT network.
+
+- WARNING! System wide dnsmasq may clash with Proxmox SDN feature. Do not use configuration
+  below if you also use Proxmox SDN!
+- install dnsmasq:
+  ```shell
+  apt-get install dnsmasq
+  ```
+- create new configuration file `/etc/dnsmasq.d/nat.conf` with contents:
+  ```
+  listen-address=10.10.10.1
+  interface=vmbr0
+  log-queries
+  log-dhcp
+  dhcp-range=10.10.10.100,10.10.10.200,12h
+  # set gateway in DHCP response;
+  dhcp-option=option:router,10.10.10.1
+  # set dnsmasq as DNS server:
+  dhcp-option=option:dns-server,10.10.10.1
+  
+  # DNS: Do NOT return IPv6  addresses (AAAA)
+  filter-AAAA
+
+  # register static IP for specific MAC address
+  #dhcp-host=11:22:33:44:55:66,192.168.0.60
+  # add custom DNS entry 
+  #address=/double-click.net/127.0.0.1
+  ```
+- if you disabled `resolveconf` you may have to also uncomment in `/etc/default/dnsmasq`
+  ```shell
+  IGNORE_RESOLVCONF=yes
+  ```
+- and restart dnsmasq with `systemctl restart dnsmasq`
+- to see log output, use `journalctl -u dnsmasq`
+- now try using DHCPv4 configuration on any VM. In case of RHEL and clones
+  you can use `nmtui` (NetworkManager Text User Interface) to change IPv4 configuration
+  from "Manual" to "Automatic"
+- verify that assigned IP is in expected range (10.10.10.100 to 10.10.10.200),
+  that gateway is 10.10.10.1 (with `ip r` command) and that DNS is correct (inspecting
+  `/etc/resolv.conf` for example)
+

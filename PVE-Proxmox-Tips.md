@@ -575,3 +575,103 @@ man pvesh
 
 I plan to use some simple monitoring (probably `monit`?) to send alerts when disk usage exceeds specific threshold.
 
+# Add NAT Network with custom DHCP and DNS
+
+Sometimes it is useful to have dedicated NAT network with custom DHCP and DNS
+server for VMs, for example to log DNS queries.  We will partially follow
+https://pve.proxmox.com/wiki/Network_Configuration and also [[Proxmox in
+Azure]]
+
+Here is my original standard `/etc/network/interfaces` with standard bridge `vmbr0`:
+```
+auto lo
+iface lo inet loopback
+
+iface enp0s8 inet manual
+
+auto vmbr0
+iface vmbr0 inet static
+	address 192.168.0.51/24
+	gateway 192.168.0.1
+	bridge-ports enp0s8
+	bridge-stp off
+	bridge-fd 0
+
+iface enp0s9 inet manual
+```
+
+To add NAT network append to it this:
+```
+# Experimental NAT network
+auto vmbr2
+iface vmbr2 inet static
+    address  10.10.10.1/24
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+
+    post-up   echo 1 > /proc/sys/net/ipv4/ip_forward
+    post-up   iptables -t nat -A POSTROUTING -s '10.10.10.0/24' -o vmbr0 -j MASQUERADE
+    post-down iptables -t nat -D POSTROUTING -s '10.10.10.0/24' -o vmbr0 -j MASQUERADE
+```
+
+Please note that `-o vmbr0` on last 2 lines must specify routable interface that has
+Internet access - normally `vmbr0`.
+
+If you enable firewall on VM you need to also have these two lines to `vmbr2` definition
+in `/etc/network/interfaces`:
+```
+  post-up   iptables -t raw -I PREROUTING -i fwbr+ -j CT --zone 1
+  post-down iptables -t raw -D PREROUTING -i fwbr+ -j CT --zone 1
+```
+See https://pve.proxmox.com/wiki/Network_Configuration for details.
+
+Now we will use `dnsmasq` to provide DHCP and DNS server for NAT network
+- WARNING! System wide dnsmasq may clash with Proxmox SDN feature. Do not use configuration
+  below if you also use Proxmox SDN!
+- install dnsmasq with:
+  ```shell
+  apt-get install dnsmasq
+  ```
+- create new configuration file `/etc/dnsmasq.d/nat.conf` with contents:
+  ```
+  listen-address=10.10.10.1
+  # below specify interface where is NAT network:
+  interface=vmbr2
+  log-queries
+  log-dhcp
+  dhcp-range=10.10.10.100,10.10.10.200,12h
+  # set gateway in DHCP response;
+  dhcp-option=option:router,10.10.10.1
+  # set dnsmasq as DNS server:
+  dhcp-option=option:dns-server,10.10.10.1
+  
+  # DNS: Do NOT return IPv6  addresses (AAAA)
+  filter-AAAA
+
+  # register static IP for specific MAC address
+  #dhcp-host=11:22:33:44:55:66,192.168.0.60
+  # add custom DNS entry 
+  #address=/double-click.net/127.0.0.1
+  ```
+- if you disabled `resolveconf` you may have to also uncomment in `/etc/default/dnsmasq`
+  ```shell
+  IGNORE_RESOLVCONF=yes
+  ```
+
+Now reboot to both:
+- apply new `/etc/network/interfaces` with NAT network on bridge `vmbr2`
+- apply new configuration for `dnsmasq`
+
+After reboot:
+- to see log output, use `journalctl -u dnsmasq`
+- to test it on VM replace original bridge `vmbr0` with our NAT bridge `vmbr2` in
+  VM -> Options -> Hardware -> Network
+- then boot VM and ensure that it uses DHCP assigne IP. In case of RHEL and clones
+  you can use `nmtui` (NetworkManager Text User Interface) to change IPv4 configuration
+  from "Manual" to "Automatic"
+- verify that assigned IP is in expected range (10.10.10.100 to 10.10.10.200),
+  that gateway is 10.10.10.1 (with `ip r` command) and that DNS is correct (inspecting
+  `/etc/resolv.conf` for example)
+
+
