@@ -132,6 +132,62 @@ Optional: use readable fonts on local console:
    VIDEOMODE=
   ```
 
+# Privacy test
+
+I have configured NAT network in Proxmox VE and dnsmasq to log DNS queries
+(see [[Proxmox in Azure]] or [[PVE Proxmox Tips]] for configuration details).
+
+I then store `journalctl -u dnsmasq > ~/ubuntu23-some.log` and scanned it
+for DNS queries using something like:
+```shell
+fgrep 'query[A]' ubuntu23-some.log | awk '{ print $7 }' | sort -u
+```
+
+NOTE: There are still at least 3 ways how to evade this list:
+- using direct connection to IP address
+- using DNS over https (DoH)
+- using any kind of tunnel to connect to other servers
+
+
+But let's see results just for Ubuntu 23 default installation
+from `ubuntu-23.10.1-desktop-amd64.iso`
+
+```
+api.snapcraft.io
+connectivity-check.ubuntu.com
+cz.archive.ubuntu.com
+geoip.ubuntu.com
+location.services.mozilla.com
+motd.ubuntu.com
+ntp.ubuntu.com
+security.ubuntu.com
+```
+
+Additional notes:
+- the `connectivity-check.ubuntu.com` DNS request is send every 90 seconds(!)
+- when record is CNAME the real FQDN may be different each time (not shown here)
+
+Please also note that installation screen says that Ubuntu is both
+"private" and "secure"
+
+NOTE: After reboot GUI did not come up (frozen on gdm startup service)
+Second boot worked without issues and here is list of DNS A queries:
+
+```
+api.snapcraft.io
+changelogs.ubuntu.com
+connectivity-check.ubuntu.com
+dashboard.snapcraft.io
+location.services.mozilla.com
+metrics.ubuntu.com
+ntp.ubuntu.com
+```
+
+Notice these new queries:
+- `changelogs.ubuntu.com`
+- `dashboard.snapcraft.io`
+- `metrics.ubuntu.com`
+
 # Summary
 
 *After so much suffering, why I still use Ubuntu LTS?*
