@@ -395,6 +395,14 @@ WARNING! PostgreSQL runs sub-optimally on BTRFS `/var/` volume - there should
 be at least disabled copy-on-write for its directory - or preferably have
 dedicated ext4 volume.
 
+# Proper backup
+
+TODO
+- Image could be backed-up with [podman save](https://docs.podman.io/en/stable/markdown/podman-save.1.html)
+- Container could be backed-up with [podman export](https://docs.podman.io/en/latest/markdown/podman-export.1.html)
+- you also have to backup all volumes - preferably when Container is NOT running.
+
+
 # TODO
 
 TODO:
