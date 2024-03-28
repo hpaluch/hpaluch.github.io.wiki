@@ -315,7 +315,85 @@ docker.io/gitlab/gitlab-ce  latest      86ef11c98cc8  26 hours ago  3.09 GB
 Because GitLab provides its own SSH that should be on port 22 we have to:
 - create dedicated IP alias just for GitLab - see previous chapter. I will use 192.168.0.52
 - reconfigure SSHd on MicroOS to listen on primary IP address only - in my case 192.168.0.51
+- create file `/etc/ssh/sshd_config.d/10-bind.conf` with your primary IP:
+  ```
+  # Listen on primary IPv4 address only
+  ListenAddress 192.168.0.51:22
+  ```
+- restart sshd with `systemctl restart sshd`
+- verify that SSHd is bound to single IP address - 192.168.0.51 in example:
+  ```shell
+  $ netstat -an | fgrep :22 | fgrep LISTEN
 
+  tcp        0      0 192.168.0.51:22         0.0.0.0:*               LISTEN 
+  ```
+- also verify that you can still connect from other PC to MicroOS SSH!
+
+Now we will prepare environment
+- all do as `root` (we use privileged ports so we have no other choice)
+
+```shell
+# suffix is last number in IP address
+export GITLAB_HOME=/var/opt/gitlab52
+# braces {} work properly only in real BASH shell!
+mkdir -p $GITLAB_HOME/{data,logs,config}
+```
+
+To be sure add appropriate entry to `/etc/hosts` of MicroOS, in my example:
+```
+192.168.0.52 gitlab52.example.com gitlab52
+```
+
+Now create script `create_gitlab52.sh` with contents:
+```shell
+#!/bin/bash
+set -euo pipefail
+set -x
+# WARNING! You should replace 'latest' with your favorite GitLab version tag!
+# See https://hub.docker.com/r/gitlab/gitlab-ce/tags/ for list
+export IMAGE=docker.io/gitlab/gitlab-ce:latest
+export IP=192.168.0.52
+export GITLAB_HOME=/var/opt/gitlab52
+export INST=gitlab52
+export FQDN=gitlab52.example.com
+
+podman run --detach \
+  --hostname $FQDN \
+  --add-host $FQDN:$IP \
+  --env GITLAB_OMNIBUS_CONFIG="external_url 'http://$FQDN'" \
+  --publish $IP:443:443 --publish $IP:80:80 --publish $IP:22:22 \
+  --name $INST \
+  --restart never \
+  --volume $GITLAB_HOME/config:/etc/gitlab:Z \
+  --volume $GITLAB_HOME/logs:/var/log/gitlab:Z \
+  --volume $GITLAB_HOME/data:/var/opt/gitlab:Z \
+  --shm-size 256m \
+  --pull missing \
+  $IMAGE
+exit 0
+```
+
+Run it and as root watch logs with:
+```shell
+podman container logs -f gitlab52
+```
+Until you see messages with:
+```
+==> /var/log/gitlab/gitlab-rails/production_json.log
+...
+```
+
+Now ensure that your client can resolve FQDN (`gitlab52.example.com` in example)
+- you have to use URL in form `http://FQDN` to access your GitLab
+- you should avoid using `http://IP`, because some links on GitLab
+  will use FQDN instead of IP address (and browser will not find it)
+- Initial login is `root`
+- password can be found on MicroOS host in `/var/opt/gitlab52/config/initial_root_password`
+
+
+WARNING! PostgreSQL runs sub-optimally on BTRFS `/var/` volume - there should
+be at least disabled copy-on-write for its directory - or preferably have
+dedicated ext4 volume.
 
 # TODO
 
