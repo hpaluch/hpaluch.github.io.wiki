@@ -193,6 +193,104 @@ REPOSITORY                TAG         IMAGE ID      CREATED      SIZE
 docker.io/bitnami/apache  latest      3eb9e9c5a5e5  2 weeks ago  518 MB
 ```
 
+# Using dedicated IP for container
+
+Quite often we have to provide services on standard ports (22,80,443, etc...).
+In case of SSH (for GitLab for example) the only way is to use multiple
+IP addresses. To assing more than one IP address to single LAN card you have to:
+
+- install Network Manager text user interface (TUI) with:
+  ```shell
+  sudo transactional-update pkg in NetworkManager-tui
+  # must reboot
+  sudo reboot
+  ```
+- switch from DHCP assigned IPv4 to Static IPv4
+  - use `sudo nmtui`, reboot and verify that everything still works.
+  - edit Connection (that one with our NIC name)
+  - switch IPv4 CONFIGURATION to `<Manual>` and click on `<Show>`
+    - have to fill-in Addresses (for a while only Primary), with Netmask (for example `192.168.0.10/24`)
+    - and Gateway and DNS Servers...
+- afer reboot use these commands to verify configuration:
+  ```shell
+  ip l # network interfaces
+  ip a # IP addresses
+  ip r # routes
+  cat /etc/resolv.conf
+  ```
+- optionally backup working configuration:
+  ```shell
+  sudo bash
+  # run directly as root to expand '*.*':
+  cp /etc/NetworkManager/system-connections/*.* /root/
+  ```
+- add additional IP addresses in NetworkManager
+  - when my Primary Address is `192.168.0.51/24`
+  - I added another with `192.168.0.52/24`
+- again reboot to ensure that new configuration works.
+- verify that there are both addresses assigned:
+  ```shell
+  $ ip -br -4 a
+
+  lo               UNKNOWN        127.0.0.1/8 
+  enp0s8           UP             192.168.0.51/24 192.168.0.52/24 
+  ```
+
+- try `ping` from other Host to each IP address to verify that MicroOS host responds
+  to both IP addresses.
+- here is content of my `/etc/NetworkManager/system-connections/enp0s8.nmconnection`
+
+```ini
+[connection]
+id=enp0s8
+uuid=f4477190-f17a-3d75-b7db-fdd594a5f476
+type=ethernet
+interface-name=enp0s8
+timestamp=1711630770
+
+[ethernet]
+
+[ipv4]
+address1=192.168.0.51/24,192.168.0.1
+address2=192.168.0.52/24
+dns=78.157.167.7;78.157.167.57;
+may-fail=false
+method=manual
+
+[ipv6]
+method=auto
+
+[proxy]
+```
+
+Now we my try Apache Container again, this time bound it to 2nd IP address and port 80.
+- create shared `index.html` with:
+  ```shell
+  # run as root
+  mkdir -p /var/www/html
+  echo "<h1>Hello from /var/www/html"'!</h1>' > /var/www/html/index.html
+  ```
+- now run privileged container binding specific IP on port 80 and volume in SELinux shared
+  mode (capital `Z`)
+
+```shell
+sudo podman run --detach --name apache80 \
+  --publish 192.168.0.52:80:8080 --volume /var/www/html:/app:Z \
+  docker.io/bitnami/apache:latest
+```
+
+Verify - `STATUS` must be `Up`
+```shell
+sudo podman container list
+
+CONTAINER ID  IMAGE                            COMMAND               CREATED         STATUS         PORTS                      NAMES
+7684a6126f54  docker.io/bitnami/apache:latest  /opt/bitnami/scri...  20 seconds ago  Up 16 seconds  192.168.0.52:80->8080/tcp  apache80
+```
+And try to access it on complete IP:port: in my case:
+- `http://192.168.0.52`
+- you should see content of your `/var/www/html/index.html`
+
+
 # Installing GitLab in container
 
 To test something really heavyweight let's try GitLab CE:
@@ -214,7 +312,9 @@ REPOSITORY                  TAG         IMAGE ID      CREATED       SIZE
 docker.io/gitlab/gitlab-ce  latest      86ef11c98cc8  26 hours ago  3.09 GB
 ```
 
-TODO
+Because GitLab provides its own SSH that should be on port 22 we have to:
+- create dedicated IP alias just for GitLab - see previous chapter. I will use 192.168.0.52
+- reconfigure SSHd on MicroOS to listen on primary IP address only - in my case 192.168.0.51
 
 
 # TODO
