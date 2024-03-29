@@ -133,10 +133,11 @@ picocom -b 115200 /dev/ttyUSB0
 ## Example: pic32mx
 
 There are two PIC classes supported:
-- SAM - Cortex-M originally Atmel
-- PIC32MX and PIC32MZ
+- SAM - Cortex-M from acquisition of Atmel
+- PIC32MX and PIC32MZ, MIPS-4K core.
 
-I have two boards with PIC32MX (MicrostickII and Curiosity 470MX). There
+I have two boards with PIC32MX (MicrostickII with PIC32MX250 and Curiosity PIC32MX470). There
+are:
 
 ```shell
 fgrep pic32mx ~/boards.txt 
@@ -173,30 +174,64 @@ cd ~/nuttxspace/pic32mx/nuttx
 ./tools/configure.sh -l mirtoo:nsh
 make menuconfig
 make
+
 Oops:
+sh: 1: mips-elf-gcc: not found 
+ERROR: mips-elf-gcc failed: 127
+       command: mips-elf-gcc -MT ./nsh_init.c.home.azureuser.nuttxspace.pic32mx.apps.nshlib.o  -M '-fno-common' '-Wall' 
+'-Wstrict-prototypes' '-Wshadow' '-Wundef' '-Wno-attributes' '-Wno-unknown-pragmas' '-O2' '-fno-strict-aliasing' '-fomit
+-frame-pointer' '-ffunction-sections' '-fdata-sections' '-mlong32' '-membedded-data' '-msoft-float' '-march=m4k' '-EL' '
+-isystem' '/home/azureuser/nuttxspace/pic32mx/nuttx/include' '-D__NuttX__' '-DNDEBUG' '-D__KERNEL__' '-pipe' '-I' '/home
+/azureuser/nuttxspace/pic32mx/apps/include' ./nsh_init.c
 ```
 
-Problem: requires: `mips-elf-gcc`
-- but there is one in: https://aur.archlinux.org/packages/mips-elf-gcc
-- trying modified build from PKBUILD:
+Other way
+- download binaries from:
+  - https://github.com/PinguinoIDE/pinguino-compilers/releases/tag/v20.10
+- trying:
+```shell
+mkdir -p ~/gcc
+cd ~/gcc
+sudo apt-get install curl unzip
+curl -fLO https://github.com/PinguinoIDE/pinguino-compilers/releases/download/v20.10/pinguino-linux64-p32.zip
+unzip pinguino-linux64-p32.zip
+sudo mkdir /opt/p32-2020
+sudo mv p32/ /opt/p32-2020
+cd /opt/p32-2020/p32/bin
+for i in gcc ar ld nm objcopy;do sudo ln -s p32-$i mips-elf-$i;done
+
+cd ~/nuttxspace/pic32mx/nuttx
+export PATH=/opt/p32-2020/p32/bin:$PATH
+make
+# WOW! got:
+nuttx.hex
+```
+
+TODO: Program
 
 ```shell
-mkdir ~/gcc
-cd ~/gcc
-git clone https://aur.archlinux.org/mips-elf-gcc.git
-# we will use build instructions from this:
-cat mips-elf-gcc/PKGBUILD
-
-cd ~/gcc
-pkgver=12.2.0
-curl -fLO https://ftp.gnu.org/gnu/gcc/gcc-$pkgver/gcc-$pkgver.tar.xz
-tar xf gcc-$pkgver.tar.xz
+openocd -f interface/XXXXX.cfg -f target/pic32mx.cfg -c 'init' \
+  -c 'program nuttx/nuttx.bin verify reset' -c 'shutdown'
 ```
+Hmm, unable to see proper interface in usr/share/openocd/scripts/interface
+
+Fallback: using MPLAB IPE
+
+TODO: Test
+
+
+Pic32mx and Nuttx or Pinguino resources:
+- https://github.com/micro-ROS/NuttX/blob/master/configs/pic32mx-starterkit/README.txt
+- https://web.archive.org/web/20180310064944/http://wiki.pinguino.cc/index.php/Main_Page
+- https://github.com/PinguinoIDE/pinguino-compilers/tree/master
+- https://sourceforge.net/projects/pinguinoide/files/linux/
+- if you trust binaries:
+  - https://sourceforge.net/projects/pinguinoide/files/linux/pinguino-linux64-gcc-mips-elf.deb/download
+- https://github.com/PinguinoIDE/pinguino-compilers/releases/tag/v20.10
 
 # Resources
 
 Here are popular videos on these topics:
-
 
 * NuttX
   * https://www.youtube.com/watch?v=heSkSd-_70g&list=PLd73yQk5Fd8JEsVD-lhwYRQKVu6glfDa8 
@@ -206,5 +241,6 @@ Here are popular videos on these topics:
   * https://www.youtube.com/watch?v=IwX_-FsSyVI
     - most important - from original author !
     - live demo of "inverted pendulum" (a bit resembles Segway).
+* [[NuttX archive]]
 
 [STM NUCLEO-F767ZI]: https://www.st.com/content/st_com/en/products/evaluation-tools/product-evaluation-tools/mcu-eval-tools/stm32-mcu-eval-tools/stm32-mcu-nucleo/nucleo-f767zi.html
