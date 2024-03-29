@@ -90,6 +90,9 @@ Here shall be published my tips manuals and tutorials.
   * [[Using Amphenol cables to wire devices together]]
   * [[Soldering tiny SMD with wick]]
 
+* Industrial/Regulation
+  * [[NuttX]]
+
 * Languages
   * [[Haskell]]
 
