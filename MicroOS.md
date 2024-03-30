@@ -424,5 +424,10 @@ Quadlets - directly invoke podman from Systemd Units:
 
 # Resources
 
+MicroOS pi-hole demo:
+* https://www.youtube.com/watch?v=w9IimsV807Y
 * https://en.opensuse.org/SDB:Howto-pihole#Installation_on_MicroOS_-_Container
+* https://github.com/openSUSE/leapmicro-pihole-nextcloud-demo
+
+Other:
 * https://en.opensuse.org/Portal:MicroOS
