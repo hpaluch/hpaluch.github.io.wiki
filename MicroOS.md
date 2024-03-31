@@ -6,19 +6,84 @@ Downloaded and flashed to USB stick:
 - page: https://en.opensuse.org/Portal:MicroOS/Downloads
 - ISO: https://download.opensuse.org/tumbleweed/iso/openSUSE-MicroOS-DVD-x86_64-Current.iso
 
-Tested workloads:
-- MicroOS Gnome
-- MicroOS for Containers (installs podman, etc...)
+Tested "System Roles":
+- `MicroOS Desktop (GNOME) [RC]`
+- `MicroOS Container Host`
 
 > WARNING! MicroOS installer is extremely aggressive - it by default *removes all existing partitions*!
 > I strongly recommend to use whole drive and to disconnect all other drives on installation
 
+## After reboot (Container Host)
+
+If you selected `Container host` but did not provide device with public SSH key on installation,
+you can only locally login as root, but not remotely (via SSH). 
+
+To enable password root login you can try:
+```shell
+transactional-update shell
+echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/99-permit-root.conf
+exit
+reboot
+```
+Now you can login as root and/or upload public SSH key, etc...
+
+Quick CLI podman example for Server Role `Container Host`:
+- we will run simple Bitnami Apache container
+- create directory for WWW hosting:
+  ```shell
+  mkdir -p /srv/bitnami/apache1
+  echo '<h1>Hello, apache1 !</h1>' > /srv/bitnami/apache1/index.html
+  # TODO: should restrict permissions after container is created:
+  chmod a+rwx /srv/bitnami/apache
+  ```
+- create script `create_apache1.sh` with contents:
+  ```shell
+  #!/bin/sh
+  set -euo pipefail
+  set -x
+  IMAGE=docker.io/bitnami/apache
+  INST=apache1
+  
+  podman run --detach \
+    --publish 80:8080 \
+    --name $INST \
+    --restart never \
+    --volume /srv/bitnami/$INST:/app:Z \
+    --pull missing \
+    $IMAGE
+  exit 0
+  ```
+- make it executable and run it:
+  ```shell
+  echmod +x create_apache1.sh
+  ./create_apache1.sh
+  ```
+- try: `curl -v http://IP_OF_MY_MICROOS`
+- you can also find what user-id is container using with:
+  ```shell
+  podman exec -it apache1 bash
+  id
+    uid=1001(1001) gid=0(root) groups=0(root),1001(1001)
+  fgrep 1001 /etc/passwd
+    1001:*:1001:0:container user:/app:/bin/sh
+  mkdir testik
+  exit
+  ```
+- Ehm, there is user named `1001` with UID=`1001` - this may
+  confuse systemd and other tools that things that number is always UID.
+- outside container we can see:
+  ```shell
+  ls -ld /srv/bitnami/apache1/testik/
+
+  drwxr-xr-x. 1 1001 root 0 Mar 31 09:53 /srv/bitnami/apache1/testik/
+  ```
+- so there is UID=1001 inside container.
+
 ## Installing RPM packages
 
-Nearly all filesystems is read-only (with exception of `/etc/`, `/usr/local`, `/home`, `/var/` and few others).
-You have to use:
+Nearly all filesystems are read-only (with exception of `/etc/` (via overlay), `/usr/local`, `/home`, `/var/` and few others).  You have to use:
 * wrapper `transactional-update` (via `sudo`)
-* all updates are written to 'forward snapshot' - you must reboot to apply changes
+* all updates are written to 'forward snapshot' - you have to reboot to apply changes
 * if you did already one update without reboot you have to add `--continue` option to avoid loosing previous
   changes (!)
 
@@ -83,7 +148,7 @@ Using Cockpit
   ```shell
   u=MYUSER
   mkdir /home/$u
-  chown $u:$u /home/ansible/
+  chown $u:$u /home/$u
   ```
 - now you should be able to login as `MYUSER` to Cockpit
 - open `https://IP_OF_YOU_MICROS:9090`
@@ -102,7 +167,7 @@ Podman is RedHa't container management tool - RedHat tries to replace original
 Docker tools with it. If you know docker you can use most commands also with podman
 by just replacing 'docker' with 'podman'.
 
-Podman is automatically installed if you selected "MicroOS - Containers" workload.
+Podman is automatically installed if you selected `MicroOS Container Host` System Role.
 
 You can use directly `podman` command or Cockpit Web UI.
 
@@ -162,7 +227,7 @@ To create your first container in Podman
 When something does not work:
 - try `podmain container logs CONTAINER_NAME`
 - in our case `podman container logs apache1`
-- to diagnose, what is wrong - we can atatch with shell to running container:
+- to diagnose, what is wrong - we can attach with shell to running container:
   ```shell
   CONT=apache1
   podman exec -it $CONT bash
@@ -415,12 +480,44 @@ TODO:
 No firewall included by default:
 * https://bugzilla.opensuse.org/show_bug.cgi?id=1213627
 * https://forums.opensuse.org/t/micro-os-suse-aeon-compared-to-fedora-silverblue/167663/11
+* however you can click on "enable" when installing from ISO - so one does not know what
+  is intended behavior...
+
+# Privacy
+
+Here is (incomplete) list of DNS requests made by MicroOS (only it no tunnel or no DoH is used).
+
+While installing from ISO:
+```
+doc.opensuse.org
+# at the end of installation looks like updates from mirrors:
+codecs.opensuse.org
+downloadcontentcdn.opensuse.org
+download.opensuse.org
+ftp.icm.edu.pl
+ftp.linux.cz
+ftp.man.poznan.pl
+ftp.pbone.net
+ftp.sh.cvut.cz
+ftp.uni-bayreuth.de
+ftp.uni-erlangen.de
+mirror.alwyzon.net
+mirrors.nic.cz
+quantum-mirror.hu
+tux.rainside.sk
+```
+
+On boot:
+```
+3.opensuse.pool.ntp.org
+conncheck.opensuse.org
+```
+
 
 # TODO
 
 Quadlets - directly invoke podman from Systemd Units:
 * https://fale.io/blog/2023/05/17/manage-podman-containers-with-systemd-and-quadlet
-
 
 # Resources
 
@@ -428,6 +525,7 @@ MicroOS pi-hole demo:
 * https://www.youtube.com/watch?v=w9IimsV807Y
 * https://en.opensuse.org/SDB:Howto-pihole#Installation_on_MicroOS_-_Container
 * https://github.com/openSUSE/leapmicro-pihole-nextcloud-demo
+  - but it is missing Combustion file
 
 Other:
 * https://en.opensuse.org/Portal:MicroOS
