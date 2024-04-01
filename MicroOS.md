@@ -79,6 +79,90 @@ Quick CLI podman example for Server Role `Container Host`:
   ```
 - so there is UID=1001 inside container.
 
+
+Please be aware that `podman` uses iptables - when running above container I can see:
+```shell
+$ iptables -L -n
+
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination         
+NETAVARK_INPUT  0    --  0.0.0.0/0            0.0.0.0/0            /* netavark firewall rules */
+
+Chain FORWARD (policy ACCEPT)
+target     prot opt source               destination         
+NETAVARK_FORWARD  0    --  0.0.0.0/0            0.0.0.0/0            /* netavark firewall rules */
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain NETAVARK_FORWARD (1 references)
+target     prot opt source               destination         
+DROP       0    --  0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+ACCEPT     0    --  0.0.0.0/0            10.88.0.0/16         ctstate RELATED,ESTABLISHED
+ACCEPT     0    --  10.88.0.0/16         0.0.0.0/0           
+
+Chain NETAVARK_INPUT (1 references)
+target     prot opt source               destination         
+ACCEPT     17   --  10.88.0.0/16         0.0.0.0/0            udp dpt:53
+
+Chain NETAVARK_ISOLATION_2 (1 references)
+target     prot opt source               destination         
+
+Chain NETAVARK_ISOLATION_3 (0 references)
+target     prot opt source               destination         
+DROP       0    --  0.0.0.0/0            0.0.0.0/0           
+NETAVARK_ISOLATION_2  0    --  0.0.0.0/0            0.0.0.0/0    
+
+$ iptables -L -n -t nat
+Chain PREROUTING (policy ACCEPT)
+target     prot opt source               destination         
+NETAVARK-HOSTPORT-DNAT  0    --  0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type LOCAL
+
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination         
+
+Chain OUTPUT (policy ACCEPT)
+target     prot opt source               destination         
+NETAVARK-HOSTPORT-DNAT  0    --  0.0.0.0/0            0.0.0.0/0            ADDRTYPE match dst-type LOCAL
+
+Chain POSTROUTING (policy ACCEPT)
+target     prot opt source               destination         
+NETAVARK-HOSTPORT-MASQ  0    --  0.0.0.0/0            0.0.0.0/0           
+NETAVARK-1D8721804F16F  0    --  10.88.0.0/16         0.0.0.0/0           
+
+Chain NETAVARK-1D8721804F16F (1 references)
+target     prot opt source               destination         
+ACCEPT     0    --  0.0.0.0/0            10.88.0.0/16        
+MASQUERADE  0    --  0.0.0.0/0           !224.0.0.0/4         
+
+Chain NETAVARK-DN-1D8721804F16F (1 references)
+target     prot opt source               destination         
+NETAVARK-HOSTPORT-SETMARK  6    --  10.88.0.0/16         0.0.0.0/0            tcp dpt:80
+NETAVARK-HOSTPORT-SETMARK  6    --  127.0.0.1            0.0.0.0/0            tcp dpt:80
+DNAT       6    --  0.0.0.0/0            0.0.0.0/0            tcp dpt:80 to:10.88.0.2:8080
+
+Chain NETAVARK-HOSTPORT-DNAT (2 references)
+target     prot opt source               destination         
+NETAVARK-DN-1D8721804F16F  6    --  0.0.0.0/0            0.0.0.0/0            tcp dpt:80 /* dnat name: podman id: a9ebad6ccf484426c7fc308c108a0cd52caba132705332b3b5da5510061cde57 */
+
+Chain NETAVARK-HOSTPORT-MASQ (1 references)
+target     prot opt source               destination         
+MASQUERADE  0    --  0.0.0.0/0            0.0.0.0/0            /* netavark portfw masq mark */ mark match 0x2000/0x2000
+
+Chain NETAVARK-HOSTPORT-SETMARK (2 references)
+target     prot opt source               destination         
+MARK       0    --  0.0.0.0/0            0.0.0.0/0            MARK or 0x2000
+```
+
+If you are curios what `NETAVARK` means - it is network layer
+used by podman:
+- https://docs.podman.io/en/stable/markdown/podman-network.1.html
+- https://github.com/containers/netavark
+- I was unable to find useful documentation on Netavark, but it is
+  RedHat product, so no surprise...
+- https://github.com/containers/netavark/issues/573
+- https://stackoverflow.com/questions/76130480/unable-to-forward-traffic-to-rootless-podman-container-with-firewalld
+
 ## Installing RPM packages
 
 Nearly all filesystems are read-only (with exception of `/etc/` (via overlay), `/usr/local`, `/home`, `/var/` and few others).  You have to use:
