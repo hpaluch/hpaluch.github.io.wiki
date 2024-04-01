@@ -2,8 +2,40 @@
 
 > Status: installed under Proxmox, but needs useful workload for example
 
+> WARNING!
+>
+> Apr 1 2024: regarding XZ backdoor (see https://www.redhat.com/en/blog/urgent-security-alert-fedora-41-and-rawhide-users)
+> my CoreOS installation SEEMS to be NOT vulnerable by latest XZ.
+> Please note that it is unclear if there are any yet unknown backdoors
+> in older XZ versions.
+>  
+> Here are details:
+> ```shell
+>  $ rpm-ostree status
+>  
+>   fedora:fedora/x86_64/coreos/stable
+>                    Version: 39.20240309.3.0 (2024-03-23T00:39:35Z)
+>                     Commit: 0d3740b2c05724aa74d57a27fca2f257d7d691daa2b6bb370cd45655190e0f64
+>               GPGSignature: Valid signature by E8F23996F23218640CB44CBE75CF5AC418B8E74C
+>  
+>  $ rpm -qi xz
+>  
+>  Name        : xz
+>  Version     : 5.4.4
+>  Release     : 1.fc39
+>  Architecture: x86_64
+>  Install Date: Sat Mar 23 00:37:05 2024
+>  Size        : 2066126
+>  Signature   : RSA/SHA256, Wed Aug  2 16:06:17 2023, Key ID 75cf5ac418b8e74c
+>  Source RPM  : xz-5.4.4-1.fc39.src.rpm
+>  Build Date  : Wed Aug  2 16:04:18 2023
+>  Build Host  : buildvm-x86-26.iad2.fedoraproject.org
+>  ...
+>  ```
+
 > Important note:
-> - CoreOS is often used for original product before it was acquired by RedHat
+> - CoreOS is often used for original product before it was acquired by RedHat. Its distribution
+>   is referenced as `Container Linux`.
 > - current CoreOS is based on Fedora and is often referenced as FCOS
 > Explaining article is there: https://medium.com/omi-uulm/journey-from-coreos-to-fedora-coreos-8af46cc9d8ae
 

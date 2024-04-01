@@ -2,6 +2,46 @@
 
 To be unbiased I gave try to MicroOS (containerd based openSUSE distribution).
 
+> WARNING!
+>
+> My installation (Mar 31 2024) has backdoored `xz`. From https://news.opensuse.org/2024/03/29/xz-backdoor/:
+>
+> > Our rolling release distribution openSUSE Tumbleweed and openSUSE MicroOS included
+> > this version between March 7th and March 28th.
+>
+>  Be extremely vigilant - rather wait few days before installation of MicroOS.
+>
+> Details of my system:
+> ```shell
+>  $ grep -E '^(ID|VERSION_ID)=' /etc/os-release 
+>  
+>  ID="opensuse-microos"
+>  VERSION_ID="20240326"
+>  
+>  $ rpm -qi xz
+>  
+>  Name        : xz
+>  Version     : 5.6.1
+>  Release     : 1.1
+>  Architecture: x86_64
+>  Install Date: Sun Mar 31 09:06:07 2024
+>  Size        : 1340847
+>  Signature   : RSA/SHA512, Wed Mar 20 21:12:17 2024, Key ID 35a2f86e29b700a4
+>  Source RPM  : xz-5.6.1-1.1.src.rpm
+>  Build Date  : Sun Mar 10 12:43:13 2024
+>  ..
+>  
+>  $ rpm -q xz --changelog | head -20
+>  
+>  * Sun Mar 10 2024 Andreas Stieger <andreas.stieger@gmx.de>
+>  - update to 5.6.1:
+>    * liblzma: Fix start-up crashes with -fprofile-generate
+>    * liblzma: Fix false positive invalid write Valgrind report
+>    * xz: Change the messages for thread reduction due to memory
+>      constraints to only appear under the highest verbosity level
+>  ...
+> ```
+
 Downloaded and flashed to USB stick:
 - page: https://en.opensuse.org/Portal:MicroOS/Downloads
 - ISO: https://download.opensuse.org/tumbleweed/iso/openSUSE-MicroOS-DVD-x86_64-Current.iso

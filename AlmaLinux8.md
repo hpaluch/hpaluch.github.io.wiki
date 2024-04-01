@@ -73,6 +73,11 @@ rpmbuild -ba ~/rpmbuild/SPECS/mc.spec
 # rpms stored to ~/rpmbuild/SRPMS/ and ~/rpmbuild/RPMS/x86_64/
 ```
 
+Or you can enable `powertools` (and its deps) repo permamently with:
+```shell
+sudo dnf config-manager --enable powertools
+```
+
 # Firewalld
 
 Firewalld (CLI `firewall-cmd`) has its own logic that makes things difficult:
