@@ -1,10 +1,10 @@
 # NuttX
 
-> Status: early work in progress
+> Status: just programmed STM32 NUCLEO-F767ZI board (Nucleo 144 series???)
 
 NuttX is popular RT system for small embedded controllers (for example STM32 Cortex-M family).
 
-What is even more important there exists open source Simulink clone called "pysimCoder" which
+Also there exists open source Simulink clone called "pysimCoder" which
 is able to generate code for NuttX.
 
 I'm newbie to both projects but I want to learn how control systems are designed.
@@ -39,34 +39,43 @@ sudo apt install \
 # Now we need kconfig (Kernel config - reused for this project) frontends
 sudo apt-get install kconfig-frontends-nox
 
-# Finaly we need to install cross-compilers for Targets:
+# we need to install cross-compilers for Targets:
 sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi
+
+# Programming + usb utilities
+sudo apt-get install openocd usbutils git
 ```
 
-Now we will follow instructions to get required sources from git:
+Common checkout (we will use it as base for different targets):
 ```shell
-mkdir ~/nuttxspace
-cd    ~/nuttxspace
-sudo apt-get install git
+mkdir -p ~/nuttxspace/common
+cd       ~/nuttxspace/common
 git clone https://github.com/apache/nuttx.git nuttx
 git clone https://github.com/apache/nuttx-apps apps
 ```
 
-Building for target:
+Common guide to build for target:
 - following https://nuttx.apache.org/docs/latest/quickstart/compiling_make.html
 
 List available targets:
 ```shell
-cd nuttx
+cd ~/nuttxspace/common/nuttx
 # command below takes lot of time!
 ./tools/configure.sh -L | tee ~/boards.txt
 ```
 
-## Example: STM32F7 Nucleo F767ZI
+## Example for STM32 Nucleo 767ZI board
 
 Target: [STM NUCLEO-F767ZI][STM NUCLEO-F767ZI]
 
-> TODO: I have to bring back my board to test it
+Clone common sources:
+```shell
+mkdir -p ~/nuttxspace/stm32
+cd       ~/nuttxspace/stm32
+# we use ../common to save Internet bandwidth
+git clone ../common/nuttx nuttx
+git clone ../common/apps apps
+```
 
 Here is list for my board STM32 Nucelo F767ZI:
 ```
@@ -84,13 +93,13 @@ on F767ZI board - I don't use it)
 
 Trying:
 ```shell
-cd ~/nuttxspace/nuttx
+cd ~/nuttxspace/stm32/nuttx
 ./tools/configure.sh -l nucleo-144:f767-nsh
 # easy wasy to customize:
 make menuconfig
 ```
 In menu config try:
-- Modifed version from: `https://www.youtube.com/watch?v=heSkSd-_70g`
+- Modified version from: `https://www.youtube.com/watch?v=heSkSd-_70g`
 - Device Drivers -> LED Support:
   - Enable: LED driver
   - Enable: Generic Lower Half LED Driver
@@ -104,31 +113,89 @@ Now you can go to Exit as long as you exit from menuconfig.
 To build binary for target:
 ```shell
 # may take lot of time...
-make
+time make
 ```
-Above command should build target bitstream: `nuttx.bin`
+Above command should build target ELF file: `nuttx` (unlike example in guide there is
+no longer extension `.elf`)
 
 Flashing
 - https://nuttx.apache.org/docs/latest/quickstart/running.html
+
+
+We will follow https://elinux.org/Accessing_Devices_without_Sudo
+to grant `openocd` USB access without root privileges:
+- Debian already contains group `plugdev` so just add your user to it:
+  ```shell
+  $ sudo /usr/sbin/usermod -G plugdev -a $USER
+  ```
+- now logout and login to ensure that you are member of group `plugdev`
+- try command `id` or `groups` and notice if output contains group `plugdev`
+- now connect your Nucleo board to PC - so we can see idVendor and idProduct
+- find Vendor:Product IDs:
+  ```shell
+  $ lsusb | fgrep ST-LINK
+
+  Bus 002 Device 002: ID 0483:374b STMicroelectronics ST-LINK/V2.1
+  ```
+- in our case `idVendor=0x483`, `idProduct=0x374b`
+- create `/etc/udev/rules.d/10-st-link.rules` with content:
+  ```
+  # Enable group "plugdev" to access ST-LINK V2 programmer
+  ATTRS{idProduct}=="0x374b", ATTRS{idVendor}=="0x483", MODE="660", GROUP="plugdev"
+  ```
+- reload rules with:
+  ```shell
+  sudo udevadm trigger
+  ```
+- now again recall Bus and Device number:
+  ```shell
+  $ lsusb | fgrep ST-LINK
+
+  Bus 002 Device 002: ID 0483:374b STMicroelectronics ST-LINK/V2.1
+  ```
+- examine (in our case Bus=002, Device=002) device directory:
+  ```shell
+  $ ls -l /dev/bus/usb/002/002 
+
+  crw-rw---- 1 root plugdev 189, 129 Apr  2 16:00 /dev/bus/usb/002/002
+  ```
+- notice that group is now `plugdev` and group has read-write (rw) permissions.
+
+Now run `picocom` to see bootup messages:
+
 ```shell
-sudo apt-get install openocd
+# in my case /dev/ttyACM0 already granted access to group "plugdev"
+picocom -b 115200 /dev/ttyACM0
 ```
 
-And then:
+
+And then program board with:
 ```shell
-cd ~/nuttxspace/nuttx/
-# TODO: verify
-# files are under: /usr/share/openocd/scripts
-# Note that for STM32F7 we have to use stm32f7x.cfg instead of stm32f1x.cfg!
-# However stlink-v2 is same (ST Link V2 programmer)
-openocd -f interface/stlink-v2.cfg -f target/stm32f7x.cfg -c 'init' \
-  -c 'program nuttx/nuttx.bin verify reset' -c 'shutdown'
+cd ~/nuttxspace/stm32/nuttx/
+openocd -f board/st_nucleo_f7.cfg -c init -c 'program nuttx verify reset' -c shutdown
 ```
 
-TODO: Console:
-```shell
-picocom -b 115200 /dev/ttyUSB0
+Important!
+- must use ELF binary (`nuttx`) NOT `nuttx.bin` - otherwise one has to manually
+  set flash address etc - see https://stackoverflow.com/questions/49076490/no-flash-bank-found-for-address-0x00000000
+
+Congratulations! You should see NSH on your picocom console:
 ```
+NuttShell (NSH) NuttX-12.5.0-RC0
+nsh> uptime
+00:03:52 up  0:03, load average: 0.00, 0.00, 0.00
+```
+
+Problem:
+- there is no `/dev/userleds` device
+  ```
+  nsh> ls /dev
+
+  /dev:
+   console
+   null
+   ttyS0
+  ```
 
 ## Example: pic32mx
 
@@ -154,8 +221,8 @@ Trying:
 mkdir ~/nuttxspace/pic32mx
 cd ~/nuttxspace/pic32mx
 # trick to save bandwidth:
-git clone  ~/nuttxspace/apps
-git clone  ~/nuttxspace/nuttx
+git clone  ../common/apps
+git clone  ../common/nuttx
 ```
 
 Actually most close board is here:
