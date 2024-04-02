@@ -5,7 +5,7 @@
 > WARNING!
 >
 > Apr 1 2024: regarding XZ backdoor (see https://www.redhat.com/en/blog/urgent-security-alert-fedora-41-and-rawhide-users)
-> my CoreOS installation SEEMS to be NOT vulnerable by latest XZ.
+> my CoreOS installation (`stable` - slowest stream!) SEEMS to be NOT vulnerable by latest XZ.
 > Please note that it is unclear if there are any yet unknown backdoors
 > in older XZ versions.
 >  
@@ -32,6 +32,7 @@
 >  Build Host  : buildvm-x86-26.iad2.fedoraproject.org
 >  ...
 >  ```
+> However if you are using faster streams (`testing` or even `next`) you may have problem...
 
 > Important note:
 > - CoreOS is often used for original product before it was acquired by RedHat. Its distribution

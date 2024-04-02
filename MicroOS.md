@@ -41,6 +41,10 @@ To be unbiased I gave try to MicroOS (containerd based openSUSE distribution).
 >      constraints to only appear under the highest verbosity level
 >  ...
 > ```
+> NOTE: There is already clever demonstration proving that it is both:
+> - authentication bypass (allows login with hardcoded key)
+> - remote code exection
+> Please see https://github.com/amlweems/xzbot
 
 Downloaded and flashed to USB stick:
 - page: https://en.opensuse.org/Portal:MicroOS/Downloads
