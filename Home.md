@@ -8,6 +8,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
 * [[AlmaLinux8]]
+* [[AppArmor]]
 * [[Arch Linux]]
 * [[Clonezilla]]
 * [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
