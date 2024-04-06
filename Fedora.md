@@ -5,9 +5,33 @@
 Installed Fedora 39 in default GUI as VM under Proxmox in UEFI
 mode (I use UEFI because one bare-metal machine uses UEFI).
 
-WARNING! Fedora 39 was extremely slow (both GUI and CLI and both as VM and bare metail).
+> Speeding up Fedora 39 Workstation Installation under Proxmox VE + SPICE console:
+>
+> In my case Fedora 39 Workstation installation took forever (package installation was acceptable
+> but following system configuration took more than 1 hour).
+> 
+> Why? Because in case of SPICE under Proxmox VE it will run as gnome-shell Wayland with XWayland emulation.
+> Thus both `gnome-shell` and overloaded kernel DRI eat basically all CPU cycles causing saturated kernel
+> (system) and user CPU.
+>
+> You can verify this by simply pressing Alt-F2 while installing Fedora Workstation - dialog
+> "Run Command" Should appear - fill-in `gnome-terminal` and press ENTER. Then run `top` in terminal.
+>
+> In my case there was horrible scene - where `gnome-shell` + overloaded DRI kernel processes
+> saturated VM to around 350% (load average around 3.5) - so for example `dracut` will take forever to finish
+> creation of initrd. Poor `dracut` was unable to grab more than 3% of CPU (even when I tried to renice
+> `gnome-shell` to provide space)....
+>
+> Workaround: press directly Ctrl-Alt-F3 (or use keyboard menu in SPICE console if needed) to witch
+> back from GUI to normal console. Login prompt should appear. Enter username `liveuser` (no password needed).
+> Now run `top` - and watch CPU usage - dracut should be finally able to finish in reasonable time...
+>
+> Once you see that there is no `dracut` and no `pigz` it should be safe to use Ctrl-Alt-F2 to switch back
+> to `gnome-shell` GUI and finish installation by pressing Reboot button...
+
+WARNING! Fedora 39 was extremely slow (both GUI and CLI and both as VM and bare metal).
 For example just `dnf search ANYTHING` caused Python process to eat all CPU for several minutes (!).
-I _think_ that these two things helped to restore normal peformance.
+I _think_ that these two things helped to restore normal performance.
 
 1. Disable CPU mitigations using:
    ```shell
