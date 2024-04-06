@@ -185,7 +185,7 @@ type=AVC msg=audit(04/06/24 10:04:35.435:225) : \
  apparmor=DENIED operation=open profile=xz name=/home/ansible/test2.bin \
  pid=1178 comm=xz requested_mask=r denied_mask=r fsuid=ansible ouid=ansible 
 ```
-See https://lists.ubuntu.com/archives/apparmor/2024-February/013091.html
+See https://bugs.launchpad.net/ubuntu/+source/audit/+bug/1117804
 
 # Questions
 
