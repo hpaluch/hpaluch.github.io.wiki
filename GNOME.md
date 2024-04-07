@@ -159,9 +159,27 @@ Even when you disable Location tracking on First boot wizard, GNOME will happily
   sudo systemctl mask geoclue
   ```
   - here is list of issues that were ignored using vicious excuses:
+  - https://gitlab.freedesktop.org/geoclue/geoclue/-/issues/111
   - https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/805
   - https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/964
 - and reboot
 
 
+Above issue
+- https://gitlab.freedesktop.org/geoclue/geoclue/-/issues/111
+- https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=924516
+is very useful as it shows several ways how to track specific application if it make connection
+
+a) iptables variant:
+   - setup `iptables -A OUTPUT -m owner --gid-owner geoclue`
+   - after a while show output usage statistics: `iptables -nvxL OUTPUT`
+b) nfatbles:
+   - run these commands:
+   ```shell
+   nft add table inet geoclue
+   nft "add chain inet geoclue geoclue { type filter hook output priority 0; }"
+   nft add rule inet geoclue geoclue skuid geoclue counter
+   ```
+   - after a while run `nft list rulese` and watch for `skuid "geoclue" ... packets X bytes X`
+   - if X is not zero it means that process in `geoclue` group made output connections...
 
