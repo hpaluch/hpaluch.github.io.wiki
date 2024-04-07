@@ -10,7 +10,7 @@ mode (I use UEFI because one bare-metal machine uses UEFI).
 > In my case Fedora 39 Workstation installation took forever (package installation was acceptable
 > but following system configuration took more than 1 hour).
 > 
-> Why? Because in case of SPICE under Proxmox VE it will run as gnome-shell Wayland with XWayland emulation.
+> Why? Because in case of SPICE under Proxmox VE it will run as gnome-shell Wayland in software mode.
 > Thus both `gnome-shell` and overloaded kernel DRI eat basically all CPU cycles causing saturated kernel
 > (system) and user CPU.
 >
@@ -42,7 +42,7 @@ I _think_ that these two things helped to restore normal performance.
    sudo dnf remove zram-generator zram-generator-defaults
    ```
 3. Finally reboot using `sudo reboot`
-4. In my case it helped to restore acceptable peformance of Fedora...
+4. In my case it helped to restore acceptable performance of Fedora...
 
 Optional: GRUB adjustemnt - I want to see boot messages:
 ```shell
@@ -104,16 +104,38 @@ dnf remove sssd\*
 # (binutils contains "strip" commands that removes debug and other data)
 dnf install dracut-squash binutils
 ```
+- WARNING - if you remove `sssd` you have to also comment-out all references to it
+ under `/etc/pam.d/*` !
 
 Enabling ZSTD for dracut:
 - install ztsd:
   ```shell
   dnf install zstd
   ```
-- create custom file `` with content:
+- create custom file `/etc/dracut.conf.d/custom.conf` with content:
   ```
-  INITRD_COMPRESS=zstd
+  compress="zstd"
   ```
+- WARNING! Even if I regenerate initramfs with `dracut -fv` the
+  command below:
+  ```shell
+  $ file /boot/initramfs-`uname -r`.img
+  
+  /boot/initramfs-6.5.6-300.fc39.x86_64.img: ASCII cpio archive (SVR4 with no CRC)
+  ```
+- still shows CPIO archive (no compression)...
+
+# GNOME tracks your location
+
+Private:
+- even if you disable Location services on GNOME "first run wizard" it will happily ignore you and still
+  call location services (DNS query `location.services.mozilla.com`)
+- see [[GNOME]] how to disable `geoclue` service.
+
+But in case of Fedora - even after reboot GNOME is still contacting `fedoraproject.org` several times.
+- Not sure if it is same as: https://discussion.fedoraproject.org/t/gnome-shells-outbound-connections-what-and-how-to-stop/73014/16
+
+# Using sway
 
 The only way to make F39 speed acceptable was to use rather Sway (simplest Wayland "compositor" = "X-Server" and Window Manager in one process).
 And there is nice swaybar in `/usr/share/sway/config.d/90-bar.conf`

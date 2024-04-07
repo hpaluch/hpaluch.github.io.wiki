@@ -38,6 +38,15 @@ How to stop automount (I have several disks with lot of volumes, so it is really
   gsettings set org.gnome.desktop.media-handling automount-open false
   sudo systemctl restart gdm
   ```
+- or better way (from same RedHat page):
+  - create file `/etc/dconf/db/local.d/00-media-automount` with contents:
+    ```ini
+    [org/gnome/desktop/media-handling]
+    automount=false
+    automount-open=false
+    ```
+  - and then call as root `dconf update`
+
 # Fedora 39 GNOME tweaks
 
 Always install at least these tools:
@@ -140,5 +149,19 @@ For details see:
 - https://bugzilla.gnome.org/show_bug.cgi?id=762247
 - https://gitlab.gnome.org/GNOME/gnome-terminal/-/issues/201
 - https://gitlab.gnome.org/GNOME/vte/-/issues/323
+
+# GNOME tracks your location
+
+Even when you disable Location tracking on First boot wizard, GNOME will happily ignore it(!)
+- see https://discourse.gnome.org/t/what-s-using-location-services/12848/3
+- recommended to mask it:
+  ```shell
+  sudo systemctl mask geoclue
+  ```
+  - here is list of issues that were ignored using vicious excuses:
+  - https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/805
+  - https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/964
+- and reboot
+
 
 
