@@ -16,6 +16,7 @@ Here shall be published my tips manuals and tutorials.
 * [[GNOME]]
 * [[MicroOS]]
 * [[CoreOS]]
+* [[TcpDump]]
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
@@ -216,6 +217,7 @@ Here shall be published my tips manuals and tutorials.
   * [[ZFS]]
 
 * Virtualization
+  * [[LibVirt]]
   * [[Install Windows7 on KVM Qemu]]
   * [[Linux guest under KVM]]
   * [[PVE Proxmox Tips]]
