@@ -179,6 +179,11 @@ And reloaded it with `systemctl restart systemd-sysctl`
 NF tables is replacement of all existing Linux kernel firewalls (iptables, ip6tables, ebtables,...).
 It is poorly documented (as most stuff today) with rather incomplete examples.
 
+> WARNING!
+>
+> Direct use of nftables (`/etc/nftables.conf`)  clashes with libvirt - you have
+> to rather use `firewalld` package that is well integrated with libvirt.
+
 To use nftables on Arch Linux you have to install first:
 ```bash
 pacman -S nftables
@@ -506,7 +511,12 @@ I have to install Chromium (open-source base for Chrome):
 sudo pacman -S --needed chromium
 ```
 
-= Resources
+# Tips
+
+If you clone or transfer Arch filesystem to another hardware or another filesystem you have
+to regenerate initrd with additional `-P` (presets) option, e.g., `mkinitcpio -P`
+
+# Resources
 
 * Infrastructure
   - nice overview: https://wiki.archlinux.org/title/DeveloperWiki:Staff_Services
