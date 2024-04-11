@@ -150,3 +150,18 @@ bar {
 }
 ```
 
+# SELinux - recovery
+
+It may easily happen, for example when cloning Fedora with plain `cpio`, there there will be missing SELinux
+contexts required for proper SELinux operation. Here is trick how to relabel otherwise unbootable filesystem
+(enforce mode will quickly panic because missing critical permissions):
+
+1. Boot kernel with `selinux=0` which completely disables SELinux. Now run `fixfiles ‐F onboot` (it will
+   create file `/.autorelabel` telling boot scripts to relabel filesystem) and reboot
+2. On reboot, boot kernel with `enforcing=0` parameter - this will enable SELinux in *permissive* mode - it is required
+   to provide API to relabel filesystem (but we still may not use enforcing mode, because of missing permissions).
+   The system may appear to hang, but it actually relabels whole filesystem - at the end it will automatically
+   reboot.
+3. Now just boot Fedora/SELinux normally - it should work again in fully enforcing mode.
+
+
