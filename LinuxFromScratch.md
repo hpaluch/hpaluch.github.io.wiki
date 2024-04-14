@@ -76,7 +76,7 @@ OK: nproc reports 4 logical cores are available
 Setup chroot:
 - in my case I cross-build in chroot - I will later create .tar and unpack it on real target
 - I use Azure VM of type `Standard_E4bds_v5` which has local temporary storage mounted under `/mnt`
-- here is my script `recreate_mnt.sh` that umount `/mnt` and mount it as `/mnt/build_dir` (required by LFS):
+- here is my script `recreate_mnt.sh` that u(n)mounts `/mnt` and mounts it as `/mnt/build_dir` (required by LFS):
 
 ```shell
 #!/bin/bash
@@ -97,7 +97,7 @@ sudo chown $USER /mnt/build_dir
 exit 0
 ```
 
-Now we have to install additional requirements for BLFS:
+Now we have to install additional requirements for ALFS:
 ```shell
 sudo apt-get install docbook-xml docbook-xsl git-core
 ```
@@ -107,8 +107,30 @@ mkdir -p ~/projects
 cd ~/projects/
 git clone https://git.linuxfromscratch.org/jhalfs.git
 cd jhalfs
+git branch -v
+#   * trunk d3df258 Adapt packInstall.sh.porg to xdg-utils location
 make menuconfig
 ```
+
+WARNING! If you plan to run LFS on different CPU models (my case) you have to
+disable GMP optimizations:
+- from https://www.linuxfromscratch.org/lfs/view/stable/chapter08/gmp.html
+- apply this patch:
+
+```diff
+diff -u /mnt/build_dir/jhalfs/lfs-commands/chapter08/819-gmp{.orig,}
+--- /mnt/build_dir/jhalfs/lfs-commands/chapter08/819-gmp.orig	2024-04-14 08:18:15.843374261 +0000
++++ /mnt/build_dir/jhalfs/lfs-commands/chapter08/819-gmp	2024-04-14 08:20:30.882635238 +0000
+@@ -37,6 +37,7 @@
+ ./configure --prefix=/usr    \
+             --enable-cxx     \
+             --disable-static \
++	    --host=none-linux-gnu \
+             --docdir=/usr/share/doc/gmp-6.3.0
+ make
+ make html
+```
+Only then start build under `/mnt/build_dir/jhalfs`
 
 TODO 
 
@@ -176,43 +198,7 @@ Setup user for building:
 passwd lfs
 ```
 
-Building GRUB - neede to load kernel:
-- find URL on: https://www.linuxfromscratch.org/lfs/view/stable/chapter03/packages.html
--  in my case:
-```shell
-su - lfs
-mkdir -p ~/sources
-```
-
-On Host use `curl` or `wget`:
-```shell
-# on Host
-cd /mnt/build_dir/home/lfs/sources/
-curl -fLO https://ftp.gnu.org/gnu/grub/grub-2.12.tar.xz
-md5sum -b grub-2.12.tar.xz 
-
-60c564b1bdc39d8e43b3aab4bc0fb140 *grub-2.12.tar.xz
-```
-
-Now we have to follow:
-- https://www.linuxfromscratch.org/lfs/view/stable/chapter08/grub.html
-
-Back in chroot
-```shell
-# in chroot as lfs user:
-cd ~/sources
-tar xf grub-2.12.tar.xz 
-cd grub-2.12
-echo depends bli part_gpt > grub-core/extra_deps.lst 
-./configure --prefix=/usr          \
-            --sysconfdir=/etc      \
-            --disable-efiemu       \
-            --disable-werror
-make
-# now exit back from lfs user to root in chroot:
-cd /home/lfs/sources/grub-2.12
-```
-
+NOTE: I don't build grub - it is already done when you enable BLFS build.
 
 In chroot create `/usr/sbin/mkiniramfs`
 - following: https://www.linuxfromscratch.org/blfs/view/12.1/postlfs/initramfs.html
@@ -281,3 +267,10 @@ Here is my example `/boot/grub/grub.cfg`
 ```
 xxxx
 ```
+
+Initrd NOTE:
+- I have to manually load disk driver in `/usr/share/mkinitramfs/init.in`
+  - for AHCI I added there `modprobe ahci`
+  - for VirtIO SCSI Q35 I added there `modprobe virtio_pci`
+- also you may need to append `rootdelay=5` to kernel boot parameters in `/boot/grub/grub.cfg`
+
