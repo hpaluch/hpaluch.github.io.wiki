@@ -21,7 +21,7 @@ without knowing that something is wrong.
 
 ALFS Homepage: https://www.linuxfromscratch.org/alfs/
 
-Here is my incubating project - wit my configs:
+Here is my incubating project - with my configs:
 - https://github.com/hpaluch/lfs-files
 
 Quick Setup:
