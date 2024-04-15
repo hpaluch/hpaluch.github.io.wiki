@@ -10,15 +10,19 @@ Normally you also need at least part of BLFS (Beyond LFS) - because there are im
 tools including Dhcp client, SSH Server, curl, git, wget, ...
 
 
-Automated LFS: It uses clever idea to extract scripts from Handbooks (which are written in XML Docbook)
-and run them from generated Makefiles. It is also used by LFS team to verify that instructions
-in LFS book are correct.
+Automated LFS: It uses clever idea to extract scripts from Handbooks (which are
+written in XML Docbook) and run them from generated Makefiles. It is also used
+by LFS team to verify that instructions in LFS book are correct.
 
-I thing that using ALFS is currently only sane way to start, because otherwise to just start
-you have to download around 98 packages(!) + several patches. Trying to clicking on all links
-in book - I have no such patience...
+I thing that using ALFS is currently only sane way to start, because otherwise
+you have to correctly copy & paste around 90 build and install commands. It is
+to easy to miss something or sometimes too smart terminal will change commands
+without knowing that something is wrong.
 
 ALFS Homepage: https://www.linuxfromscratch.org/alfs/
+
+Here is my incubating project - wit my configs:
+- https://github.com/hpaluch/lfs-files
 
 Quick Setup:
 - host: Debian 12
