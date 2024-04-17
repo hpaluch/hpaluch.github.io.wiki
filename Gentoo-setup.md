@@ -300,7 +300,7 @@ Installing various programs:
 # run on Build server first with -an:
 emerge -an sys-fs/ncdu app-portage/gentoolkit app-editors/vim app-misc/mc app-admin/sudo \
   app-misc/tmux app-admin/sysstat sys-apps/smartmontools \
-  net-misc/dhcpcd app-admin/syslog-ng sys-process/cronie app-shells/bash-completion \
+  net-misc/dhcpcd app-admin/rsyslog sys-process/cronie app-shells/bash-completion \
   sys-process/lsof
 # repeate with additional -gk on Client machine:
 emerge -angk ...
@@ -350,7 +350,7 @@ In chroot ensure that neede services will start:
 ```shell
 # run in Target chroot
 rc-update add dhcpcd default
-rc-update add syslog-ng default
+rc-update add rsyslog default
 rc-update add sshd default
 ```
 
