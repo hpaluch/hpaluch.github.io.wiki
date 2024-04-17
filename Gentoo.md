@@ -323,6 +323,13 @@ rc-update add alsasound boot
 emerge -an media-sound/mpg123
 ```
 
+WARNING! Currently these addition to `/etc/portage/package.use/custom` are needed:
+
+```
+media-plugins/mpg123-output-plugins -haptic -sdl
+media-sound/mpg123 -haptic -sdl
+```
+
 Remember to add yourself to `audio` group:
 ```shell
 sudo usermod -G audio -a USERNAME
