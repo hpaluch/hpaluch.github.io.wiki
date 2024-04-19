@@ -9,6 +9,10 @@ Homepage:
 Normally you also need at least part of BLFS (Beyond LFS) - because there are important
 tools including Dhcp client, SSH Server, curl, git, wget, ...
 
+> Generating PDF manuals:
+>
+> It is quite easy on Fedora 39 - see top of my page [[Fedora]]. Otherwise it is
+> lot of effort on (B)LFS because you need working Java (FOP that generates PDF is written in Java)
 
 Automated LFS: It uses clever idea to extract scripts from Handbooks (which are
 written in XML Docbook) and run them from generated Makefiles. It is also used

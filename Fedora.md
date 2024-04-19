@@ -1,5 +1,98 @@
 # Fedora Notes
 
+# Fedora 39 Server notes
+
+WARNING! In my case Fedora installed useless grub manager called `sdubby`.
+It is absolutely useless in BIOS mode - because it is hardcoded to to support EFI/systemd-boot only.
+So I have to replace it with standard `grubby` using:
+
+```shell
+dnf install --allowerasing grubby
+```
+
+Hoping that it is bug (not ill intention):
+>
+> https://bugzilla.redhat.com/show_bug.cgi?id=2243872#c72
+>
+> > I thought with this bug resolved, grubby instead of sdubby will be installed by default.
+> > But it's not true for all cases. Currently a clean install of Fedora-Server-dvd-x86_64-40-20240314.n.0
+> > will install sdubby but Fedora-Server-dvd-x86_64-39-1.5 has grubby installed.
+> > And I tried install Fedora 39, 40 and 41 on beaker machines, all cases have sdubby installed.
+
+
+Then I could finally remove bloat arguments using commands:
+
+```shell
+dnf install --allowerasing grubby
+grubby --update-kernel=ALL --remove-args=resume=UUID=YOUR_UUID_HERE
+```
+
+And add few optimizations:
+
+```shell
+# disable nagging disk resume (what's the use on Fedora *Server*???)
+grubby --update-kernel=ALL --args=noresume
+# disable mitigations to get back normal performance on Opteron G2
+grubby --update-kernel=ALL --args=mitigations=off
+# stop stupid renaming of network cards
+grubby --update-kernel=ALL --args=net.ifnames=0
+# if you don't need GUI:
+grubby --update-kernel=ALL --args=nomodeset
+```
+WARNING! When using `net.ifnames=0` you should also rename files
+and their content in `/etc/NetworkManager/system-connections` (!).
+Only then you may reboot...
+
+Set proper default editor:
+```shell
+dnf install --allowerasing vim-default-editor
+```
+
+# Translating LFS docbook
+
+Trying to build HTML and pdf version of these docbooks:
+- https://www.linuxfromscratch.org/lfs/download.html
+
+Have to install these RPMs:
+```shell
+dnf install git-lfs java-17-openjdk-headless \
+    make libxslt tidy docbook5-schemas \
+    docbook5-style-xsl xml-common \
+    docbook-dtds docbook-style-xsl docbook5-style-xsl 
+```
+
+Controversial:
+- for PDF generation you can install fop just with `dnf install fop`
+- but it will install lot of mad dependencise (including pipewire for sound support!)
+- I rather downloaded tar.gz from https://xmlgraphics.apache.org/fop/download.html
+  and unpacked it into /opt
+
+Start is easy:
+```shell
+mkdir -p ~/projects
+cd ~/projects
+git clone https://git.linuxfromscratch.org/lfs.git lfs-git
+cd lfs-git/
+make book
+# TODO: warning: 
+# stylesheets/lfs-xsl/lfs-l10n.xml:2: warning: failed to load external entity "http://cdn.docbook.org/release/xsl-nons/current/common/l10n.dtd"
+# l:i18n SYSTEM "http://cdn.docbook.org/release/xsl-nons/current/common/l10n.dtd"
+# above is include in: docbook-style-xsl
+
+# PDF version of LFS Book:
+/opt/fop-2.9/fop/fop --help
+PATH=/opt/fop-2.9/fop:$PATH make pdf
+# look on: ~/public_html/lfs-book/LFS-BOOK.pdf
+
+# Now trying BLFS:
+cd ~/projects/
+git clone https://git.linuxfromscratch.org/blfs.git blfs-git
+cd blfs-git/
+make html
+# TODO: missing pdf target
+```
+
+
 # Fedora 39
 
 Installed Fedora 39 in default GUI as VM under Proxmox in UEFI
