@@ -150,6 +150,20 @@ For details see:
 - https://gitlab.gnome.org/GNOME/gnome-terminal/-/issues/201
 - https://gitlab.gnome.org/GNOME/vte/-/issues/323
 
+I found two ways how to allow bold fonts in GNOME.
+
+1. Install better terminal:
+   ```shell
+   dnf install xfce4-terminal
+   ```
+   Problem fixed! There is even icon - so you can add this sane terminal Icon to your Dash.
+
+2. Set Bold Monospace font in Gnome Tweaks:
+   - install: `dnf install gnome-tweaks terminus-fonts`
+   - run Tweaks and: select Fonts -> Monospace Font -> Terminus bold
+   - ensure that GNOME Terminal use "System settings" - in that case it will not filter out
+     bold fonts(!)
+
 # GNOME tracks your location
 
 Even when you disable Location tracking on First boot wizard, GNOME will happily ignore it(!)
@@ -183,3 +197,10 @@ b) nfatbles:
    - after a while run `nft list rulese` and watch for `skuid "geoclue" ... packets X bytes X`
    - if X is not zero it means that process in `geoclue` group made output connections...
 
+Disable suspend
+- I have old desktop (so always on AC power)
+- but GNOME insists on Suspend
+- solution here: https://unix.stackexchange.com/questions/36477/how-do-i-prevent-gnome-suspending-while-i-finish-a-compilation-job
+  ```shell
+  gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 0
+  ```
