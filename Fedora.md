@@ -18,7 +18,11 @@ Hoping that it is bug (not ill intention):
 > > But it's not true for all cases. Currently a clean install of Fedora-Server-dvd-x86_64-40-20240314.n.0
 > > will install sdubby but Fedora-Server-dvd-x86_64-39-1.5 has grubby installed.
 > > And I tried install Fedora 39, 40 and 41 on beaker machines, all cases have sdubby installed.
+>
+> Added comment there: https://bugzilla.redhat.com/show_bug.cgi?id=2243872#c75
 
+TIP: There are now my optimization scripts
+available on: https://github.com/hpaluch/fedora-files
 
 Then I could finally remove bloat arguments using commands:
 
@@ -47,6 +51,12 @@ Set proper default editor:
 ```shell
 dnf install --allowerasing vim-default-editor
 ```
+
+Security issue:
+- systemd-resolved listens globally on udp/5355
+- solution offered there: https://serverfault.com/questions/859038/what-does-the-systemd-resolved-service-do-and-does-it-need-to-listen-on-all-inte
+- setting `LLMNR=no` in `/etc/systemd/resolved.conf`
+- followed by `systemctl restart systemd-resolved`
 
 # Translating LFS docbook
 
@@ -257,4 +267,78 @@ contexts required for proper SELinux operation. Here is trick how to relabel oth
    reboot.
 3. Now just boot Fedora/SELinux normally - it should work again in fully enforcing mode.
 
+# Tracing DNS
+
+There are 2 options with systemd-resolverd:
+- https://askubuntu.com/questions/1401547/how-can-i-identify-detailed-dns-behavior-with-systemd
+  `resolvectl log-level debug`
+- https://unix.stackexchange.com/questions/328131/how-to-troubleshoot-dns-with-systemd-resolved
+  use `systemctl edit systemd-resolved` and append:
+  ```ini
+  [Service]
+  Environment=SYSTEMD_LOG_LEVEL=debug
+  ```
+  and restart with `systemctl restart systemd-resolved`
+- then you can try `journalctl -u systemd-resolved | fgrep 'IN A'`
+
+# Is Fedora rolling?
+
+Although Fedora is NOT rolling distribution I was surprised by so many upgrades
+- last updates installed on 2024-04-07
+- tis upgrade run on: 2024-04-21
+- see:
+  ```shell
+  $ fgrep `date '+%Y-%m-%d'` /var/log/dnf.log | fgrep Upgraded | wc -l
+
+  777
+  ```
+- 777 packages are upgraded!
+- when looked into changelog of `wget`
+  ```shell
+  $ rpm -q --changelog  wget | head
+
+  * Tue Mar 05 2024 Michal Ruprich <mruprich@redhat.com> - 1.21.4-1
+  - New version 1.21.4
+  
+  * Sat Jul 22 2023 Fedora Release Engineering <releng@fedoraproject.org> - 1.21.3-7
+  - Rebuilt for https://fedoraproject.org/wiki/Fedora_39_Mass_Rebuild
+  ```
+- that is interesting (but not primary reason for upgrade)
+- another interesting URL: https://kojipkgs.fedoraproject.org/mass-rebuild/
+- found it there: https://koji.fedoraproject.org/koji/buildinfo?buildID=2415437
+
+Sometimes I'm right confused, because:
+- package `qemu-audio-spice`
+- upgrade log:
+  ```
+  2024-04-21T15:23:56+0200 SUBDEBUG Upgrade: qemu-audio-spice-2:8.1.3-5.fc39.x86_64
+  2024-04-21T15:31:20+0200 SUBDEBUG Upgraded: qemu-audio-spice-2:8.1.0-1.fc39.x86_64
+  ```
+- changelog:
+  ```
+  * Mon Apr 08 2024 Cole Robinson <crobinso@redhat.com> - 8.1.3-5
+  - Fix some qemu-user-static usage (bz 2256916)
+  
+  * Wed Feb 21 2024 Richard W.M. Jones <rjones@redhat.com> - 2:8.1.3-4
+  - Fix user-emulation of FIFREEZE and FITHAW ioctls
+  
+  * Tue Feb 13 2024 Mauro Matteo Cascella <mcascell@redhat.com> - 2:8.1.3-3
+  - Stack buffer overflow in virtio_net_flush_tx (CVE-2023-6693) (rhbz#2256436)
+  
+  * Tue Jan 23 2024 Paolo Bonzini <pbonzini@redhat.com> - 8.1.3-2
+  - Workaround upstream issue 2092
+  
+  * Tue Nov 28 2023 Cole Robinson <crobinso@redhat.com> - 8.1.3-1
+  - Rebase to qemu 8.1.3
+  
+  * Tue Sep 26 2023 Cole Robinson <crobinso@redhat.com> - 8.1.1-1
+  - Rebase to qemu 8.1.1
+  
+  * Thu Aug 24 2023 Cole Robinson <crobinso@redhat.com> - 8.1.0-2
+  - Make qemu-docs noarch
+  
+  * Wed Aug 23 2023 Cole Robinson <crobinso@redhat.com> - 8.1.0-1
+  - Rebase to qemu 8.1.0 GA
+  ```
+- so sudden jump from 8.1.0-1 released in Aug 23, 2023 to 8.1.3-5 released in Apr 08, 2024
 
