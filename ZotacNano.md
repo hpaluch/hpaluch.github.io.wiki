@@ -76,4 +76,22 @@ Trying to disable microcode by following Gentoo :-) manual:
 Also installed `zypper in acpid` to ensure that system (if not frozen) will attempt
 shutdown when Power button is pressed.
 
+# Font corruption
 
+Found some similar issues:
+
+- Available GTK/GDK debug options https://docs.gtk.org/gtk4/running.html
+- `GTK4 apps render badly on VirtualBox with 3D acceleration passthrough enabled`: https://bugzilla.redhat.com/show_bug.cgi?id=2274930
+
+Some examples:
+```shell
+$ GDK_BACKEND=help /usr/bin/gnome-terminal
+
+Supported GDK backends: wayland x11 broadway
+
+No output:
+GSK_RENDERER=help /usr/bin/gnome-terminal
+GSK_DEBUG=renderer /usr/bin/gnome-terminal
+GSK_DEBUG=opengl /usr/bin/gnome-terminal
+GSK_DEBUG=vulkan /usr/bin/gnome-terminal
+```
