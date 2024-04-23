@@ -32,6 +32,29 @@ What is different:
 - `emerge-webrsync` is replaced with `ego sync`
 - grub configuration is updated with ` ego boot update`
 
+WARNING! Funtoo is unable to boot from LVM (having root filesystem on LVM) - with prepared
+Debian kernel and initramfs. You have to use genkernel etc, some information is available
+on: https://www.funtoo.org/LVM_Install_Guide
+
+WARNING! There is missing nouveau driver
+in `gnome-stage3-generic_64-next-2024-04-18.tar.xz` (I can't use proprietary nvidia because they dropped
+support of my GT218 card in version 340 - around 10 years ago...). To enable nouveau one has to:
+
+NOTE: Mix-in `gfxcard-nvidia-legacy` it too new for me:
+```
+/var/git/meta-repo/kits/core-gl-kit/profile~mix-ins/gfxcard-nvidia-legacy/package.mask
+# Updated Sep 18 2019 -- use 390.129 or earlier.
+>=x11-drivers/nvidia-kernel-modules-390.130
+>=x11-drivers/nvidia-drivers-390.130
+```
+I need 340 or older...
+
+To enable nouveau we may try:
+```shell
+sudo epro mix-in +gfxcard-nouveau
+sudo emerge -auDN @world
+```
+
 # Builserver
 
 I always use build server (Debian12 host with Funtoo in chroot) to avoid building
@@ -53,6 +76,43 @@ There is official docs regarding building and consuming binary packages:
 Differences from Gentoo:
 - Funtoo uses `/var/cache/portage/packages` instead of `/var/cache/binpkgs`
 
+
+Example (incomplete) build server setup (Debian 12):
+```shell
+# on Debian 12 host
+sudo apt-get update
+sudo apt-get dist-upgrade
+sudo reboot
+# I want to have manual control on system updates:
+sudo systemctl mask apt-daily.timer dpkg-db-backup.timer apt-daily-upgrade.timer \
+     man-db.timer e2scrub_all.timer fstrim.timer
+sudo systemctl stop unattended-upgrades
+sudo apt-get purge unattended-upgrades
+sudo visudo
+# To stop DNS requests: Append: Defaults !fqdn
+# few utilities:
+sudo apt-get install curl mc tmux vim wget
+# prepare filesystem
+sudo mkdir -p /srv/funtoo/funtoo-uni-gnome
+cd /srv/funtoo/funtoo-uni-gnome
+sudo curl -fLO https://build.funtoo.org/next/x86-64bit/generic_64/2024-04-18/gnome-stage3-generic_64-next-2024-04-18.tar.xz
+sudo tar --numeric-owner --xattrs --xattrs-include='*' -xpf gnome-stage3-generic_64-next-2024-04-18.tar.xz
+```
+Our host is Debian (not Funtoo) so we have no `fchroot` available.
+
+Entering chroot - omitted...
+
+In chroot:
+```shell
+# in chroot
+# verify that DNS works:
+nslookup www.google.com
+# setting timezone
+rm -f /etc/localtime
+ln -sf /usr/share/zoneinfo/Europe/Prague /etc/localtime
+date # verify that date shows correct timezone CE(S)T in my example
+```
+
 I'm currently testing this `/etc/portage/make.conf`:
 ```shell
 CFLAGS="-mtune=generic -O2 -pipe"
@@ -68,6 +128,58 @@ EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual
 #EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'acct-*/* virtual/*'"
 #PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
 ```
+
+Typical update & rebuild cycle:
+```shell
+ego sync
+emerge -auDN @world
+```
+
+Oops! On 2024-04-23 hit this bug:
+- app-text/enchant-2.7.0
+- https://bugs.funtoo.org/browse/FL-12292
+- used following hack:
+
+```shell
+cd /var/git/meta-repo/kits/text-kit
+git diff
+```
+Applied diff:
+```diff
+diff --git a/app-text/enchant/enchant-2.7.0.ebuild b/app-text/enchant/enchant-2.7.0.ebuild
+index a8f15bb..50934c1 100644
+--- a/app-text/enchant/enchant-2.7.0.ebuild
++++ b/app-text/enchant/enchant-2.7.0.ebuild
+@@ -31,8 +31,7 @@ BDEPEND="virtual/pkgconfig"
+ 
+ src_configure() {
+        local myconf=(
+-               --disable-static
+-               $(use_enable test relocatable)
++               --disable-static --enable-relocatable
+                $(use_with aspell)
+                $(use_with hunspell)
+                $(use_with nuspell)
+@@ -48,4 +47,4 @@ src_configure() {
+ src_install() {
+        default
+        find "${D}" -name '*.la' -delete || die
+-}
+\ No newline at end of file
++}
+```
+
+And then:
+```shell
+emerge -a app-text/enchant
+emerge -auDN @world
+emerge -an sys-kernel/debian-sources
+# No Op in my case
+emerge -anv linux-firmware
+# No Op in my case
+emerge -an net-firewall/nftables
+```
+
 
 # Fixing ncdu: Illegal instruction
 
