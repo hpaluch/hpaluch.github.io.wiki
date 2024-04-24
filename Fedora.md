@@ -342,3 +342,138 @@ Sometimes I'm right confused, because:
   ```
 - so sudden jump from 8.1.0-1 released in Aug 23, 2023 to 8.1.3-5 released in Apr 08, 2024
 
+# RPM source fetching and development
+
+First install required tools (for building all RPM packages):
+```shell
+dnf install rpmdevtools dnf-utils rpm-build
+```
+
+As non-privileged user setup RPM directories and macros with:
+
+```shell
+# run as non-root user
+rpmdev-setuptree
+```
+
+Now you can download source package (for example source of `systemd`) with:
+
+```shell
+# run as non-root user
+dnf download systemd --source
+```
+
+Now unpack src.rpm with:
+
+```shell
+rpm -ivh systemd-*.src.rpm
+```
+
+Install build dependencies for `systemd` package:
+
+```shell
+sudo yum-builddep systemd
+```
+
+To just unpack sources:
+```shell
+rpmbuild -bp ~/rpmbuild/SPECS/systemd.spec
+
+etting SOURCE_DATE_EPOCH=1709251200
+error: Failed build dependencies:
+	bpftool is needed by systemd-254.10-1.fc39.x86_64
+	xen-devel is needed by systemd-254.10-1.fc39.x86_64
+```
+Ooops, trying to fix it:
+```shell
+sudo dnf install bpftool xen-devel
+rpmbuild -bp ~/rpmbuild/SPECS/systemd.spec
+# Now it should proceed without problems
+```
+
+To build both src and binary RPM, just use:
+```shell
+rpmbuild -ba ~/rpmbuild/SPECS/systemd.spec
+```
+
+# Phantom UARTS in /dev
+
+There are over 30 phantom serial ports under `/dev` which also slows down systemd:
+- https://patchwork.kernel.org/project/linux-omap/patch/1420513785-23660-1-git-send-email-peter@hurleysoftware.com/
+
+Appending boot parameter `8250.nr_uarts=2` will do the trick!
+```shell
+sudo grubby --update-kernel=ALL --args=8250.nr_uarts=2
+```
+After reboot you should see only two devices starting with `/dev/ttyS*` :-)
+
+# BPF quick example
+
+BPF can be used to trace both kernel and user space programs (if they provides tracepoints).
+
+Quick-example - execsnoop:
+- install
+  ```shell
+  sudo dnf install bcc-tools
+  ```
+- now run (ignore warnings):
+  ```shell
+  sudo /usr/share/bcc/tools/execsnoop -xtU
+  ```
+- here is what I see when I log via SSH as `fadmin` user:
+
+```
+7.251   0     sshd             20692   790       0 /usr/sbin/sshd -D -R
+7.418   0     unix_chkpwd      20694   20692     0  fadmin 
+7.525   1000  bash             20696   20695     0 /bin/bash
+7.529   1000  id               20697   20696     0 /usr/bin/id -un
+7.533   1000  hostnamectl      20699   20698     0 /usr/bin/hostnamectl --transient
+7.688   0     systemd-hostnam  20700   1         0 /usr/lib/systemd/systemd-hostnamed
+7.735   1000  grepconf.sh      20701   20696     0 /usr/libexec/grepconf.sh -c
+7.738   1000  grep             20702   20701     0 /usr/bin/grep -qsi ^COLOR.*none /etc/GREP_COLORS
+7.744   1000  dircolors        20704   20703     0 /usr/bin/dircolors --sh /etc/DIR_COLORS
+7.747   1000  grep             20705   20696     0 /usr/bin/grep -qi ^COLOR.*none /etc/DIR_COLORS
+7.751   1000  grepconf.sh      20706   20696     0 /usr/libexec/grepconf.sh -c
+7.754   1000  grep             20707   20706     0 /usr/bin/grep -qsi ^COLOR.*none /etc/GREP_COLORS
+7.757   1000  grepconf.sh      20708   20696     0 /usr/libexec/grepconf.sh -c
+7.760   1000  grep             20709   20708     0 /usr/bin/grep -qsi ^COLOR.*none /etc/GREP_COLORS
+7.766   1000  cat              20711   20710     0 /usr/bin/cat /dev/null /etc/debuginfod/elfutils.urls
+7.766   1000  tr               20712   20710     0 /usr/bin/tr \n  
+7.771   1000  locale           20714   20713     0 /usr/bin/locale
+7.774   1000  sed              20715   20696     0 /usr/bin/sed -r -e s/^[[:blank:]]*([[:upper:]_]+)=([[:print:][:digit:]\._-]+|"[[:print:][:digit:]\._-]+")/export \1=\2/;t;d /etc/locale.conf
+7.781   1000  readlink         20717   20716     0 /usr/bin/readlink /proc/20696/exe
+7.784   1000  basename         20716   20696     0 /usr/bin/basename /usr/bin/bash
+```
+
+So we can see that we spend precious time by parsing colors and other stuff...
+There is also similar example for monitoring open files:
+```shell
+sudo /usr/share/bcc/tools/opensnoop -TUF
+```
+Combining output of both commands you may see that these color checks come
+from `/etc/profile.d/color*.sh`
+
+Or DNS request latencies (latencies of calls like `gethostbyname` and similar)
+```shell
+sudo /usr/share/bcc/tools/gethostlatency 
+TIME      PID     COMM                  LATms HOST
+19:33:46  21122   lynx                   4.92 www.google.com
+19:33:46  21123   lynx                   2.85 www.google.com
+```
+
+Or interesting example - trace TCP Connects + related DNS:
+```shell
+sudo dnf install python3-cachetools python3-dnslib
+# and then
+sudo /usr/share/bcc/tools/tcpconnect -tdU
+
+/virtual/main.c:198:35: error: no member named 'iov' in 'struct iov_iter'
+    if (buflen > msghdr->msg_iter.iov->iov_len)
+```
+Hmmm, not good example...
+
+
+How it is different from `strace` or `ltrace`: - BPF is system wide, while `strace` normally attaches
+only specific process.
+
+
