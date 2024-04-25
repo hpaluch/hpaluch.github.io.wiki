@@ -36,6 +36,22 @@ WARNING! Funtoo is unable to boot from LVM (having root filesystem on LVM) - wit
 Debian kernel and initramfs. You have to use genkernel etc, some information is available
 on: https://www.funtoo.org/LVM_Install_Guide
 
+If you insist to use LVM for rootfs you need also to:
+- build kernel modules _without_ compression (because script `/usr/share/genkernel/gen_initramfs.sh`
+  expects that modules have extension `.ko` (no compression suffix). In your `.config`
+  has to be option `CONFIG_MODULE_COMPRESS_NONE=y`
+- additional parameter to generate initramfs: `genkernel --lvm --ramdisk-modules initramfs`
+- example entry in `/etc/boot.conf`
+  ```
+  "Funtoo Linux LVM" {
+        kernel vmlinuz-6.8.7-vanilla-hpfun
+        initrd initramfs-genkernel-x86_64-6.8.7-vanilla-hpfun
+        params += dolvm doscsi real_root=auto rootfstype=ext4
+  }
+  ```
+- TODO: publish my defconfig on github
+
+
 WARNING! There is missing nouveau driver
 in `gnome-stage3-generic_64-next-2024-04-18.tar.xz` (I can't use proprietary nvidia because they dropped
 support of my GT218 card in version 340 - around 10 years ago...). To enable nouveau one has to:
@@ -115,8 +131,6 @@ date # verify that date shows correct timezone CE(S)T in my example
 
 I'm currently testing this `/etc/portage/make.conf`:
 ```shell
-CFLAGS="-mtune=generic -O2 -pipe"
-CXXFLAGS="${CFLAGS}"
 MAKEOPTS="-j4"
 USE="mmx sse sse2"
 LINGUAS="en en_US"
