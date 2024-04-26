@@ -55,8 +55,10 @@ dnf install --allowerasing vim-default-editor
 Security issue:
 - systemd-resolved listens globally on udp/5355
 - solution offered there: https://serverfault.com/questions/859038/what-does-the-systemd-resolved-service-do-and-does-it-need-to-listen-on-all-inte
-- setting `LLMNR=no` in `/etc/systemd/resolved.conf`
+- add setting `LLMNR=no` in `/etc/systemd/resolved.conf` - ensure that it is
+  in `[Resolve]` section.
 - followed by `systemctl restart systemd-resolved`
+- verify that there are no errors and or warnings using: `journalctl -u systemd-resolved`
 
 # Translating LFS docbook
 
@@ -476,4 +478,19 @@ Hmmm, not good example...
 How it is different from `strace` or `ltrace`: - BPF is system wide, while `strace` normally attaches
 only specific process.
 
+# Usign chrony in "one shot mode"
+
+Normally there is running chronyd all the time (another security issue). I strongly prefer to just once
+synchronize clock and exit. Here is How I did it:
+- disable service with: `systemctl mask --now chronyd`
+- create `/etc/rc.d/rc.local` with contents:
+  ```shell
+  #!/bin/bash
+  set -euo pipefail
+  # synchronize clock once and exit
+  chronyd -q
+  exit 0
+  ```
+- make it executable (not sure if needed): `chmod +x /etc/rc.d/rc.local`
+- you can try it right now, if it works as expceted: `/etc/rc.d/rc.local`
 
