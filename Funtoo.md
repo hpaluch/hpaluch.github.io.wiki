@@ -40,16 +40,22 @@ If you insist to use LVM for rootfs you need also to:
 - build kernel modules _without_ compression (because script `/usr/share/genkernel/gen_initramfs.sh`
   expects that modules have extension `.ko` (no compression suffix). In your `.config`
   has to be option `CONFIG_MODULE_COMPRESS_NONE=y`
+- additionally ensure that Unix sockets are enabled (`CONFIG_UNIX=y`) - this default
+  changed on latest 6.8 kernels..
 - additional parameter to generate initramfs: `genkernel --lvm --ramdisk-modules initramfs`
 - example entry in `/etc/boot.conf`
   ```
   "Funtoo Linux LVM" {
         kernel vmlinuz-6.8.7-vanilla-hpfun
         initrd initramfs-genkernel-x86_64-6.8.7-vanilla-hpfun
-        params += dolvm doscsi real_root=auto rootfstype=ext4
+        params += dolvm doscsi doload=ahci real_root=auto rootfstype=ext4
   }
   ```
-- TODO: publish my defconfig on github
+- WARNING! default `initramfs` does NOT boot properly if there is any lvm-thin volume!
+  It is because it is treated as error, so necessary LVM commands (`lvm vgchange -a y` and `lvm vgmknodes`)
+  are not executed. In such case you can enter emergency shell and type these commands manually. Then
+  exit shell and specify proper root path (same as `real_root` in generated `/boot/grub/grub.cfg` to continue boot.
+- TODO: publish my working defconfig on github
 
 
 WARNING! There is missing nouveau driver
