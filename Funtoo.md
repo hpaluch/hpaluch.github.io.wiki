@@ -56,7 +56,7 @@ If you insist to use LVM for rootfs you need also to:
   are not executed. In such case you can enter emergency shell and type these commands manually. Then
   exit shell and specify proper root path (same as `real_root` in generated `/boot/grub/grub.cfg` to continue boot.
 - WARNING! I have to blacklist nfs (with `noload=nfs`) - it was autoloaded on boot and hang up kernel...
-- TODO: publish my working defconfig on github
+- See my kernel config on: https://github.com/hpaluch/funtoo-files/blob/master/kernel/sys-kernel/vanilla-sources-6.8.7/arch/x86/configs/hpfun_defconfig
 
 
 WARNING! There is missing nouveau driver
