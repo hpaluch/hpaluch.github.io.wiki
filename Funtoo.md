@@ -51,10 +51,17 @@ If you insist to use LVM for rootfs you need also to:
         params += dolvm doscsi noload=nfs doload=ahci real_root=auto rootfstype=ext4
   }
   ```
-- WARNING! default `initramfs` does NOT boot properly if there is any lvm-thin volume!
-  It is because it is treated as error, so necessary LVM commands (`lvm vgchange -a y` and `lvm vgmknodes`)
+- WARNING! Default `initramfs` does NOT boot properly if there recent lvm-thin volume on some drive (I have
+  another HDD with Proxmox VE and lvm-thin which is default). I don't know what is exact cause of that problem,
+  but when I compare `lvm version` output, Proxmox has LVM from 2022 while Funtoo 2017 - I guess that there is
+  some incompatible change in lvm-thin format(?)
+  Because it is treated as error, so necessary LVM commands (`lvm vgchange -a y` and `lvm vgmknodes`)
   are not executed. In such case you can enter emergency shell and type these commands manually. Then
   exit shell and specify proper root path (same as `real_root` in generated `/boot/grub/grub.cfg` to continue boot.
+  As workaround I listed _allowed_ volume groups (VG) in `/etc/lvm/lvm.conf`, by adding 
+  line `volume_list = ["king500"]` (VG on Kingston SSD, where is Funtoo) in section `activation { ... }`. And
+  rebuild initramfs with `genkernel --lvm --ramdisk-modules initramfs` - this command will also copy current
+  `/etc/lvm/lvm.conf` to initramfs - which is required to be applied on boot.
 - WARNING! I have to blacklist nfs (with `noload=nfs`) - it was autoloaded on boot and hang up kernel...
 - See my kernel config on: https://github.com/hpaluch/funtoo-files/blob/master/kernel/sys-kernel/vanilla-sources-6.8.7/arch/x86/configs/hpfun_defconfig
 
@@ -333,6 +340,57 @@ eclean -d packages
     ```
   - please note that only Rust binary takes 481MB installed...
 
+# Security
+
+It is useful to at least sometims look what is listening on tcp or udp ports with using any of:
+```shell
+ss -ltu
+netstat -tulnp
+```
+You should pay special attention to processes that listens globally which is:
+a. `0.0.0.0:PORT` for IPv4, for example `0.0.0.0:22` (SSH listening for TCP/IPv4 connections)
+b. `:::PORT` for IPv6, for example `:::22` (SSH listening for TCP/IPv6 connections)
+
+Found (in `gnome` flavor) that there is vino-server globally listening on port 5900 for VNC connections.
+It is installed as package `net-misc/vino` and started on GNOME login. To disable it it should be enough
+to remove link:
+```shell
+rm /etc/xdg/autostart/vino-server.desktop
+```
+
+## Security: GEO clue
+
+GEO Clue is unbelievable spyware that will start on request of any whitelisted
+app and query location using Mozilla location services
+(`location.services.mozilla.com`). If you don't believe it look at
+`/etc/geoclue/geoclue.conf`. You can try command `equery f app-misc/geoclue` to
+list all files related to GEO clue.
+
+Please note that `geoclue`  can be started anytime - when some application request it through dbus
+using hook `/usr/share/dbus-1/system-services/org.freedesktop.GeoClue2.service` - another reason why dbus
+should be banned... If you have `metalog` running you can find in logs:
+
+```
+grep GeoClue /var/log/everything/current
+
+[dbus-daemon] [system] Activating service name='org.freedesktop.GeoClue2' requested by ':1.17' (uid=109 pid=11369 comm="/usr/bin/gnome-shell ") (using servicehelper)
+```
+
+So be aware that it means absolutely nothing that there is no startup script in `/etc/init.d` (but there is one for systemd...).
+
+Also removed agent for `geoclue` - it is spy service that will contact Mozilla servers on each boot (or login) to determine
+your location. It will than happily provide your location to any dbus client...
+```shell
+rm /etc/xdg/autostart/geoclue-demo-agent.desktop
+```
+But it is not whole story. There is also service:
+```shell
+$ equery b /usr/share/applications/geoclue-where-am-i.desktop
+
+app-misc/geoclue-2.4.13
+```
+WARNING! This spyware can't be removed - gnome-shell REQUIRES it to start at all!
+Trying to at least silence it in `/etc/geoclue/geoclue.conf`
 
 # Bugs
 
