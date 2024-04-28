@@ -161,6 +161,12 @@ Typical update & rebuild cycle:
 ```shell
 ego sync
 emerge -auDN @world
+# clean obsolete binary packages (remove -p - pretend after review):
+eclean -dp packages
+# clean obsolete sources in /var/cache/portage/distfiles (remove -p - pretend after review):
+eclean -dp distfiles
+# remove obsolete installed packages - DANGEROUS - double check output before saying yes!
+emerge -ac
 ```
 
 Oops! On 2024-04-23 hit this bug:
@@ -391,6 +397,43 @@ app-misc/geoclue-2.4.13
 ```
 WARNING! This spyware can't be removed - gnome-shell REQUIRES it to start at all!
 Trying to at least silence it in `/etc/geoclue/geoclue.conf`
+
+# NGinx notes
+
+Install with:
+
+```shell
+emerge -an www-servers/nginx
+```
+
+WARNING! In default configuration, NGINX listens just on `localhost` - so it is NOT
+reachable from outside. To allow global http server on port 80 you can:
+- use my example of [/etc/nginx/sites-available/default](https://github.com/hpaluch/funtoo-files/blob/master/nginx/etc/nginx/sites-available/default)
+- remove `localhost` link and create new `default` link with:
+  ```shell
+  cd /etc/nginx/sites-available
+  rm localhost
+  ln -s ../sites-available/default 
+  ```
+
+Now verify that configuration is valid with:
+
+```shell
+/etc/init.d/nginx configtest
+```
+
+Enable autostart in default run-level
+
+```shell
+rc-update add nginx
+```
+
+Start it manually (needed only before reboot):
+```shell
+/etc/init.d/nginx start
+```
+
+TODO: https support (certs or certbot)
 
 # Bugs
 
