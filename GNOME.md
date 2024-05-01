@@ -204,3 +204,12 @@ Disable suspend
   ```shell
   gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 0
   ```
+
+Warning! Also GDM login manager will suspend your computer - even if you are not logged in - see discussion on
+- https://discussion.fedoraproject.org/t/gnome-suspends-after-15-minutes-of-user-inactivity-even-on-ac-power/79801
+- there is this setting:
+  ```shell
+  sudo -u gdm dbus-run-session gsettings list-recursively org.gnome.settings-daemon.plugins.power | grep sleep
+  ```
+
+
