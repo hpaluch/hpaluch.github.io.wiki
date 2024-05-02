@@ -885,3 +885,32 @@ Also see `man q` that references many other tools starting with `q`
   www-client/firefox: 51 files, 42 non-files, 212.8M
   ```
 
+# Bugs python target changes
+
+here is error I got after gentoolkit world upgrade (2024-05-02):
+```
+$ eclean -dp distfiles
+
+ * Building file list for distfiles cleaning...
+Traceback (most recent call last):
+  File "/usr/lib/python-exec/python3.11/eclean", line 41, in <module>
+    main()
+  File "/usr/lib/python3.11/site-packages/gentoolkit/eclean/cli.py", line 737, in main
+    doAction(action, options, exclude=exclude, output=output)
+  File "/usr/lib/python3.11/site-packages/gentoolkit/eclean/cli.py", line 582, in doAction
+    clean_me, saved, deprecated, vcs = engine.findDistfiles(
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: not enough values to unpack (expected 4, got 3)
+```
+The `eclean` is included in `app-portage/gentoolkit` package. 
+
+Already someone reported here:
+- https://bugs.gentoo.org/928138
+It seems to occur only when `/var/cache/distfiles` is empty
+
+
+Another bug - xfce4-screensaver is unable to login user (there is error in auth.log - unknown user).
+Possible fix here:
+- https://forums.gentoo.org/viewtopic-t-1136310-start-0.html
+
+
