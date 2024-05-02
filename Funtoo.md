@@ -214,6 +214,26 @@ emerge -anv linux-firmware
 emerge -an net-firewall/nftables
 ```
 
+2024-5-01: Ooops! Hit by bug building git: https://bugs.funtoo.org/browse/FL-12306
+Commit: https://code.funtoo.org/bitbucket/projects/AUTO/repos/core-kit/commits/597b351d6a3ca803b6c8cce7fab7c9ccde22277f#dev-vcs/git/git-2.45.0.ebuild
+Posted workaround:
+1. `cd /var/git/meta-repo/kits/core-kit`
+2. apply patch below:
+   ```diff
+   diff --git a/dev-vcs/git/git-2.45.0.ebuild b/dev-vcs/git/git-2.45.0.ebuild
+   index e8cef15..db17d92 100644
+   --- a/dev-vcs/git/git-2.45.0.ebuild
+   +++ b/dev-vcs/git/git-2.45.0.ebuild
+   @@ -382,7 +382,6 @@ src_install() {
+    	local contrib_objects=(
+    		buildsystems
+    		fast-import
+   -		hg-to-git
+    		hooks
+    		remotes2config.sh
+    		rerere-train.sh
+   ```
+3. rerun `emerge -auDN @world`
 
 # Fixing ncdu: Illegal instruction
 
@@ -434,6 +454,44 @@ Start it manually (needed only before reboot):
 ```
 
 TODO: https support (certs or certbot)
+
+# Trac
+
+There is trac package but it does not work:
+```
+emerge -av www-apps/trac
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies... done!
+
+emerge: there are no ebuilds to satisfy "dev-python/genshi[python_targets_python2_7(-)?,-python_single_target_python3_10(-),-python_single_target_pypy3(-),-python_single_target_python3_7(-),-python_single_target_python3_6(-),-python_single_target_python3_9(-),-python_single_target_python3_8(-)]".
+(dependency required by "www-apps/trac-1.2.1::net-kit" [ebuild])
+(dependency required by "www-apps/trac" [argument])
+```
+There is python2 binary but it is just wrapper:
+```shell
+$ equery b /usr/bin/python2
+
+ * Searching for /usr/bin/python2 ... 
+dev-lang/python-exec-2.4.6-r2 (/usr/bin/python-exec2c)
+dev-lang/python-exec-2.4.6-r2 (/usr/bin/python2 -> python-exec2c)
+```
+
+Installing python 2 aside of existing python 3:
+```shell
+emerge -av '<dev-lang/python-3.0'
+```
+Veryfing that both python versions work:
+```shell
+$ python2 --version
+
+Python 2.7.18
+
+$ python3 --version
+
+Python 3.9.19
+```
 
 # Bugs
 
