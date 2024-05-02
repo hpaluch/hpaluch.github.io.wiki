@@ -72,3 +72,14 @@ And watch it - for example when you visit some simple web page...
   ```
 - please note that there is no guarantee that all DNS requests are shown - rather estimate.
   
+
+# Private lapses
+
+On GNOME based Linux Firefox happily uses system `geoclue` service to know your location.
+
+Additional privacy concerns are from Gentoo:
+
+Normandy:
+- it allows Mozilla to change your setting or even install Extensions remotely to your
+  computer(!!!) See https://bugs.launchpad.net/ubuntu/+source/firefox/+bug/1827717
+- workaround: in `about:config` search for `app.normandy.enabled` and ensure that it is `false`
