@@ -95,3 +95,28 @@ GSK_DEBUG=renderer /usr/bin/gnome-terminal
 GSK_DEBUG=opengl /usr/bin/gnome-terminal
 GSK_DEBUG=vulkan /usr/bin/gnome-terminal
 ```
+
+After many years(!) I have found that there are actually 2 accelerated X11 i915 drivers for Intel:
+- "intel" driver (`/usr/lib64/xorg/modules/drivers/intel_drv.so`, package `xf86-video-intel`)
+- "modesetting" driver (`/usr/lib64/xorg/modules/drivers/modesetting_drv.so`, package `xorg-x11-server`)
+
+You can switch between these two by using `/etc/X11/xorg.conf.d/50-device.conf`:
+```
+Section "Device"
+  Identifier "Default Device"
+  #Driver "intel"
+  Driver "modesetting"
+EndSection
+```
+
+Above is for `modesetting` driver. For `intel` just swap these 2 lines. For many years I always used
+`intel`, but found interesting discussion on Arch Linux wiki: https://wiki.archlinux.org/title/Intel_graphics
+
+> Some (Debian & Ubuntu, Fedora, KDE, Mozilla) recommend not installing the xf86-video-intel driver,
+> and instead falling back on the modesetting driver. See [1], [2], Xorg#Installation, and modesetting(4).
+> However, the modesetting driver can cause problems such as screen tearing and mouse jittering on XFCE,
+> artifacts when switching virtual desktops in Chromium, and vsync jitter/video stutter in mpv.
+
+So after many years I'm now testing `modesetting` to see it there will be same font corruption problem.
+
+Please note that `modesetting` driver is totally unusable for VMware SVGA under VirtualBox...
