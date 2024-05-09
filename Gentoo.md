@@ -902,7 +902,7 @@ Traceback (most recent call last):
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: not enough values to unpack (expected 4, got 3)
 ```
-The `eclean` is included in `app-portage/gentoolkit` package. 
+The `eclean` is included in `app-portage/gentoolkit` package.
 
 Already someone reported here:
 - https://bugs.gentoo.org/928138
@@ -913,4 +913,68 @@ Another bug - xfce4-screensaver is unable to login user (there is error in auth.
 Possible fix here:
 - https://forums.gentoo.org/viewtopic-t-1136310-start-0.html
 
+# Importance of ACL
+
+Due my mistake I did not transfer ACLs from chroot build system to target. One manifestation where it is
+wrong is `xfce4-screensaver` is unable to login user, see https://forums.gentoo.org/viewtopic-t-1136310-start-0.html
+There is just following message in `/var/log/auth.log` (if you use rsyslog):
+
+```
+unix_chkpwd[12584]: check pass; user unknown
+unix_chkpwd[12584]: password check failed for user (user)
+xfce4-screensaver-dialog: pam_unix(xfce4-screensaver:auth): authentication failure; \
+  logname=user uid=1000 euid=1000 tty=:0.0 ruser= rhost=  user=user
+```
+
+I have found that Gentoo did not follow traditional policy - using `shadow` group for `/etc/shadow` or
+using setuid to group `shadow` for `/usr/bin/unix_chkpwd` but it rather uses `capabilities(7)`
+
+Finally I started to understand ACL when I looked into:
+```shell
+less $(equery w sys-libs/pam)
+
+pkg_postinst() {
+# ...
+        # The pam_unix module needs to check the password of the user which requires
+        # read access to /etc/shadow only.
+        fcaps cap_dac_override sbin/unix_chkpwd
+}
+```
+
+The `fcaps` eclass (actually bash function) can be found on `/var/db/repos/gentoo/eclass/fcaps.eclass`.
+There is also official guide on https://devmanual.gentoo.org/eclass-reference/fcaps.eclass/index.html
+
+Suddenly I started to sense what is wrong - compare these outputs:
+```shell
+# source system - chroot on build server:
+
+$ getcap /usr/bin/unix_chkpwd
+
+/usr/bin/unix_chkpwd cap_dac_override=ep
+
+# target system where unix_chkpwd does not work:
+$ getcap /usr/bin/unix_chkpwd
+(no output)
+```
+
+Now there is obvious difference! Trying to fix it with:
+
+```shell
+setcap cap_dac_override=ep /usr/bin/unix_chkpwd
+```
+
+By combining two manual pages - `cap_to_text(3)` and `capabilities(7)` you can find that it means:
+- `CAP_DAC_OVERRIDE` means: Bypass file read, write, and execute permission checks.
+   (DAC is an abbreviation  of  "discretionary access control".)
+- `=` exactly set to action
+- `ep` is `Effective` and `Permitted`
+
+Fortunately found just few programs using it:
+```shell
+$ find /usr/bin -type f -exec getcap {} \;
+
+/usr/bin/unix_chkpwd cap_dac_override=ep
+/usr/bin/ping cap_net_raw=ep
+/usr/bin/arping cap_net_raw=ep
+```
 
