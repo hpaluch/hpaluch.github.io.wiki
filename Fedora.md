@@ -494,3 +494,37 @@ synchronize clock and exit. Here is How I did it:
 - make it executable (not sure if needed): `chmod +x /etc/rc.d/rc.local`
 - you can try it right now, if it works as expceted: `/etc/rc.d/rc.local`
 
+# Nouveau and firmware
+
+In case of my NVidia GT218 card there is no suitable firmware included with Fedora 40. When X11 or Wayland attempts
+to use 3D acceleration there will be following error reported by kernel:
+```
+kernel: nouveau 0000:06:00.0: Direct firmware load for nouveau/nva8_fuc084 failed with error -2
+kernel: nouveau 0000:06:00.0: Direct firmware load for nouveau/nva8_fuc084d failed with error -2
+```
+
+Unfortunately package `nvidia-gpu-firmware-20240410-1.fc40.noarch` does not provide it. I have
+to grab it from Gentoo at least these files:
+```
+$ ls -l /lib/firmware/nouveau/nva8_fuc084 
+
+lrwxrwxrwx. 1 root root 8 May  8 17:09 /lib/firmware/nouveau/nva8_fuc084 -> nva3_bsp
+```
+If you have somewhere Gentoo installed you can follow guide on:
+https://github.com/hpaluch/gentoo-files/tree/master/desktop-profile Basically
+it is contained in package `sys-firmware/nvidia-firmware-340.32-r1:0` - please
+note that it is important that version is 340 or *lower* (because NVidia
+compassionately dropped support for GT218 from more recent driver package).
+
+To play video (at least free H264) you may install:
+```shell
+dnf install mpv openh264 mozilla-openh264 vdpauinfo mesa-vdpau-drivers inxi \
+    libva-utils libva-nvidia-driver
+```
+To see information on Video acceleration try `vdpauinfo` or `vainfo` (these are
+2 standards for video acceleration). To see general details on GPU driver try
+`inxi -G --display` or similar command. To play video try `mpv VIDEO.mp4`
+
+In my case `vainfo` shows disappointing results - only MPEG2 acceleration.
+While `vdpauinfo` is much better. But I have issues to find suitable program.
+Because using `mpv --vo=vdpau VIDEO.mp4` will yield error that `libvdpau_nvidia.so` not found...
