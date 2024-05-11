@@ -164,6 +164,14 @@ I found two ways how to allow bold fonts in GNOME.
    - ensure that GNOME Terminal use "System settings" - in that case it will not filter out
      bold fonts(!)
 
+# Unable to resize Totem video player
+
+GNOME terrorists decided that Totem player should always resize video to full screen and does
+not allow to change it to 1:1 or other size(!). See
+- https://www.reddit.com/r/linux/comments/24k8xr/what_the_fuck_gnome_removes_ability_to_resize/?rdt=63773
+- https://bugzilla.gnome.org/show_bug.cgi?id=694457
+They are completely ignoring that some hardware is able to accelerate video playback only on 1:1 resolution...
+
 # GNOME tracks your location
 
 Even when you disable Location tracking on First boot wizard, GNOME will happily ignore it(!)
