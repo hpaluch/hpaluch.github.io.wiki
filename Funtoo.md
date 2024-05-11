@@ -90,6 +90,17 @@ sudo emerge -auDN @world
 I always use build server (Debian12 host with Funtoo in chroot) to avoid building
 same binaries again and again...
 
+NOTE: When using long FQDN you have to add `server_names_hash_bucket_size  256;`
+to `/etc/nginx/nginx.conf` to avoid fatal error: 
+```
+[emerg] 2306#2306: could not build server_names_hash, \
+ you should increase server_names_hash_bucket_size: 64
+```
+
+I actually used `sudo apt-get install python3-certbot-nginx` and
+command `sudo certbot --nginx -d MY_SERVER_FQDN` to get free certificate
+for https.
+
 On Debian 12 host I install nginx and certbot and acquire Let's Encrypt https certificate.
 Then I add to `/etc/nginx/sites-available/default`
 ```nginx
@@ -99,6 +110,26 @@ Then I add to `/etc/nginx/sites-available/default`
 ```
 My Funtoo chroot is right under `/srv/funtoo/AZ-SRV`.
 
+WARNING! Just in 1 minute(!) there were attempts to attack my webserver from public Internet:
+```
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /server HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /.vscode/sftp.json HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /about HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /debug/default/view?panel=config HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /v2/_catalog HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /ecp/Current/exporttool/microsoft.exchange.ediscovery.exporttool.app
+lication HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /server-status HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /login.action HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:34 +0000] "GET /_all_dbs HTTP/1.1" 404 125 "-" "Mozilla/5.0 (l9scan/2.0.631313e2834323e2438313e243; +https://leakix.net)"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /.DS_Store HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /.env HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /.git/config HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /s/631313e2834323e2438313e243/_/;/META-INF/maven/com.atlassian.jira/jira-webapp-dist/pom.properties HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /config.json HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /telescope/requests HTTP/1.1" 404 125 "-" "Go-http-client/1.1"
+64.225.75.246 - - [11/May/2024:08:46:35 +0000] "GET /?rest_route=/wp/v2/users/ HTTP/1.1" 200 409 "-" "Go-http-client/1.1"
+```
 
 There is official docs regarding building and consuming binary packages:
 - https://www.funtoo.org/How_to_set_up_a_binary_package_server 
@@ -152,7 +183,7 @@ LINGUAS="en en_US"
 FEATURES="buildpkg userfetch"
 EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual/*'"
 # for Client
-#FEATURES="buildpkg userfetch getbinpkg"
+#FEATURES="userfetch getbinpkg"
 #EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'acct-*/* virtual/*'"
 #PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
 ```
@@ -160,13 +191,17 @@ EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual
 Typical update & rebuild cycle:
 ```shell
 ego sync
+# log packages (-p = pretend) that will be updated:
+emerge -p -uDN @world | tee ~/emerge-world-`date '+%y%m%d-%H'`.log
+# again - with Ask this time:
 emerge -auDN @world
+# remove obsolete installed packages - DANGEROUS - double check output before saying yes!
+# if you want to keep specific package use "emerge -n PACKAGE_NAME" to keep it.
+emerge -ac
 # clean obsolete binary packages (remove -p - pretend after review):
 eclean -dp packages
 # clean obsolete sources in /var/cache/portage/distfiles (remove -p - pretend after review):
 eclean -dp distfiles
-# remove obsolete installed packages - DANGEROUS - double check output before saying yes!
-emerge -ac
 ```
 
 Oops! On 2024-04-23 hit this bug:
