@@ -462,3 +462,35 @@ Not finished yet:
   # Simply remove whole offending `eqnarray*` block from `CharmGuide.tex` :-)
   ``
 
+# Gentoo
+
+Gentoo python guide from:
+- online: https://projects.gentoo.org/python/guide/preface.html
+- source: https://github.com/projg2/python-guide
+
+WARNING! Generated on Arch Linux (I was too lazy to install LaTeX on Sphinx on Gentoo - but I plan to
+do it in future):
+
+```shell
+sudo pacman -S --needed make git
+sudo pacman -S --needed python-sphinx graphviz texlive-binextra \
+    texlive-latex texlive-latexextra texlive-fontsrecommended imagemagick
+mkdir -p ~/projects
+cd ~/projects
+git clone https://github.com/projg2/python-guide.git
+cd python-guide
+# just test that it works
+make html
+# use "latex" only - we need to tweak it a bit
+make latex
+cd _build/latex
+# convert SVG to PNG (LaTeX does not handle SVG)
+convert eclass.svg eclass.png
+# edit file below and replace .svg with .png
+vim gentoopythonguide.tex
+# finally generate pdf
+make all-pdf
+file gentoopythonguide.pdf 
+
+  gentoopythonguide.pdf: PDF document, version 1.5
+```
