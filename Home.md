@@ -9,7 +9,7 @@ Here shall be published my tips manuals and tutorials.
 
 * [[AlmaLinux8]]
 * [[AppArmor]]
-* [[Arch Linux]]
+* [[Arch Linux]] [[Arch Linux NVIDIA GT218]]
 * [[Clonezilla]]
 * [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
 * [[VoidLinux]]

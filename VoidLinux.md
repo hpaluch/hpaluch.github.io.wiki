@@ -58,6 +58,33 @@ xbps-install -u xfce4-cpugraph-plugin xfce4-diskperf-plugin xfce4-netload-plugin
 xbps-install -u xf86-video-qxl
 ```
 
+To play videos you can try:
+```shell
+xbps-install mpv celluloid vlc
+```
+Where `mpv` is CLI based player, `celluloid` is GUI frontend for `mpv` and `vlc` is another
+popular player.
+
+To play audio, try `xbps-install audacious audacious-plugins`
+
+# Nouveau + NVidia GT218
+
+Ensure that this is installed:
+```shell
+xbps-install mesa-nouveau-dri glu mesa-vaapi mesa-vdpau
+```
+However I was unable to get past:
+```shell
+ (+) Video --vid=1 (*) (h264 1280x720 30.000fps)
+ (+) Audio --aid=1 (*) (aac 2ch 44100Hz)
+libEGL warning: failed to get driver name for fd -1
+libEGL warning: MESA-LOADER: failed to retrieve device information
+libEGL warning: failed to get driver name for fd -1
+```
+Errors (with `mpv -vo=gpu VIDEO.mp4`)
+
+In case of `vlc` I have to install firemware from Gentoo (missing `nouveau/nva8_fuc084`
+firmware reported from kernel)
 
 # Resources
 

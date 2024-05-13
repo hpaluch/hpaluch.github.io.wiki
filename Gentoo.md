@@ -913,6 +913,35 @@ Another bug - xfce4-screensaver is unable to login user (there is error in auth.
 Possible fix here:
 - https://forums.gentoo.org/viewtopic-t-1136310-start-0.html
 
+# Upgrading GCC
+
+TODO: see text below...
+
+Found this interesting page: https://wiki.gentoo.org/wiki/Upgrading_GCC To see
+if new GCC is available I use:
+
+```shell
+emerge -a1v sys-devel/gcc
+```
+
+If you see `R` (rebuild) there is no new GCC. Only if you see `U` (Update) you
+have to proceed.
+
+Now listing available versions:
+
+```shell
+$ date --utc
+
+Sun May 12 07:59:55 UTC 2024
+
+$ gcc-config --list-profiles
+
+ [1] x86_64-pc-linux-gnu-13 *
+```
+
+So we have to wait - till new GCC version is available and then follow
+- https://wiki.gentoo.org/wiki/Upgrading_GCC
+
 # Importance of ACL
 
 Due my mistake I did not transfer ACLs from chroot build system to target. One manifestation where it is

@@ -61,6 +61,11 @@ Pacman is Arch Linux's Package manager. Nice feature is that it is fast.
   pacman -Ql alsa-utils
   ```
 
+To search full repositories (`core` and `extra`) for files (see [[Generating PDF-manuals]]):
+```shell
+sudo pacman -Fy tgtermes.sty
+```
+
 Various things I install:
 ```bash
 sudo pacman -S --needed lsof curl wget mc vim wget tmux
