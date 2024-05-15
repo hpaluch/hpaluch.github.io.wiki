@@ -11,6 +11,19 @@ Example scenarios:
 Installation guide is on:
 - https://wiki.gentoo.org/wiki/Special:MyLanguage/Handbook:X86
 
+Problems - there are sometimes various disputes and disagreements in Gentoo development:
+- only 30 day notice before package removal, for example:
+  - https://www.mail-archive.com/gentoo-dev@lists.gentoo.org/msg90322.html
+- core maintainers sometimes change USE flags ad-hoc without proper discussion
+  and/or justification:
+  - https://www.mail-archive.com/gentoo-dev@lists.gentoo.org/msg99280.html
+- making 17.1 profile `exp` (experimental - in this case "obsolete") when it is still actually stable:
+  - reverted here: https://github.com/gentoo/gentoo/pull/35871
+  - see more on profiles: https://wiki.gentoo.org/wiki/Profile_(Portage)
+
+WARNING! Before any profile change (including upgrade to higher profile version) you should consult in detail this page:
+- https://wiki.gentoo.org/wiki/Upgrading_Gentoo
+
 # Emerge basics
 
 Emerge is central tool (using "Portage" virtual packages) to build and manage packages.
@@ -1021,4 +1034,27 @@ Debian has interesting history:
   was backported to Debian 12 - available on: https://packages.debian.org/bookworm-backports/trac
 
 So theoretically it could be re-added to Gentoo, but it needs volunteer...
+
+# Resources
+
+Quite interesting conversation:
+- https://www.mail-archive.com/gentoo-dev@lists.gentoo.org/msg99280.html
+
+> Subject: Re: [gentoo-dev] Update on the 23.0 profiles\\
+> From:  Michael Orlitzky Sat, 06 Apr 2024 19:03:17 -0700\\
+> On Sat, 2024-04-06 at 17:06 +0200, Andreas K. Huettel wrote:
+> > Hi all,
+> >
+> > so here's a small update on the state of the 23.0 profiles:
+> >
+>
+> Why was this silently added to make.defaults for all 23.0 profiles?
+>
+> > # This just makes sense nowadays, if only for distfiles...
+> > USE="lzma zstd"
+>
+> It doesn't help with distfiles in any way, wasn't discussed here,
+> doesn't belong there, and creates a mess on systems where they should
+> be disabled. Use per-package defaults if they're important for certain
+> packages.
 
