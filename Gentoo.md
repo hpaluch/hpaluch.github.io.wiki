@@ -1007,3 +1007,18 @@ $ find /usr/bin -type f -exec getcap {} \;
 /usr/bin/arping cap_net_raw=ep
 ```
 
+# Trac wiki removal
+
+Gentoo removed old trac-wiki, because of Python2 dependency here:
+- https://bugs.gentoo.org/712122
+- https://gitweb.gentoo.org/repo/gentoo.git/commit/?id=81a6e4216bb3df838b1ef19a8d705db26a92c294
+
+Debian has interesting history:
+- Trac was included up to Debian 10 (depends on Python2)
+- Trac was silently (!) removed from Debian 11, because some Debian rule banned nearly all
+  Python2 packages
+- Trac 1.6.2 (compatible with Python 3)
+  was backported to Debian 12 - available on: https://packages.debian.org/bookworm-backports/trac
+
+So theoretically it could be re-added to Gentoo, but it needs volunteer...
+
