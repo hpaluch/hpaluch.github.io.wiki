@@ -494,3 +494,34 @@ file gentoopythonguide.pdf
 
   gentoopythonguide.pdf: PDF document, version 1.5
 ```
+
+Early Gentoo notes:
+- I globally enabled `USE="svg"` in `/etc/portage/make.conf`
+- emerged graphviz, provides `dot` command `media-gfx/graphviz`
+- imagick is tricky - just enabling `svg` will cause emerge failure due missing `xml` - we have to also enable `xml`
+- to fix it try:
+  ```shell
+  echo 'media-gfx/imagemagick xml svg jpeg webp' >> /etc/portage/package.use/imagick
+  emerge -av media-gfx/imagemagick
+  ```
+- here are manually installed tex related packages (from `/var/lib/portage/world`):
+  ```
+   $ fgrep dev-tex /var/lib/portage/world
+
+   dev-tex/latexmk
+   dev-texlive/texlive-formatsextra
+   dev-texlive/texlive-langczechslovak
+   dev-texlive/texlive-latexextra
+   dev-texlive/texlive-latexrecommended
+   dev-texlive/texlive-mathscience
+   dev-texlive/texlive-metapost
+   dev-texlive/texlive-publishers
+   dev-texlive/texlive-xetex
+   ```
+- please note that I had already installed most sphinx packages (including `dev-python/sphinx-rtd-theme`)
+  because `sys-fs/btrfs-progs` with `USE="man"` depends on it - so it is not in world list.
+  
+- here are other not so obvious required packages:
+  ```
+  emerge -an dev-tex/latexmk
+  ```
