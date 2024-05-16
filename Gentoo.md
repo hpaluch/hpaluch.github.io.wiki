@@ -1035,6 +1035,118 @@ Debian has interesting history:
 
 So theoretically it could be re-added to Gentoo, but it needs volunteer...
 
+# Profile version upgrade
+
+In Gentoo you have not just profile name, but also version - sometimes you need to upgrade profile version
+which is tricky.
+
+Example (using `:
+- my existing profile using `eselect profile list | fgrep -w '*'` is: `[13]  default/linux/amd64/17.1/no-multilib/hardened (stable) *` - so it is version `17.1`
+  ```
+  [13]  default/linux/amd64/17.1/no-multilib/hardened (stable) *
+  ```
+- according to https://wiki.gentoo.org/wiki/Project:Toolchain/23.0_profile_timeline around Mar 2024
+  was profile 23 announced as stable
+- now we have to look at https://wiki.gentoo.org/wiki/Project:Toolchain/23.0_update_table
+  to find proper migration path.
+- in our case exact match is:
+  ```
+  $ eselect profile list | fgrep -w 'default/linux/amd64/23.0/split-usr/no-multilib/hardened '
+
+  [51]  default/linux/amd64/23.0/split-usr/no-multilib/hardened (stable)
+  ```
+
+To perform upgrade we have to find it in new (using `eselect news list` and `eselect news read X`
+
+I strongly recommend to save content to text file:
+```shell
+eselect news read 23 > /root/upgrade-to-profile-23.txt
+```
+Also note upgrade notes on web as backup. In my case:
+- https://wiki.gentoo.org/wiki/Project:Toolchain/23.0_update_instructions
+
+> WARNING! I do upgrade on copy of chroot - where is nothing to lose...
+>
+> Gentoo authors strongly recommend making backup before changing profile!
+
+So now I have to do:
+```shell
+$ sudo emerge --info | fgrep CHOST
+
+CHOST="x86_64-pc-linux-gnu"
+
+$ eselect profile list | fgrep -w '*'
+
+[13]  default/linux/amd64/17.1/no-multilib/hardened (stable) *
+
+$ eselect profile list | fgrep -w 'default/linux/amd64/23.0/split-usr/no-multilib/hardened '
+
+[51]  default/linux/amd64/23.0/split-usr/no-multilib/hardened (stable)
+
+$ eselect profile set 51
+
+$ eselect profile list | fgrep -w '*'
+
+  [51]  default/linux/amd64/23.0/split-usr/no-multilib/hardened (stable) *
+
+$ rm -r /var/cache/binpkgs/*
+
+$ emerge -a1 sys-devel/binutils
+
+[ebuild   R    ] sys-devel/binutils-2.42-r1  USE="zstd*"
+
+$ . /etc/profile
+
+$ binutils-config -l
+
+[1] x86_64-pc-linux-gnu-2.42 *
+
+ (OK nothing to switch)
+
+$ emerge -a1 sys-devel/gcc
+
+[ebuild   R    ] sys-devel/gcc-13.2.1_p20240210  USE="zstd*"
+
+  (ensure that 'glibc' is NOT in rebuild list)
+  (build took around 45 minutes on 4 cores)
+
+$ emerge -a1 sys-libs/glibc
+
+[ebuild   R    ] sys-libs/glibc-2.38-r13
+(took 5 minutes on 4 cores)
+
+$ emerge --info | fgrep CHOST
+CHOST="x86_64-pc-linux-gnu"
+
+$ binutils-config -l
+
+ [1] x86_64-pc-linux-gnu-2.42 *
+$ gcc-config -l
+
+ [1] x86_64-pc-linux-gnu-13 *
+
+$ env-update && source /etc/profile
+
+# NOTE: libtool must be always emerged after gcc update(!)
+
+$ emerge -a1 libtool
+
+[ebuild   R    ] dev-build/libtool-2.4.7-r4
+
+# It is unclear what should be CHOST now, but it looks OK:
+
+$ ls -l /usr/bin/x86_64-pc-linux-gnu-gcc
+
+lrwxrwxrwx 1 root root 59 May 16 17:01  \
+  /usr/bin/x86_64-pc-linux-gnu-gcc -> /usr/x86_64-pc-linux-gnu/gcc-bin/13/x86_64-pc-linux-gnu-gcc
+
+$ rm -r /var/cache/binpkgs/*
+
+# TODO: Will rebuild everything - not sure if this command can be resumed after interrupt?
+
+$ emerge -ae @world
+```
+
 # Resources
 
 Quite interesting conversation:
