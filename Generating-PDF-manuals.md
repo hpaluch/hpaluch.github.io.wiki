@@ -525,3 +525,26 @@ Early Gentoo notes:
   ```
   emerge -an dev-tex/latexmk
   ```
+
+= Portage developer manual
+
+There is only portage manual:
+- https://dev.gentoo.org/~zmedico/portage/doc/
+But it is multi-page (not suitable for PDF export and/or mobi or other formats)
+
+Here is how I build single page html (in Gentoo):
+```shell
+mkdir -p ~/src
+cd ~/src
+git clone https://anongit.gentoo.org/git/proj/portage.git
+cd portage
+mkdir build
+cd build
+meson setup -Ddoc-formats=xhtml-nochunks ..
+# command below will generate multi-page html output:
+ninja doc/html
+# here is (mostly) single page (but not entierly?):
+ninja doc/portage.html
+lynx doc/portage.html
+```
+
