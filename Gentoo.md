@@ -1147,6 +1147,10 @@ $ rm -r /var/cache/binpkgs/*
 $ emerge -ae @world
 ```
 
+When I compare `emerge --info` from  hardened 17.1 profile and 23 profile I see these changes:
+- `LDFLAGS` appended `-Wl,-z,pack-relative-relocs`
+- `USE` removed `cli dri fortran`
+
 # Resources
 
 Quite interesting conversation:
