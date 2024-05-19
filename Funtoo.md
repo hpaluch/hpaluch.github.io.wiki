@@ -66,6 +66,12 @@ If you insist to use LVM for rootfs you need also to:
 - See my kernel config on: https://github.com/hpaluch/funtoo-files/blob/master/kernel/sys-kernel/vanilla-sources-6.8.7/arch/x86/configs/hpfun_defconfig
 
 
+WARNING! When I use custom kernels they dont like `set gfxpayload=keep` that is put by `ego boot udpate`
+to each entry on `/boot/grub/grub.cfg`. I use this simple post-fix after every run of `ego boot update`:
+```shell
+sed -i.bak -e  's/^\( *set *gfxpayload=keep.*\)/#\1/' /boot/grub/grub.cfg
+```
+
 WARNING! There is missing nouveau driver
 in `gnome-stage3-generic_64-next-2024-04-18.tar.xz` (I can't use proprietary nvidia because they dropped
 support of my GT218 card in version 340 - around 10 years ago...). To enable nouveau one has to:
@@ -165,7 +171,17 @@ Entering chroot - omitted...
 
 In chroot:
 ```shell
-# in chroot
+# verify that you extracted tarball with extended attributes:
+getcap /sbin/unix_chkpwd
+# must output: /sbin/unix_chkpwd = cap_dac_override+ep
+```
+If output of `getcap /sbin/unix_chkpwd` is empty - it means that your
+filesystem lost extended attributes - this will cause various malfunction
+(for example xfce4 screensaver will be unable to login user!). In such case
+you should format and extract filesystem again with proper tar options(!)
+
+In chroot (continued):
+```shell
 # verify that DNS works:
 nslookup www.google.com
 # setting timezone
@@ -188,7 +204,7 @@ EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual
 #PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
 ```
 
-Typical update & rebuild cycle:
+Typical update & rebuild cycle (applies also to bootstrap):
 ```shell
 ego sync
 # log packages (-p = pretend) that will be updated:
@@ -203,6 +219,25 @@ eclean -dp packages
 # clean obsolete sources in /var/cache/portage/distfiles (remove -p - pretend after review):
 eclean -dp distfiles
 ```
+
+On system bootstrap we have also to:
+```shell
+# this is required to install GRUB modules into /boot/grub
+grub-install /dev/sdX
+# if you use real hardware you will likely need firmware:
+emerge -an linux-firmware
+# generate /boot/grub/grub.cfg
+ego boot update
+# enable DHCP client:
+rc-update add dhcpcd default
+# edit FQDN in /etc/conf.d/hostname
+# I always use sudo - it will also install metalog logger:
+emerge -an app-admin/sudo
+rc-update add metalog default
+```
+Ooops! ON 2024-05-19 hit this bug:
+- https://bugs.funtoo.org/browse/FL-12359 (`sys-libs/ncurses-6.5_p20240518::core-kit`)
+
 
 Oops! On 2024-04-23 hit this bug:
 - app-text/enchant-2.7.0
@@ -542,5 +577,28 @@ emerge: there are no ebuilds to satisfy ">=dev-ruby/sprockets-3.0.0:*[ruby_targe
 
 Already happened in the past (but different versions):
 - https://bugs.funtoo.org/browse/FL-8955
+
+# Nested Grub menu
+
+I use 1st HDD with Proxmox VE as only Boot grub loader. However it has intentionally disabled `os-prober` because
+there is risk that it will find "phony" Linux installation on lvm-thin (or plain lvm) partitions. So I can't use
+os-prober safely to add Funtoo or other foreign Linux distributions to Proxmox Grub menu.
+
+However as long as my target Funtoo generated proper `/boot/grub/grub.cfg` on its partition (with `ego boot update`).
+One can use nested Grub menu loading. Here is excerpt from my `/etc/grub.d/40_custom` on Proxmox host, to load
+Funtoo grub menu from MBR partition with ext4 filesystem:
+
+```
+menuentry "Funtoo Srv - nested grub - SAMTB /dev/sdb10" {
+        insmod part_msdos
+        insmod ext2
+        search --no-floppy --fs-uuid --set=root 64021de2-1f63-4d4a-b3e6-38ba996b3c74
+        configfile /boot/grub/grub.cfg
+}
+```
+
+This snippet, when selected, will magically load menu from Funtoo's `/boot/grub/grub.cfg` so it is always
+up-to-date :-)
+
 
 
