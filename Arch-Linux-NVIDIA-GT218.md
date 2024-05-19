@@ -105,6 +105,9 @@ Still have only one scenario where Video Acceleration really worked:
 - it is not possible to use this on Arch because these two packages are conflicting (and amber causes
   extremely slow rendering of all XFCE4 and components)
 
+But even on Gentoo it causes trouble - for example `eglinfo` will simply crash with signal 11, when
+`mesa-amber` is installed.
+
 # Power management
 
 According to: https://github.com/ventureoo/nouveau-reclocking
