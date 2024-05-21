@@ -197,10 +197,10 @@ USE="mmx sse sse2"
 LINGUAS="en en_US"
 # for Server:
 FEATURES="buildpkg userfetch"
-EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual/*'"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --buildpkg-exclude 'acct-*/* virtual/* sys-kernel/*-sources'"
 # for Client
 #FEATURES="userfetch getbinpkg"
-#EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'acct-*/* virtual/*'"
+#EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude 'acct-*/* virtual/* sys-kernel/*-sources'"
 #PORTAGE_BINHOST="https://FQDN_OF_BUILD_SERVER/funtoo/portage/packages"
 ```
 
@@ -208,7 +208,7 @@ Typical update & rebuild cycle (applies also to bootstrap):
 ```shell
 ego sync
 # log packages (-p = pretend) that will be updated:
-emerge -p -uDN @world | tee ~/emerge-world-`date '+%y%m%d-%H'`.log
+emerge -p -uDN @world | tee ~/emerge-world-`date '+%y%m%d-%H%M'`.log
 # again - with Ask this time:
 emerge -auDN @world
 # remove obsolete installed packages - DANGEROUS - double check output before saying yes!
