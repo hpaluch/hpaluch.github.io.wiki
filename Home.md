@@ -18,6 +18,7 @@ Here shall be published my tips manuals and tutorials.
 * [[CoreOS]]
 * [[TcpDump]]
 * [[LinuxFromScratch]]
+* [[MintLinux]] - binary NVidia drivers without pain.
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
