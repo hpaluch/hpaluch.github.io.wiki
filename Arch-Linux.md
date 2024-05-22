@@ -521,6 +521,31 @@ sudo pacman -S --needed chromium
 If you clone or transfer Arch filesystem to another hardware or another filesystem you have
 to regenerate initrd with additional `-P` (presets) option, e.g., `mkinitcpio -P`
 
+# Using Hyprland
+
+Hyprland is unique "Window Manager", err. Wayland compositor. Official Arch wiki page
+is on https://wiki.archlinux.org/title/Hyprland
+
+You should install at least these packages:
+```shell
+pacman -S --needed hyprland kitty waybar wofi
+```
+Where:
+- `hyprland` is Wayland compositor
+- `kitty` is interesting terminal (using `kitten icat image.png` it can display images between text and
+   other stuff
+- `waybar` provides basic applets (from `sway` compositor)
+- `wofi` provides nice application menu
+
+You have to start it from local console using command `Hyprland` (notice capital letter `H`).
+Most important shortcuts:
+- `Win`+`Q` - runs Kitty terminal
+- `Win`+`R` - runs application menu (`wofi`)
+- `WIn`+`M` - exists hyprland
+
+After first run you can find all shortcuts in generated config
+file `~/.config/hypr/hyprland.conf`
+
 # Resources
 
 * Infrastructure
