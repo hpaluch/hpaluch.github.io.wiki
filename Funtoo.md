@@ -78,7 +78,7 @@ support of my GT218 card in version 340 - around 10 years ago...). To enable nou
 
 NOTE: Mix-in `gfxcard-nvidia-legacy` it too new for me:
 ```
-/var/git/meta-repo/kits/core-gl-kit/profile~mix-ins/gfxcard-nvidia-legacy/package.mask
+/var/git/meta-repo/kits/core-gl-kit/profiles/funtoo/mix-ins/gfxcard-nvidia-legacy/package.mask
 # Updated Sep 18 2019 -- use 390.129 or earlier.
 >=x11-drivers/nvidia-kernel-modules-390.130
 >=x11-drivers/nvidia-drivers-390.130
@@ -87,7 +87,7 @@ I need 340 or older...
 
 To enable nouveau we may try:
 ```shell
-sudo epro mix-in +gfxcard-nouveau
+sudo epro profile mix-in gfxcard-nouveau
 sudo emerge -auDN @world
 ```
 
