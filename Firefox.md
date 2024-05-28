@@ -83,3 +83,48 @@ Normandy:
 - it allows Mozilla to change your setting or even install Extensions remotely to your
   computer(!!!) See https://bugs.launchpad.net/ubuntu/+source/firefox/+bug/1827717
 - workaround: in `about:config` search for `app.normandy.enabled` and ensure that it is `false`
+
+
+# DNS test
+
+NOTE: you have to disable DoH (DNS over https) and other techniques to see DNS requests from Firefox
+
+Here is what I get when running `tcpdump -n port 53`
+and running `firefox-esr=115.11.0esr-1~deb12u1` on fresh Debian 12 with XFCE4
+
+- `detectportal.firefox.com` - should be possible deactivate
+   here: https://support.mozilla.org/en-US/questions/1157121
+   - `about:config` -> `network.captive-portal-service.enabled` switch to `false`
+   - `js` preferences -> `user_pref("network.captive-portal-service.enabled", false);`
+- `contile.services.mozilla.com`
+  - unable to find - maybe `browser.topsites.contile.enabled` may control it...
+- `firefox.settings.services.mozilla.com` - this should control it:
+  `signon.management.page.breach-alerts.enabled`
+  - but it still access it...
+- `push.services.mozilla.com`
+  - some notes are here: https://support.mozilla.org/en-US/questions/1261510
+
+Summary. I appended following settings to my `/etc/firefox-esr/firefox-esr.js`
+```js
+// disable detectportal.firefox.com
+// https://support.mozilla.org/en-US/questions/1157121
+pref("network.captive-portal-service.enabled", false);
+
+// disable contile.services.mozilla.com
+pref("browser.topsites.contile.enabled", false);
+
+// disable firefox.settings.services.mozilla.com
+// IT STILL DOES NOT STOP FIREFOX FROM ACCESSING settings.services!
+pref("signon.management.page.breach-alerts.enabled", false);
+
+// disable push.services.mozilla.com
+// https://support.mozilla.org/en-US/questions/1261510
+pref("dom.push.enabled", false);
+pref("dom.push.connection.enabled", false);
+pref("dom.push.serverURL", "");
+```
+
+# Resources
+
+* https://wiki.archlinux.org/title/Firefox/Privacy
+
