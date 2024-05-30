@@ -1225,6 +1225,36 @@ To decode `/var/log/pflog`
 - decode existing log entries: `tcpdump -n -e -ttt -r /var/log/pflog`
 - decode in real-time: `tcpdump -n -e -ttt -i pflog0`
 
+# Wayland on OpenBSD
+
+Read this article:
+- https://x61.sh/log/2024/05/27052024192206-sway_openbsd.html
+
+Unfortunately you need DRM supported device - according to `man drm` only these
+cards have DRM support (OpenBSD 7.5):
+
+```
+amdgpu(4)     AMD Radeon GPUs using the amdgpu kernel driver
+intel(4)      Intel integrated graphics chipsets
+radeon(4)     ATI/AMD Radeon video driver
+```
+
+Note that nvidia (`nouveau`) is not there. Also KVM QXL is not there.
+If you have unsupported hw - when you run `startsway.sh` it will end-up with
+errors:
+
+```
+[ERROR] [wlr] [libseat] [libseat/backend/noop.c:57] Failed to open device: Device not configured
+[ERROR] [wlr] [backend/session/session.c:321] Failed to open device: '/dev/dri/card0': Device not configured
+[ERROR] [wlr] [backend/session/session.c:410] Unable to open /dev/dri/card0 as DRM device
+[ERROR] [wlr] [backend/backend.c:210] Found 0 GPUs, cannot create backend
+[ERROR] [wlr] [backend/backend.c:376] Failed to open any DRM device
+[ERROR] [sway/server.c:137] Unable to create backend
+```
+
+Please note that _unlike_ current Linux (with devtmpfs and others) the
+existence of device `/dev/dri/card0` does NOT mean that there exists driver for
+it(!). Devices are allocated statically on OpenBSD (some optional with `/dev/MAKEDEV` script).
 
 # Resources
 
