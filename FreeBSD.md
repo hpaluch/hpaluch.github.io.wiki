@@ -808,6 +808,25 @@ DEFAULT_VERSIONS+= mysql=105m
 ```
 and build perl DBD package from ports (did not test it yet)
 
+# Chain loading from FreeBSD boot loader
+
+FreeBSD bootloader now supports chain-loading of another system:
+- https://reviews.freebsd.org/D5992
+
+Example scenario:
+- I have MBR/BIOS setup
+- 1st primary partition is FreeBSD 14.1
+- 2nd primary partition is NetBSD 10
+
+To boot NetBSD 10 instead of FreeBSD I do this:
+- press ESC to get prompt from FreeBSD loader
+- invoke `lsdev` to see disk devices and partitions
+- then specify `chain DISK_NAME:` - notice that you must use full name including colon(!)
+- my example (again note colon!):
+  ```
+  chain disk0s2:
+  ```
+
 # Resources
 
 * [[ZFS]]
