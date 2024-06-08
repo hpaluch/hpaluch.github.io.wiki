@@ -814,18 +814,34 @@ FreeBSD bootloader now supports chain-loading of another system:
 - https://reviews.freebsd.org/D5992
 
 Example scenario:
-- I have MBR/BIOS setup
+- I have MBR/BIOS partition setup on old (but still working) Maxtor 200GB SATA 1 disk
+  connected to add-on AHCI PXIe card (ASMedia ProductID=0x1164).
 - 1st primary partition is FreeBSD 14.1
 - 2nd primary partition is NetBSD 10
+- 3rd primary partition is OpenBSD 7.5
+
+Here is MBR layout as seen by `fdisk sd0` run under OpenBSD 7.5 (3rd partition `2:` with id=0xA6):
+```
+Disk: sd0	geometry: 24792/255/63 [398297088 Sectors]
+Offset: 0	Signature: 0xAA55
+            Starting         Ending         LBA Info:
+ #: id      C   H   S -      C   H   S [       start:        size ]
+-------------------------------------------------------------------------------
+*0: A5      0   1   2 -   8485  54  17 [          64:   136314880 ] FreeBSD
+ 1: A9   8485  85  49 -  16771 184  33 [   136316928:   133120812 ] NetBSD
+ 2: A6  16771 184  34 -  24792 215  63 [   269437740:   128859348 ] OpenBSD
+ 3: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+```
 
 To boot NetBSD 10 instead of FreeBSD I do this:
 - press ESC to get prompt from FreeBSD loader
 - invoke `lsdev` to see disk devices and partitions
-- then specify `chain DISK_NAME:` - notice that you must use full name including colon(!)
+- then specify `chain DISK_NAME:` - notice that you must use full name including trailing colon (:)
 - my example (again note colon!):
   ```
   chain disk0s2:
   ```
+- similarly to boot OpenBSD one has to enter `chain disk0s3:` command in FreeBSD bootloader.
 
 # Resources
 
