@@ -546,6 +546,32 @@ Most important shortcuts:
 After first run you can find all shortcuts in generated config
 file `~/.config/hypr/hyprland.conf`
 
+# Lynx with UTF-8 on console
+
+To run Lynx with proper UTF-8 characters on local console (with ISO-8859-2 characters available)
+I use:
+```shell
+echo $LANG
+# must output something with UTF-8: en_US.UTF-8
+
+# this loads ISO-8859-2 characters with UTF-8 translation (I hope)
+setfont  lat2-16
+showconsolefont 
+lynx -display_charset utf-8
+```
+Combining:
+- https://wiki.archlinux.org/title/Linux_console
+And other sources.
+
+Warning! File `~/lynx_bookmarks.html` has specified ISO-8859-1 encoding by default.
+You can fix it by overriding this line to:
+```
+<META http-equiv="content-type" content="text/html;charset=utf-8">
+```
+
+Tip: under regular terminal just using `lynx -display_charset utf-8` should work (xfce4-terminal
+uses UTF-8 as default).
+
 # Resources
 
 * Infrastructure
