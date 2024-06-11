@@ -241,4 +241,17 @@ Similar to Proxmox:
   - I did not find knob in Virt-Manager to do that outside VM...
 
 
+# Source code of EFI boot loader
+
+Boot loader is on FAT partition called ESP (must be always GPT disk partitioning for UEFI)
+- can be mounted with something like (if your boot disk is `sd0`):
+  ```shell
+  mkdir -p /mnt/efi
+  mount -r -t msdos /dev/sd0i /mnt/efi
+  ```
+- installed as `efi/BOOT/BOOTX64.EFI`.
+- prepared binary is in `/usr/mdec/BOOTX64.EFI`
+- installer  (`installboot` command) source is under `/usr/src/usr.sbin/installboot`)
+- source code is in kernel tree: `/usr/src/sys/arch/amd64/stand/efiboot`
+
 
