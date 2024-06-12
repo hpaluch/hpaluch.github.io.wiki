@@ -329,7 +329,7 @@ sockets including listening.
 
 Here is list of my favourite packages that I install on all FreeBSD systems (tested 13.2 RELEASE):
 ```bash
-pkg install curl doas lynx mc-nox11 smartmontools tmux vim wget
+pkg install curl doas lynx mc smartmontools tmux vim wget
 ```
 To allow all users in group `wheel` to run `doas` (like sudo)
 without password I create `/usr/local/etc/doas.conf` with contents:
