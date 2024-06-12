@@ -51,7 +51,7 @@ Here shall be published my tips manuals and tutorials.
     * [Create S3 static website with logging](https://github.com/hpaluch/terraform-examples/tree/master/s3-website-w-logging)
 
 * BSD
-  * [[FreeBSD]]
+  * [[FreeBSD]] and [[FreeBSD UEFI]]
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
     * [[NetBSD GitLab]] - early experiment
