@@ -55,3 +55,66 @@ New in Hyper-V create VM and specify:
 
 And start VM - the installation should proceed fine without any issues...
 
+# Example UEFI install under Proxmox/KVM
+
+Proxmox VM:
+- OS Type: `Linux 6.x - 2.6 kernel` (intentional - to avoid emulating too old hardware)
+- Machine: `Default (i440fx)`
+- BIOS: `OVMF (UEFI)`
+- 1xCPU, `host` passtrough
+- 2GB RAM
+- Disk: Virtio BLK, 32GB
+
+
+And here is GPT partition layout:
+```shell
+$ sysctl hw.disknames
+hw.disknames = ld0 dk0 dk1 dk2 cd0
+
+$ fdisk ld0
+
+...
+
+Partition table:
+0: GPT Protective MBR (sysid 238)
+    start 1, size 67108863 (32768 MB, Cyls 0-4177/85/4)
+        PBR is not bootable: Bad magic number (0x0000)
+1: <UNUSED>
+2: <UNUSED>
+3: <UNUSED>
+No active partition.
+Drive serial number: 0 (0x00000000)
+
+$ gpt show ld0
+
+     start      size  index  contents
+         0         1         PMBR
+         1         1         Pri GPT header
+         2        32         Pri GPT table
+        34        30         Unused
+        64    262144      1  GPT part - EFI System
+    262208  62664576      2  GPT part - NetBSD FFSv1/FFSv2
+  62926784   4182016      3  GPT part - NetBSD swap
+  67108800        31         Unused
+  67108831        32         Sec GPT table
+  67108863         1         Sec GPT header
+```
+
+Now using Wedges to access GPT partitions:
+```shell
+$ dkctl ld0 listwedges
+
+/dev/rld0: 3 wedges:
+dk0: 1369ba6d-3be2-49f6-afc6-0e5faf5a10b9, 262144 blocks at 64, type: msdos
+dk1: 9a447701-b2bf-49cd-b21a-86b066eff3d9, 62664576 blocks at 262208, type: ffs
+dk2: 05fde297-57bc-4a4c-8622-18c4ab5985a8, 4182016 blocks at 62926784, type: swap
+```
+
+Example mounting read-only ESP partition with UEFI loader:
+```shell
+mount -r -t msdos /dev/dk0 /mnt
+```
+
+- Original boot loader is `/usr/mdec/bootx64.efi`
+- `bootx64.efi` source in under `/usr/src/sys/arch/i386/stand/efiboot/bootx64`
+
