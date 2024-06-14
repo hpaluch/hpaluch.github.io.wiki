@@ -165,7 +165,7 @@ ispVM installation notes (do this inside guest VM):
       Windows systray).
     - there should appear dialog that drivers were successfully installed
     - now you can click on `Close` button of driver dialog.
-    - in the Windows strup folder create a date.bat file with line date 03/02/2019 or date matching the license, you can still update to latest 32bit SW after this
+    - in the Windows strup folder create a date.bat file with line date 03/02/2019 or date matching the license, you can still update to at least Diomon 3.9 after this
 * this finished installation of ispVM
 
 > Please remember:
