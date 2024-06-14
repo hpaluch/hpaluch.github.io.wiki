@@ -140,6 +140,7 @@ Here are links for required Lattice software - install them inside your guest VM
   to get license.
 * NOTE: you need to enter your HW MAC Address - you can get using `ipconfig /all` in Guest VM (MAC of first card) or
   in VirtualBox Settings -> Network -> NAT -> Advanced
+* if you have a license from an older PC you need to define HOSTID= from the license under andapter in VirtualBox Settings and dissable cable connected
 
 ### ispVM installation
 
@@ -164,6 +165,7 @@ ispVM installation notes (do this inside guest VM):
       Windows systray).
     - there should appear dialog that drivers were successfully installed
     - now you can click on `Close` button of driver dialog.
+    - in the Windows strup folder create a date.bat file with line date 03/02/2019 or date matching the license, you can still update to latest 32bit SW after this
 * this finished installation of ispVM
 
 > Please remember:
