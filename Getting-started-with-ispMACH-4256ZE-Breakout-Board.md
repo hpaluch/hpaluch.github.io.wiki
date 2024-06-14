@@ -140,7 +140,7 @@ Here are links for required Lattice software - install them inside your guest VM
   to get license.
 * NOTE: you need to enter your HW MAC Address - you can get using `ipconfig /all` in Guest VM (MAC of first card) or
   in VirtualBox Settings -> Network -> NAT -> Advanced
-* if you have a license from an older PC you need to define HOSTID= from the license under andapter in VirtualBox Settings and dissable cable connected
+* if you have a license from an older PC you need to define HOSTID= from the license under Network adapter 1 in VirtualBox Settings and dissable cable connected
 
 ### ispVM installation
 
