@@ -140,6 +140,7 @@ Here are links for required Lattice software - install them inside your guest VM
   to get license.
 * NOTE: you need to enter your HW MAC Address - you can get using `ipconfig /all` in Guest VM (MAC of first card) or
   in VirtualBox Settings -> Network -> NAT -> Advanced
+* if you have a license from an older PC you need to define HOSTID= from the license under Network adapter 1 in VirtualBox Settings and dissable cable connected
 
 ### ispVM installation
 
@@ -149,6 +150,7 @@ successfully.
 ispVM installation notes (do this inside guest VM):
 * please remember only version 17.9 seems to work under VirtualBox (verified under XP SP3,32-bit and Windows 7,64-bit guests)
 * run downloaded `ispVMSystemV17.9.exe`
+* install .NET framework 4.8 NETdp48-x86-x64-allos-enu.exe
 * please follow instructions from `ispMACH4256ZEBreakoutBoardEvaluationKitUsersGuide.PDF` (downloaded
   in "Kit Overview" section), chapter "Run the Demonstration Design"
 * when driver install dialog appears:
@@ -164,6 +166,7 @@ ispVM installation notes (do this inside guest VM):
       Windows systray).
     - there should appear dialog that drivers were successfully installed
     - now you can click on `Close` button of driver dialog.
+* in the Windows strup folder create a date.bat file with line date 03/02/2019 or date matching the license, you can still update to at least Diomond 3.9 after this. This script will reset the date everytime you run the VM
 * this finished installation of ispVM
 
 > Please remember:
