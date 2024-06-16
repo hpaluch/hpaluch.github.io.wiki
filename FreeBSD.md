@@ -325,6 +325,62 @@ root     sshd       832   4  tcp4   *:22
 NOTE: Other BSD systems use `fstat` to show both open files and
 sockets including listening.
 
+Additionally to see important network resources (mbufs - buffers for networking)
+use:
+
+```shell
+$ netstat -m
+
+257/1528/1785 mbufs in use (current/cache/total)
+256/760/1016/506387 mbuf clusters in use (current/cache/total/max)
+256/760 mbuf+clusters out of packet secondary zone in use (current/cache)
+...
+```
+
+If all mbufs are in use you will be in trouble, for example:
+- https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=254453
+
+To quote: https://rerepi.wordpress.com/2008/04/19/tuning-freebsd-sysoev-rit/
+
+> When there’s no any free mbuf clusters
+> available FreeBSD enters the zonelimit state and *stops to answer* to any network requests.
+> You can see it as the `zoneli` state in the output of the `top` command.
+
+If you run busy network service you will find interesting information of Listen
+Queue with command - from http://nginx.org/en/docs/freebsd_tuning.html:
+
+```shell
+$ netstat -Lan
+
+Current listen queue sizes (qlen/incqlen/maxqlen)
+Proto Listen                           Local Address         
+tcp4  0/0/128                          *.22                   
+tcp6  0/0/128                          *.22                   
+unix  0/0/4                            /var/run/devd.pipe
+unix  0/0/4                            /var/run/devd.seqpacket.pipe
+```
+
+According to `man netstat` these 3 numbers have following meaning:
+
+1. Number of unaccepted connections (qlen)
+2. amount of unaccepted incomplete connections (incqlen)
+3. maximum number of queued connections (maxqlen)
+
+
+Another command; To see established connections in real-time you can
+run `systat -netstat`
+
+# How to see swap usage
+
+Use:
+```shell
+$ swapinfo -h
+
+Device              Size     Used    Avail Capacity
+/dev/ada0p2         8.0G       0B     8.0G     0%
+```
+
+
 # FreeBSD console notes
 
 Here is list of my favourite packages that I install on all FreeBSD systems (tested 13.2 RELEASE):
