@@ -198,6 +198,18 @@ $ mkfs.btrfs -L my-target-label /dev/sdaX
 $ mount -o subvolid=5 /dev/sdaX /mnt/target
 ```
 
+> NOTE: I did not enable BTRFS quota on Target to save lot of CPU cycles (BTRFS is known
+> to spent lot of CPU time when quota is enabled and volumes are modified - the more
+> files/directories and more volumes are there the worse CPU usage is).
+> However not enabling quota will likely break `snapper list` command - it will not know
+> how big each volume/snapshot is...
+>
+> On MicroOS SUSE went so far - to use 2 BTRFS partitions:
+> 1. for system with enabled quota - which is modified on updates only (so no much CPU
+>    time is spend in typical usage)
+> 2. another BTRFS partition mounted under `/var` with quota disabled - here are all folders
+>    that are write intensive and/or heavily updated
+
 When ready we can restore data with script `/mnt/target/restore_volumes.sh`
 ```shell
 !/bin/bash
