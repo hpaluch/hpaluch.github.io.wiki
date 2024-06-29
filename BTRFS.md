@@ -1,6 +1,6 @@
 # BTRFS
 
-BTRFS is official open-source alternative to ZFS (ZFS was open sourced under CDDL license by Sun but closed 
+BTRFS is official open-source alternative to ZFS (ZFS was open sourced under CDDL license by Sun but closed
 later by Oracle so there is friction and doubt if it is legally "safe" to use it) from Oracle.
 
 Benefits:
@@ -107,4 +107,161 @@ Of course: NEVER USE IT FOR PRODUCTION!
 So summary is actually optimistic - btrfs is not slow by design, but the fsync(2) and
 friends are suboptimal so far.
 
+# Cloning openSUSE Tumbleweed on BTRFS to another computer
+
+Yes - it is possible :-)
+
+My environment:
+- transferred OS: openSUSE Tumbleweed 20240627 with default BTRFS layout (lot of subvolumes/snapshots)
+- Source Host OS: Proxmox 8.2.4 (Debian 12)
+- Target Host OS: Arch Linux  (I have also openSUSE LEAP 15.5 there but it had too old btrfs-progs !)
+
+On Source computer I did this to mount Tumbleweed BTRFS  notice `subvolid=5` which is
+required to get REAL BTRFS root mounted:
+```shell
+$ mount -o subvolid=5 /dev/sdb2 /mnt/source/
+$ cd /mnt/source
+$ btrfs su get-default .
+
+ID 266 gen 581 top level 265 path @/.snapshots/1/snapshot
+
+$ btrfs su li -pt .
+
+ID	gen	parent	top level	path	
+--	---	------	---------	----	
+256	580	5	5		@
+257	552	256	256		@/var
+258	554	256	256		@/usr/local
+259	556	256	256		@/srv
+260	558	256	256		@/root
+261	560	256	256		@/opt
+262	562	256	256		@/home
+263	580	256	256		@/boot/grub2/x86_64-efi
+264	580	256	256		@/boot/grub2/i386-pc
+265	568	256	256		@/.snapshots
+266	581	265	265		@/.snapshots/1/snapshot
+```
+
+Here is script `/mnt/source/backup_subvol.sh` that I used to backup each BTRFS volume
+using `btrfs send` which means to do for each volume:
+- create read-only snapshot for volume (I call it always `backup-snapshot`)
+- backup volume with `btrfs send`
+- delete read-only snapshot `backup-snapshot`
+
+Script `/mnt/source/backup_subvol.sh` contents:
+```shell
+!/bin/bash
+set -xeuo pipefail
+
+cd `dirname $0`
+snap=backup-snapshot
+
+for subvol in `btrfs su li . | awk '{print $NF}'`
+do
+safe_name=`echo "$subvol" | tr '@/.' '_-_'`
+t=/root/backups/tw-plasma-btrfs/dump/$safe_name.bin
+echo "Target: '$t"
+btrfs su sn -r "$subvol" "$snap"
+btrfs send -v --compressed-data -f "$t" "$snap"
+ls -lh "$t"
+btrfs su del -c "$snap"
+done
+
+exit 0
+```
+
+On Source system you also need to prepare list of volumes for
+restore script with `/mnt/source/list-volumes-single-line.sh`:
+```shell
+#!/bin/bash
+set -xeuo pipefail
+
+cd `dirname $0`
+
+t=/root/backups/tw-plasma-btrfs/dump/volumes.lst
+t2=/root/backups/tw-plasma-btrfs/dump/volumes-single-line.lst
+btrfs su li . | awk '{print $NF}' > $t
+btrfs su li . | awk '{print $NF}' | tr  '\n' ' '  > $t2
+exit 0
+```
+
+After run of both scripts you have to transfer all data (in my case
+in `/root/backups/tw-plasma-btrfs/dump/` to Target computer.
+
+WARNING! On target computer I have to use Arch Linux instead of openSUSE 15.5
+to restore BTRFS because `btrfs receive` was too old and did not recognized
+dump protocol version (2)...
+
+On target you have to create and mount empty BTRFS filesystem:
+```shell
+$ mkfs.btrfs -L my-target-label /dev/sdaX
+$ mount -o subvolid=5 /dev/sdaX /mnt/target
+```
+
+When ready we can restore data with script `/mnt/target/restore_volumes.sh`
+```shell
+!/bin/bash
+set -xeuo pipefail
+
+cd `dirname $0`
+snap=backup-snapshot
+
+for subvol in @ @/var @/usr/local @/srv @/root @/opt @/home @/boot/grub2/x86_64-efi @/boot/grub2/i386-pc @/.snapshots @/.snapshots/1/snapshot
+do
+safe_name=`echo "$subvol" | tr '@/.' '_-_'`
+s=`pwd`/00backups/tw-plasma-btrfs/dump/$safe_name.bin
+echo "Source: '$s"
+[ -f "$s" ] || {
+	echo "ERROR: Backup file '$s' for volume '$subvol' not found." >&2
+	exit 1
+}
+btrfs -v receive -f "$s" `pwd`
+ls -lh "$s"
+[ -d "$snap" ] || {
+	echo "ERROR: Snapshot: $snap is not directory" >&2
+	exit 1
+}
+btrfs -v su sn "$snap" "$subvol"
+btrfs -v su del -c "$snap"
+done
+
+exit 0
+```
+
+WARNING! Before running above script you will have to:
+- replace list of volumes on line `for subvol in ...` with content of `YOUR_BACKUP/volumes-single-line.lst`
+- replace path to backup `s=....` to your backup files
+
+After restore you need to do on Target:
+- set default volume to your latest snapshot
+- on Source you can query default volume with:
+  ```shell
+  $ btrfs su get-default .
+  
+  ID 266 gen 581 top level 265 path @/.snapshots/1/snapshot
+  ```
+- on Target you can set it with command like:
+  ```shell
+  $ btrfs su set-default @/.snapshots/1/snapshot
+  $ btrfs su get-default .
+  ```
+
+Last but not least, you need to:
+- query new UUID of your target BTRFS filesystem, in my case:
+  ```shell
+  $ lsblk -f /dev/sda
+
+  NAME   FSTYPE FSVER LABEL              UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+  sda
+  ...
+  └─sda8 btrfs        tw-plasma-zotsamtb a37e216d-fd68-4c72-acba-730b91d940f6   70.6G    14% /mnt/target
+  ```
+- and you have to replace old UUID with new (in example `a37e216d-fd68-4c72-acba-730b91d940f6`)
+  in PROPER SNAPSHOT directory - in my case:
+- `/mnt/target/@/.snapshots/1/snapshot/etc/fstab`
+- `/mnt/target/@/.snapshots/1/snapshot/boot/grub2/grub.cfg`
+- I used vim editor with command ':%s/OLD-UUID/NEW-UUID/gc'
+
+Then reboot to your main Linux system (in my case LEAP 15.5) and update grub configuration
+(preferably with enabled os-prober - so it will automatically add Tumbleweed to menu).
 
