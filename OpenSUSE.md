@@ -11,6 +11,71 @@ zypper in Mesa-dri-nouveau
 ```
 And reboot. Both X11 was faster and Wayland was fast enough to be usable...
 
+# KDE Plasma issues
+
+When using Tumbleweed 20240628 I encountered serious crash (Plasma + Wayland)
+after addition of "Disk monitor" Widget to systray - when it started, whole
+screen got corrupted followed by kernel freeze.
+
+To fix it - I have to reset computer, login remotely via SSH and remove this part (you will likely 
+to have replace number "27" with your sequence number:
+```diff
+--- ~/backups/plasma-org.kde.plasma.desktop-appletsrc	2024-06-30 14:42:27.361409257 +0200
++++ plasma-org.kde.plasma.desktop-appletsrc	2024-06-30 14:43:37.675844534 +0200
+@@ -59,24 +59,6 @@
+ highPrioritySensorIds=["cpu/cpu.*/usage"]
+ totalSensors=["cpu/all/usage"]
+ 
+-[Containments][2][Applets][27]
+-immutability=1
+-plugin=org.kde.plasma.systemmonitor.diskactivity
+-
+-[Containments][2][Applets][27][Configuration]
+-CurrentPreset=org.kde.plasma.systemmonitor
+-
+-[Containments][2][Applets][27][Configuration][Appearance]
+-chartFace=org.kde.ksysguard.linechart
+-title=Hard Disk Activity
+-
+-[Containments][2][Applets][27][Configuration][SensorColors]
+-disk/all/read=233,120,61
+-disk/all/write=61,174,233
+-
+-[Containments][2][Applets][27][Configuration][Sensors]
+-highPrioritySensorIds=["disk/all/write","disk/all/read"]
+-
+ [Containments][2][Applets][3]
+ immutability=1
+ plugin=org.kde.plasma.kickoff
+@@ -118,7 +100,7 @@
+ SystrayContainmentId=8
+ 
+ [Containments][2][General]
+-AppletOrder=3;4;5;6;7;19;20;24;26;27
++AppletOrder=3;4;5;6;7;19;20;24;26
+ 
+ [Containments][8]
+ activityId=
+``
+
+After above removal I was able to use KDE Plasma in Wayland mode again...
+
+# Video codecs
+
+To play video from YT (h264) in VLC (preinstalled) one has to switch codecs to free
+Packman repository by following: https://en.opensuse.org/SDB:Installing_codecs_from_Packman_repositories
+
+WARNING! You have to carefully follow above instructions to switch *codecs only*! There are many
+stories that when one switches everything it often cuases trouble (for example Mesa breaking 3D rendering, etc...)
+
+In my case I used these two commands:
+
+```shell
+zypper addrepo -cfp 90 'https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/' packman
+# accept packman key and then:
+zypper install --allow-vendor-change --from packman \
+  ffmpeg gstreamer-plugins-{good,bad,ugly,libav} libavcodec vlc-codecs
+```
 
 # Network Manager
 
