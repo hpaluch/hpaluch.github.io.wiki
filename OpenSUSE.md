@@ -77,6 +77,28 @@ zypper install --allow-vendor-change --from packman \
   ffmpeg gstreamer-plugins-{good,bad,ugly,libav} libavcodec vlc-codecs
 ```
 
+# Wicked
+
+## Wicked - private IPv6
+
+openSUSE (and Linux) in general prefer to spill your unique MAC address to
+whole Internet (it is because permanent IPv6 address is required for Servers and some
+other specific cases). But for typical (Workstation) use we should definitely switch to
+temporary random IPv6 address (this address is even rotated in time).
+
+To ensure that temporary IPv6 address is preferred we have to follow: https://en.opensuse.org/SDB:Native_IPv6#On_the_command_line
+
+In my case I created file `/etc/sysconfig/network/ifsysctl-eth0` with contents:
+
+```sysctl
+# prefer random IPv6 address
+# https://en.opensuse.org/SDB:Native_IPv6#On_the_command_line
+net.ipv6.conf.eth0.use_tempaddr = 2
+```
+
+It is strongly recommended to use any of public IPv6 test websites to verify that temporary
+address is really used (last 3 bytes should NOT match your MAC address, but be different).
+
 # Network Manager
 
 ## Network Manager - private IPv6
