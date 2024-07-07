@@ -1,5 +1,12 @@
 # IPv6 Notes
 
+# Get IPv6 public address from CLI
+
+From: https://serverfault.com/a/1143196
+```shell
+curl -6 ip.sb
+```
+
 
 # Example ~/.ssh/config for IPv6
 
@@ -59,6 +66,12 @@ Experiment: configure Debian as IPv6 only system.
   	privext 2
   ```
   - WARNING! `privext 2` does not work (!)
+  - Workaround: create file `/etc/sysctl.d/98-tempaddr.conf`
+    ```
+    # Ensure that Debian uses random IPv6 address (interfaces/privext 2 does not work)
+    net.ipv6.conf.eth0.use_tempaddr = 2
+    ```
+   
 - Use IPv6 public DNS `/etc/resolv.conf`:
   ```
   # CloudFlare public IPv6 DNS: https://developers.cloudflare.com/1.1.1.1/ip-addresses/
@@ -71,4 +84,16 @@ Experiment: configure Debian as IPv6 only system.
   ListenAddress ::
   ```
 
+# IPv6 and TP-Link routers
+
+Some routers do not allow incoming IPv6 connections - even if you have public IPv6 address
+(which is nearly always public when you have IPv6 access from ISP). Firewall simply allows
+only outgoing IPv6 connections (and so called "NAT Forwarding" is only for IPv4).
+
+- https://community.tp-link.com/en/home/forum/topic/220864
+
+# Resources
+
+* create dual-stack in Azure (not yet tested)
+  - https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/create-vm-dual-stack-ipv6-cli
 
