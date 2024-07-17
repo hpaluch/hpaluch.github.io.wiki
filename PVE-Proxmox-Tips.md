@@ -481,7 +481,7 @@ and same Debian 11 VM on ext4:
 
 # Disable KSM
 
-Kernel Samepage Merging (KSM) attempt to dedpulicated same memory pages of VMs. However it comes
+Kernel Samepage Merging (KSM) attempt to dedpulicate same memory pages of VMs. However it comes
 at the expense of CPU usage. Because I have only 2 cores and I rarely run more than 1 VM I disable
 it by following: https://pve.proxmox.com/wiki/Kernel_Samepage_Merging_(KSM)
 
@@ -667,11 +667,26 @@ After reboot:
 - to see log output, use `journalctl -u dnsmasq`
 - to test it on VM replace original bridge `vmbr0` with our NAT bridge `vmbr2` in
   VM -> Options -> Hardware -> Network
-- then boot VM and ensure that it uses DHCP assigne IP. In case of RHEL and clones
+- then boot VM and ensure that it uses DHCP assigned IP. In case of RHEL and clones
   you can use `nmtui` (NetworkManager Text User Interface) to change IPv4 configuration
   from "Manual" to "Automatic"
 - verify that assigned IP is in expected range (10.10.10.100 to 10.10.10.200),
   that gateway is 10.10.10.1 (with `ip r` command) and that DNS is correct (inspecting
   `/etc/resolv.conf` for example)
 
+# Enabling Debug mode in `pvestatd`
+
+The `pvestatd` service does many important housekeeping jobs including VMs balloon management 
+when memory allocation exceeds 80%. To see memory goals (every 10s) and other debug info you
+can enable debug mode with:
+- `systemctl edit pvestatd`
+- paste following lines to uncommented area:
+  ```ini
+  [Service]
+  ExecStart=
+  ExecStart=/usr/bin/pvestatd start --debug 1
+  ```
+- note: first `ExecStart=` lines empties list parameters (otherwise it will add another command to list)
+- finally restart service with `systemctl restart pvestatd`
+- and watch incoming messages using: `journalctl -f -u pvestatd`
 
