@@ -685,6 +685,8 @@ can enable debug mode with:
   [Service]
   ExecStart=
   ExecStart=/usr/bin/pvestatd start --debug 1
+  # Fork will no longer work in debug mode
+  Type=simple
   ```
 - note: first `ExecStart=` lines empties list parameters (otherwise it will add another command to list)
 - finally restart service with `systemctl restart pvestatd`
