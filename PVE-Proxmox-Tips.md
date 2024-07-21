@@ -692,3 +692,55 @@ can enable debug mode with:
 - finally restart service with `systemctl restart pvestatd`
 - and watch incoming messages using: `journalctl -f -u pvestatd`
 
+Tip: To print memory in Megabytes instead of Bytes try this patch:
+```diff
+--- usr/share/perl5/PVE/Service/pvestatd.pm.orig	2024-07-21 07:15:03.996548609 +0000
++++ usr/share/perl5/PVE/Service/pvestatd.pm	2024-07-21 07:22:57.255070977 +0000
+@@ -206,6 +206,7 @@
+     my ($vmstatus) =  @_;
+ 
+     my $log = sub { $opt_debug and printf @_ };
++    my $fmt = sub { sprintf("%.2f MB",$_[0]/1024/1024) };
+ 
+     my $hostmeminfo = PVE::ProcFSTools::read_meminfo();
+     # NOTE: to debug, run 'pvestatd -d' and set  memtotal here
+@@ -214,7 +215,8 @@
+ 
+     # try to use ~80% host memory; goal is the change amount required to achieve that
+     my $goal = int($hostmeminfo->{memtotal} * 0.8 - $hostmeminfo->{memused});
+-    $log->("host goal: $goal free: $hostfreemem total: $hostmeminfo->{memtotal}\n");
++    $log->("host goal: %s free: %s total: %s\n",
++       	$fmt->($goal), $fmt->($hostfreemem), $fmt->($hostmeminfo->{memtotal}));
+ 
+     my $maxchange = 100*1024*1024;
+     my $res = PVE::AutoBalloon::compute_alg1($vmstatus, $goal, $maxchange);
+@@ -224,7 +226,7 @@
+ 	my $current = int($vmstatus->{$vmid}->{balloon});
+ 	next if $target == $current; # no need to change
+ 
+-	$log->("BALLOON $vmid to $target (%d)\n", $target - $current);
++	$log->("BALLOON $vmid to %s (%s)\n", $fmt->($target), $fmt->($target - $current));
+ 	eval { PVE::QemuServer::Monitor::mon_cmd($vmid, "balloon", value => int($target)) };
+ 	warn $@ if $@;
+     }
+```
+
+# Get memory usage from CLI
+
+How to get value of `Datacenter -> Node -> Summary -> RAM Usage` on CLI:
+Script name `show_used_ram.sh`:
+```shell
+#!/bin/bash
+set -euo pipefail
+echo -e "Node\t\tRAM Usage Pct"
+pvesh get /cluster/resources --output-format json-pretty |
+ jq -r '.[] | select(.type == "node") | [.id,(10000*.mem/.maxmem|round/100)] | @tsv'
+exit 0
+```
+
+If you have wide terminal you can try:
+```shell
+pvesh get /cluster/resources
+```
+To see all resources.
+
