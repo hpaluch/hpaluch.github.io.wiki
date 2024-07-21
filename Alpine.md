@@ -12,6 +12,30 @@ Homepage:
 
 This document is very early draft...
 
+# UEFI boot under LibVirt
+
+If you create new VM under `virt-manager` in UEFI mode you have to select
+Firmware that that does NOT enforce "Secure" Boot, for example:
+- `ovmf-x86_64-code`
+
+Only then will be Alpine able to boot under UEFI mode.
+
+Here is example of correct firmware section in domain definition:
+```xml
+  <os firmware='efi'>
+    <type arch='x86_64' machine='pc-q35-8.2'>hvm</type>
+    <firmware>
+      <feature enabled='no' name='enrolled-keys'/>
+      <feature enabled='no' name='secure-boot'/>
+    </firmware>
+    <loader readonly='yes' type='pflash'>/usr/share/qemu/ovmf-x86_64-code.bin</loader>
+    <nvram template='/usr/share/qemu/ovmf-x86_64-vars.bin'>/var/lib/libvirt/qemu/nvram/yourvmname_VARS.fd</nvram>
+  </os>
+```
+
+You can also find that Cockit users have even to undergo more complicated ways to disable
+"Secure" Boot. See https://github.com/cockpit-project/cockpit-machines/issues/1220
+
 # Shell Edit keys
 
 Shell (`/bin/sh`) is normally provided by BusyBox single binary, so some
@@ -114,3 +138,18 @@ To create real VM (called Domain-U - DomU in Xen) we can follow:
 - https://wiki.alpinelinux.org/wiki/Create_Alpine_Linux_PV_DomU
 
 See also [[Xen]] wiki.
+
+# last (utmp) not working
+
+Command `last` shows empty output. By defaults `utmp` defults to `null`.  There
+is required special package `utmps` to make it work:
+
+```shell
+apk add utmps apk add utmps-openrc
+/sbin/setup-utmp
+reboot
+```
+
+After reboot you should see login log with `last` command.
+
+
