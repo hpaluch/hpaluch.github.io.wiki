@@ -79,6 +79,33 @@ zypper install --allow-vendor-change --from packman \
 
 # Wicked
 
+
+## Wicked - disable NIS
+
+Wicked by default configures Sun NIS - on each perceived configuration change.
+I'm not using NIS anywhere so I can disable it in:
+```diff
+diff -u etc/sysconfig/network/config{.orig,}
+--- etc/sysconfig/network/config.orig   2024-07-24 19:35:00.190782422 +0200
++++ etc/sysconfig/network/config        2024-07-24 19:36:05.718029841 +0200
+@@ -248,7 +248,7 @@
+ # Defines the NIS merge policy as documented in netconfig(8) manual page.
+ # Set to "" to disable NIS configuration.
+ #
+-NETCONFIG_NIS_POLICY="auto"
++NETCONFIG_NIS_POLICY=""
+ 
+ ## Type:        string(yes,no,)
+ ## Default:     "yes"
+```
+
+## Wicked - still reloading configuration
+
+Thanks to installing `sysstat` package and running `pidstat -l 10` - I quickly
+found that on IPv6 network Wicked reloads whole configuraiton on each RA (Router Announcement)
+packget - which is waste of resources.
+
+
 ## Wicked - private IPv6
 
 openSUSE (and Linux) in general prefer to spill your unique MAC address to
