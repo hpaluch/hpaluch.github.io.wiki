@@ -40,6 +40,29 @@ chmod a+rx script.rpm.sh
 EXTERNAL_URL="http://centos7.example.com" yum install -y gitlab-ce
 ```
 
+> WARNING!
+>
+> When installing GitLab under LXC container it will fail to configure because
+> it will attempt to overwrite many sysctl kernel parameters. Workaround is to disable this
+> feature using: https://gitlab.com/gitlab-org/omnibus-gitlab/-/merge_requests/4967
+>
+> Simply modify `/etc/gitlab/gitlab.rb`/ this way:
+> ```diff
+> --- etc/gitlab/gitlab.rb.xxxx   2024-07-27 07:04:11.044948012 +0000
+> +++ etc/gitlab/gitlab.rb        2024-07-27 07:04:35.211144430 +0000
+> @@ -2843,7 +2843,7 @@
+>  
+>  ##! Attempt to modify kernel paramaters. To skip this in containers where the
+>  ##! relevant file system is read-only, set the value to false.
+> -# package['modify_kernel_parameters'] = true
+> +package['modify_kernel_parameters'] = false
+>  
+>  ##! Specify maximum number of tasks that can be created by the systemd unit
+>  ##! Will be populated as TasksMax value to the unit file if user is on a systemd
+> ```
+> 
+> And rerun `gitlab-ctl reconfigure` as root.
+
 Logon to reset GitLab root password - in my case to `http://centos7.example.com`
 
 Before creating `user1` in GitLab - create him in CentOS7 to receive password reset link:
