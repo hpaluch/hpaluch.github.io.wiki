@@ -744,3 +744,25 @@ pvesh get /cluster/resources
 ```
 To see all resources.
 
+# Development
+
+How to get source:
+- install devel packages with: `apt-get install dpkg-dev`
+- recommended: create non privileged user and became that user:
+  ```shell
+  /usr/sbin/useradd -m -s /bin/bash dev
+  su - dev
+  ```
+- now as `dev` do checkout and ran make task to fetch submodules:
+  ```shell
+  mkdir -p ~/src
+  cd ~/src
+  # below is only master package project that uses submodules for kernel and zfs:
+  git clone git://git.proxmox.com/git/pve-kernel.git
+  cd pve-kernel
+  # prepared task to retrieve submodules for kernel and zfs:
+  # Warning! It will download around 2GB of data!
+  make submodule
+  ```
+- kernel is under ` submodules/ubuntu-kernel` and ZFS stuff under `submodules/zfsonlinux`
+
