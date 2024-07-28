@@ -23,6 +23,7 @@ Here shall be published my tips manuals and tutorials.
 * [[IPv6]]
 * [[Alpine]] [[Alpine chainloaded]]
 * [[OmniOS]] - Open Solaris
+* [[P9]] - Plan9
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
