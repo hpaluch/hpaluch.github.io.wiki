@@ -19,6 +19,84 @@ Notable highlights:
 
 # Traps
 
+## LVM-thin warnings
+
+Proxmox by default creates lvm-thin LV (logical volume where thin VMs will be placed) called
+`data` in VG `pve`. It may later cause serious issues:
+
+If you plan to deploy lvm-thin on regular HDD you should definitely place at
+least *Metadata on SSD*.  It is official advice from Zdenek (current lvm-thin
+maintainer) from:
+https://listman.redhat.com/archives/linux-lvm/2022-October/026291.html
+
+> ...  - there is rolling update of bTrees which is by design 'seek
+> unfriendly' - so for the performance hunting users the use of SSD/NVMe type
+> storage for these metadata volumes is basically a must (and it's been designed
+> for that).
+
+Otherwise performance of VMs will seriously suffer as disk will fill-up.
+
+In my case - when I used lvm-thin for several years on 1TB SATA Seagate HDD
+(default Proxmox install - both Data and Metadata on HDD), problems started
+when I extended lvm-thin to most of the disk and filled around 80%. Symptoms
+were:
+
+- Windows 11 & Windows 2022 guests booting and running extremely slowly (boot took several minutes just after fresh
+  install)
+- testing all of available `cache=` modes including `unsafe` did not improve boot time (!)
+- however when I moved same VM to ext4 "dir" in .raw format - it was different story. With any read-cache
+  mode (including `cache=writethrough`) I got superior performance - boot in around 10s (sometimes I have
+  no chance to see boot logo but rather login screen when I initiated VNC or Spice connection to VM).
+
+Diagnostics:
+- there was just high load average (over 2.00 when only 1 VM was booting and then running) and high system CPU usage (around 20%).
+- however there was no clear pointer to lvm-thin as culprit - iowait was around 2% (iostat), similarly
+  (pidstat) did not report LVM (dm-thin processes) as cause
+- so in my case it was pure luck that I moved VM storage from lvm-thin to ext4/raw, enabled any cache
+  mode (even `writethrough` will help much)  and proved that way that lvm-thin was cause of performance regression
+
+Also do not overflow Metadata:
+
+- never fill-up metadata - watch `Meta%` column in `lvs -a` output. It is known "feature" of lvm-thin, that
+  filling up metadata will lead to metadata corruption where manual action is necessary
+- see examples on:
+
+  - https://charlmert.github.io/blog/2017/06/15/lvm-metadata-repair/
+  - https://medium.com/new-york-genome-center/repair-a-thin-pool-a42f41169541
+  - https://habr.com/en/articles/592855/
+
+Also never fill-up Data (that's not bug but rather feature of thin and over-provisioning):
+
+- when data is filling up, lvm-thin will invoke callback that should increase space in LV, but
+  you have to create such callback first (normally it is no-op)
+- when Data fills-up it will for short time suspend I/O on such LV (but only for short time)
+- after that timeout it will *drop* pending I/O requests and report errors (can be seen with `dmesg`).
+  But! If you use any of writeback/unsafe cache mode, that VM already got confirmation that data were
+  written successfully
+  (because write to cache never fails and I/O layer has to return immediately to caller),
+  but actually it was lost. This will lead to massive data corruption in VM.
+- if it occurs to you, you should not just increase Data for lvm-thin but also restore all affected VMs (that
+  write any data on filled-up lvm-thin) from backup! Do not attempt to just ignore this problem! I really mean that!
+
+And finally (not bug of lvm-thin):
+
+- CloneZilla backup software is unable to backup your machine if *any* of disk contains lvm-thin partition
+  (not just disk you want to backup)
+- it will first halt for long time trying to examine every LV in  lvm-thin
+- it will later crash while trying to again examine and backup disk...
+
+However if you are aware of all above points:
+
+- always place at least Metadata (or both Data and Metadata) on SSD
+- never fill-up Metadata - you will have to manually intervene and restore corrupted metadata
+- if you fill-up Data you will have to restore all VMs that tried to write data at that time, because
+  some writes will be lost without VM knowing that (when any kind of write cache mode is used). Also
+  even if VM detect I/O error it will likely have corrupted FS, because it is unexpected event
+- never use CloneZilla to backup computer with lvm-thin LVs
+
+You may still find scenarios where lvm-thin will do its job, for example prototyping and testing
+new OS...
+
 ## Emulated SATA partition corruption
 
 Never(!) use emulated SATA in Proxmox VE. It will sooner or later corrupt
@@ -47,10 +125,6 @@ In my case I rather renamed VG:
 - exit chroot
 - unmount all filesystems in chroot
 - reboot
-
-
-
-
 
 ## Putty SSH ciphers error
 
