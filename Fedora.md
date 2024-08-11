@@ -533,3 +533,42 @@ Also tried `mpv --vo=gpu -hwdec=vdpau VIDEO.mp4` but never got satisfactory resu
 
 I'm unable to use VAAPI, because it supports MPEG2 only while `vdpauinfo` lists also H264 and
 other codecs...
+
+# LVM: new disks ignored
+
+When you insert new disk with LVM (after Fedora install) its PVs/VGs will be not visible:
+```shell
+# pvs
+  PV         VG     Fmt  Attr PSize    PFree   
+  /dev/sdb3  vgs350 lvm2 a--  <296.09g <237.29g
+
+# pvs -A
+
+  PV         VG      Fmt  Attr PSize    PFree   
+  /dev/sda3  pveiron lvm2 a--    <2.00t 1005.00g
+  /dev/sdb3  vgs350  lvm2 a--  <296.09g <237.29g
+```
+
+Solution is described here: https://github.com/coreos/fedora-coreos-tracker/issues/1517
+and here: https://serverfault.com/questions/1109273/why-is-pvscan-skipping-my-devices
+```shell
+$ lvmdevices 
+
+  Device /dev/sdb3 IDTYPE=sys_wwid IDNAME=t10.ATA_ST3320620AS_5QF3SLHZ DEVNAME=/dev/sdb3 PVID=sVTrqaiJNJmu3UfcBxwazy5BX6fAyWqC PART=3
+
+$ lvmdevices --adddev /dev/sda3
+$ pvs
+
+  PV         VG      Fmt  Attr PSize    PFree   
+  /dev/sda3  pveiron lvm2 a--    <2.00t 1005.00g
+  /dev/sdb3  vgs350  lvm2 a--  <296.09g <237.29g
+$ vgs
+
+  VG      #PV #LV #SN Attr   VSize    VFree   
+  pveiron   1  55   0 wz--n-   <2.00t 1005.00g
+  vgs350    1   2   0 wz--n- <296.09g <237.29g
+
+$ vgchange -a y pveiron
+```
+Now my PV `/dev/sda3` with VG `pveiron` is visible!
+
