@@ -103,54 +103,43 @@ cannot attach kprobe, probe entry may not exist
 ERROR: Error attaching probe: 'kprobe:swap_readpage'
 ```
 
-Sometimes fix is trivial, let's look if there is "kernel probe" with similar name:
-```shell
-$ bpftrace -l 'kprobe:swap_read*'
-kprobe:swap_read_folio
-kprobe:swap_read_folio_bdev_sync
-kprobe:swap_read_page
-```
+WARNING!
+- although it looks obvious that `kprobe:swap_readpage` was replaced with `kprobe:swap_read_page`,
+  is it NOT the case
+- as can be found on: https://lore.kernel.org/all/20231213215842.671461-11-willy@infradead.org/T/
+- it was actually replaced by `kprobe:swap_read_folio` ! - as can be verified
+  on BCC version of swapin.py: https://github.com/iovisor/bcc/commit/36b40102cc94f537cdbcea35c5cc766a53643c1d
 
-Hmm, it looks like `kprobe:swap_readpage` was renamed to `kprobe:swap_read_page`.  That's truly
-remarkable kernel innovation!
-
-Try this patch:
+So proper patch is this:
 
 ```diff
 diff -u broken/swapin.bt swapin.bt 
---- broken/swapin.bt	2024-08-10 09:58:50.396672650 +0200
-+++ swapin.bt	2024-08-10 09:59:04.156646843 +0200
+--- broken/swapin.bt    2024-08-10 09:58:50.396672650 +0200
++++ swapin.bt   2024-08-12 16:35:47.276154899 +0200
 @@ -13,7 +13,7 @@
   * 26-Jan-2019  Brendan Gregg   Created this.
   */
  
 -kprobe:swap_readpage
-+kprobe:swap_read_page
++kprobe:swap_read_folio
  {
          @[comm, pid] = count();
  }
 ```
 
-And run patched version:
+First verify with `vmstat -y 1` that there are is non-zero column `si` (swap in).
+Then run patched version of `swapin.bt`:
 ```shell
 $ ./swapin.bt 
 
-Attaching 2 probes...
-10:27:25
-...
+@[pve-firewall, 1617]: 2
+16:52:49
+@[pvestatd, 1625]: 24
+16:52:50
+@[pvedaemon worke, 1647]: 1
+@[pveproxy worker, 1658]: 1
+@[server, 1515]: 1
 ```
-
-Hmm, sound good. However my system is not swapping yet as can be verified with vmstat:
-
-```shell
-$ vmstat -y 1 1
-procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
- r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
- 1  0  13652 218084 1214420 1016608    0    0   768    20 1387 1405 11  8 76  1  0
-```
-Important is `si` column (swap-in) - if it is 0 it means that swap-in did not occurs and thus
-even BPF output is empty.
-
 
 # When it is really broken
 
