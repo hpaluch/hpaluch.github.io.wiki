@@ -12,6 +12,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Arch Linux]] [[Arch Linux NVIDIA GT218]]
 * [[BPF]]
 * [[Clonezilla]]
+* [[DebianDebugSymbols]]
 * [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
 * [[VoidLinux]]
 * [[GNOME]]
