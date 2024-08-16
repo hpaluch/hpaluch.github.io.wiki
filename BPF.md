@@ -107,6 +107,7 @@ WARNING!
 - although it looks obvious that `kprobe:swap_readpage` was replaced with `kprobe:swap_read_page`,
   is it NOT the case
 - as can be found on: https://lore.kernel.org/all/20231213215842.671461-11-willy@infradead.org/T/
+  - git web url: https://git.proxmox.com/?p=mirror_ubuntu-kernels.git;a=patch;h=c9bdf768dd9319d2d80a334646e2c8116af9e430
 - it was actually replaced by `kprobe:swap_read_folio` ! - as can be verified
   on BCC version of swapin.py: https://github.com/iovisor/bcc/commit/36b40102cc94f537cdbcea35c5cc766a53643c1d
 
