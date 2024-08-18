@@ -26,6 +26,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Alpine]] [[Alpine chainloaded]]
 * [[OmniOS]] - Open Solaris
 * [[P9]] - Plan9
+* [[Yocto]] - Yocto project (alternative to Buildroot)
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
@@ -58,7 +59,7 @@ Here shall be published my tips manuals and tutorials.
     * [Create S3 static website with logging](https://github.com/hpaluch/terraform-examples/tree/master/s3-website-w-logging)
 
 * BSD
-  * [[FreeBSD]] and [[FreeBSD UEFI]]
+  * [[FreeBSD]] and [[FreeBSD UEFI]] [[FreeBSD remote install]]
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
     * [[NetBSD GitLab]] - early experiment
