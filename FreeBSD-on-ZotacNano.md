@@ -97,6 +97,58 @@ sysrc dbus_enable="YES"
 
 Now I invoke Xfce from local console using `startxfce4`
 
+# Configure audio
+
+Good news is that stock driver is working (no setup needed):
+
+```shell
+$ dmesg | grep pcm
+
+pcm0: <Realtek ALC892 (Left Analog)> at nid 20 and 24 on hdaa0
+pcm1: <Realtek ALC892 (Rear Digital)> at nid 30 on hdaa0
+pcm2: <Intel Broxton (HDMI/DP 8ch)> at nid 3 on hdaa1
+```
+
+In my case:
+
+- `pcm0` is right one (3.5mm audio jack for headphones)
+- `pcm1` is SPDIF digital output (never used)
+- `pcm2` is audio on HDMI (never used - I have VGA monitor only)
+
+You can also try command `mixer -a` to see all current audio settings.
+
+To get basic Audio support I install:
+
+```shell
+pkg install xfce4-mixer audacious audacious-plugins
+```
+
+Then add to your toolbar new item 'Audio Mixer` (search for `mixer`).
+
+In case of `audacious` you need to
+
+- go to menu Output -> Audio Settings ... -> Output Plugin:
+- change from Pulse to OSS4 Output (Linux kernel 1.0.x also used OSS, but there were later some license
+  clashes and Linux switched to Alsa)
+- now Audacious should be able to play music
+
+NOTE: generally Audacious is a bit unstable on FreeBSD - seeing for example:
+```
+ERROR ../src/libaudcore/plugin-load.cc:70 [plugin_load]: /usr/local/lib/audacious/Input/sid.so could not be loaded: /usr/local/lib/libsidplayfp.so.6: Undefined symbol "__kmpc_fork_call"
+```
+And sometimes it dumps core on exit.
+
+# configure Video
+
+I install two players:
+
+```shell
+pkg install mpv vlc gstreamer1-vaapi
+```
+
+NOTE: It is currently unclear for me if FreeBSD supports hardware video playback acceleration
+on Intel GPU cards (VAAPI while NVIdia uses VDPAU).
+
 # Mounting ext4 partition read-only
 
 To have access and copy data from my existing openSUSE LEAP I need access
@@ -125,6 +177,24 @@ To ensure that module `fusefs` is loaded at boot, use this command:
 sysrc kld_list+=fusefs
 ```
 
+# Other tools
+
+Missing `nslookup` - one can bring it back:
+```shell
+pkg install bind-tools
+```
+
+Although there exists tool `drill` it is way too verbose to be useful for daily
+use (like `dig`).  Details are here:
+https://forums.freebsd.org/threads/nslookup-does-not-come-with-freebsd-10-1-release.50912/
+
+IPv6 and IPv6 sockets (both listening and open) can be listed with:
+
+```shell
+sockstat -46
+```
+
+Although there exists `netstat` it does not list open sockets (unlike Linux version).
 
 
 
