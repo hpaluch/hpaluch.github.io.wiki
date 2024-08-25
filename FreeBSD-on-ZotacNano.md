@@ -1,7 +1,7 @@
 # FreeBSD on Zotac NANO CI327
 
 After lot of years using dual-boot with Win 10 Home (acquired with that PC)
-and openSUSE LEAP with Xfce I decided to try bare-metal [[FreeBSD]] on 
+and openSUSE LEAP with Xfce I decided to try bare-metal [[FreeBSD]] on
 Zotac Nano CI327. You can find many hardware details [[ZotacNano]]. Brief
 overview:
 
@@ -61,19 +61,19 @@ To use local console for Copy & Paste I added following lines to `/etc/rc.conf`:
 
 ```shell
 moused_enable=YES
-moused_nondefault_enable="NO"
+# comment out line below:
+#moused_nondefault_enable="NO"
 moused_type="auto"
 moused_port="/dev/ums0"
 ```
-NOTE: line `moused_nondefault_enable` was already there - I did not touch it. Please note that although
-PS/2 mouse is connected, it is handled as USB mouse - thus only allowed type `auto` and using USB specific
-device.
+Please note that although PS/2 mouse is connected, it is handled as USB mouse -
+thus only allowed type `auto` and using USB specific device.
 
 To avoid reboot I directly run `/etc/rc.d/moused start` for the 1st time.
 
 Once `moused` is running you can mark text by left-button hold and move, and paste with middle button.
 
-# Installing Handbook 
+# Installing Handbook
 
 Once I can use mouse to copy & paste text on Console it is right time to download and extract
 handbook from: https://download.freebsd.org/doc/handbook/handbook_en.tar.gz
@@ -196,5 +196,61 @@ sockstat -46
 
 Although there exists `netstat` it does not list open sockets (unlike Linux version).
 
+# Using bhyve Hypervisor
 
+First enable auto-load of bhyve hypervisor module - vmm
+
+```shell
+sysrc kld_list+=vmm
+```
+
+Next we need to do similar thing as in Proxmox: move out network configuration from
+interface to bridge, so more than one "virtual interface" can share physical interface.
+
+I commented out in `/etc/rc.conf`:
+```shell
+#ifconfig_re0="DHCP"
+#ifconfig_re0_ipv6="inet6 accept_rtadv"
+```
+
+Following official guide at https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-host-bhyve
+I created new configuration entries, for network card `re0`, my IP address 192.186.0.50 and gateway 192.168.0.1:
+```shell
+ifconfig_re0="up"
+ifconfig_bridge0="inet 192.168.0.50/24 addm re0 addm tap0"
+cloned_interfaces="bridge0 tap0"
+static_routes="ext"
+route_ext="-net 0.0.0.0/0 192.168.0.1"
+```
+
+And reboot machine. After reboot verify that your network and DNS is still working (DNS should be left from previous configuration)
+
+Next I downloaded installation iso:
+```shell
+mkdir -p /opt/iso
+cd /opt/iso
+curl -fLO https://download.FreeBSD.org/releases/ISO-IMAGES/14.1/FreeBSD-14.1-RELEASE-amd64-disc1.iso.xz
+xz -d FreeBSD-14.1-RELEASE-amd64-disc1.iso.xz
+```
+And prepared empty disk image:
+```shell
+mkdir -p /opt/images
+cd /opt/images
+truncate -s 10g fbsd1.img
+```
+
+To invoke installation I run:
+```shell
+chmod +x /usr/share/examples/bhyve/vmrun.sh
+/usr/share/examples/bhyve/vmrun.sh -c 1 -d /opt/images/fbsd1.img -i -I /opt/iso/FreeBSD-14.1-RELEASE-amd64-disc1.iso -m 1G fbsd1
+```
+
+And proceed install as usual.
+
+After installation we can run same VM with just:
+```shell
+/usr/share/examples/bhyve/vmrun.sh -c 1 -d /opt/images/fbsd1.img -d /opt/images/fbsd1.img -m 1G fbsd1
+```
+
+TODO: Linux guest
 
