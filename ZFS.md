@@ -609,3 +609,48 @@ When I try to again remove snapd with `apt-get purge snapd` there were these pro
   rm /etc/systemd/system/multi-user.target.wants/var-snap-firefox-common-host\\x2dhunspell.mount
   rm /etc/systemd/system/var-snap-firefox-common-host\\x2dhunspell.mount
   ```
+
+# ZFS on openSUSE
+
+Although I followed https://openzfs.github.io/openzfs-docs/Getting%20Started/openSUSE/openSUSE%20Leap%20Root%20on%20ZFS.html
+closely I was unable to get working `grub-install /dev/sdX` command (GPT+BIOS, package `grub2-i386-pc-extras`), it always ended with:
+```shell
+grub2-install: error: ../grub-core/kern/fs.c:123:unknown filesystem.
+```
+
+There is deep problem with grub, because it insists on scanning *all* partitions, even when it needs just
+`/boot` partition...
+
+I resolved this problem by using extlinux (package `syslinux`) - which I already know from Alpine Linux.
+- I formatted and  mounted `/boot` as `ext4` (instead of `bpool` ZFS)
+- having entry in `/etc/fstab` like: `UUID=MY_EXT4_UUID_FROM_LSBLK_F  /boot     ext4  defaults  0  2`
+- then I just run `extlinux -i /boot`
+- and copied `/usr/share/syslinux/menu.c32` to `/boot`
+- finally created `/boot/extlinux.conf` with contents (grabbed one from real Alpine linux install
+  on another ZFS partition and adapted it a bit):
+
+```
+DEFAULT menu.c32
+PROMPT 0
+MENU TITLE OpenSUSE ZFS
+MENU AUTOBOOT OpenSUSE ZFS # seconds.
+TIMEOUT 30
+LABEL suse
+  MENU DEFAULT
+  MENU LABEL suse Linux lts
+  LINUX vmlinuz-6.4.0-150600.23.17-default
+  INITRD initrd-6.4.0-150600.23.17-default
+  APPEND root=ZFS=spool/ROOT/suse
+
+MENU SEPARATOR
+```
+
+NOTE: I use ZFS pool called `spool` (SUSE Pool) - while guide uses `rpool` (root pool). It is because
+I have on same disk installed FreeBSD on ZFS (another ZFS partition) and Alpine Linux on ZFS (another
+partition) and each pool should have unique name.
+
+I use FreeBSD loader to chain-load openSUSE (commands `lsdev` and `chain` from FreeBSD loader).
+
+
+
+
