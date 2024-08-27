@@ -8,7 +8,7 @@ However Linux kernel 1.2.x introduced serious issues:
 
 * it crashed on 1st access on Floppy driver, because of DMA overrun (kernel 1.0.x
   worked without problems on same HW). This was many years later found and fixed.
-* Linux console started to be terribly slow - especially when using colors compared to 
+* Linux console started to be terribly slow - especially when using colors compared to
   kernel 1.0.x
 
 FreeBSD has always pretty fast console with fully working scrollback (using Scroll-Lock),
@@ -317,9 +317,9 @@ is listening on which port (`netstat` can show sockets but not processes. For ex
 ```shell
 $ sockstat -l -P tcp,udp
 
-USER     COMMAND    PID   FD PROTO  LOCAL ADDRESS         FOREIGN ADDRESS      
+USER     COMMAND    PID   FD PROTO  LOCAL ADDRESS         FOREIGN ADDRESS
 root     sshd       832   3  tcp6   *:22                  *:*
-root     sshd       832   4  tcp4   *:22   
+root     sshd       832   4  tcp4   *:22
 ```
 
 NOTE: Other BSD systems use `fstat` to show both open files and
@@ -353,9 +353,9 @@ Queue with command - from http://nginx.org/en/docs/freebsd_tuning.html:
 $ netstat -Lan
 
 Current listen queue sizes (qlen/incqlen/maxqlen)
-Proto Listen                           Local Address         
-tcp4  0/0/128                          *.22                   
-tcp6  0/0/128                          *.22                   
+Proto Listen                           Local Address
+tcp4  0/0/128                          *.22
+tcp6  0/0/128                          *.22
 unix  0/0/4                            /var/run/devd.pipe
 unix  0/0/4                            /var/run/devd.seqpacket.pipe
 ```
@@ -531,7 +531,7 @@ available environments.
 There are 2 ways how to start X-Window +XFCE4 from local console
 
 1. using just `startxfce4`
-2. or use standard `startx` but first you have to patch global configuration file as 
+2. or use standard `startx` but first you have to patch global configuration file as
    shown below:
 
   ```diff
@@ -644,13 +644,13 @@ aproach:
   ```bash
   cd /usr/ports/emulators/virtualbox-ose-kmod
   make install
-  # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS 
+  # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS
   ```
 - now try to manually load module and verify that it does not fail
 
   ```bash
   kldload vboxdrv
-  kldstat 
+  kldstat
 
   # ensure that vobxdrv.ko is listed:
   Id Refs Address                Size Name
@@ -898,6 +898,43 @@ To boot NetBSD 10 instead of FreeBSD I do this:
   chain disk0s2:
   ```
 - similarly to boot OpenBSD one has to enter `chain disk0s3:` command in FreeBSD bootloader.
+
+# DTrace
+
+DTrace is dynamic tracing framework similar to Linux perf. It allows to hook various places
+in both kernel and userspace and find possible bottlenecks. Detailed guide
+is in official handbook at https://docs.freebsd.org/en/books/handbook/dtrace/
+
+Here is really quick quick start:
+```shell
+kldload dtraceall
+pkg install dtrace-toolkit
+```
+
+DTrace example scripts are under:
+- `/usr/share/dtrace/` (included with base system)
+- `/usr/local/share/dtrace-toolkit/` (installed as package)
+
+Now you can try, for example:
+```shell
+/usr/local/share/dtrace-toolkit/hotkernel
+```
+
+Recommended approach is:
+- first try `top -a`, `vmstat 1`, `iostat 1` or `systat -vmstat` (exit with `:q`) to know
+  where is unexpected system load (is it user% CPU, system% CPU or load average?)
+- typically you will find that something is causing high system% CPU usage
+- unless `iostat 1` shows clue that it is disk I/O you basically exhausted usable information from system tools
+- now you should try DTrace scripts like `hotkernel` to find more...
+
+WARNING! Unfortunately DTrace has similar issue as Linux BPF/BCC - kernel changes so often that some scripts will simply no longer work:
+```shell
+/usr/local/share/dtrace-toolkit/Disk/iofile.d
+
+dtrace: failed to compile script \
+  /usr/local/share/dtrace-toolkit/Disk/iofile.d: \
+  line 54: probe description io:::wait-start does not match any probes
+```
 
 # Resources
 
