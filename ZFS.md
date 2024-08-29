@@ -28,6 +28,24 @@ sense - restrict export of some functions to GPL only modules:
 > want their code to work on Linux, so why would we do extra work to get
 > their code to work properly?
 
+One really interesting feature is support for layered read-cache and layered write (basically
+tiered storage).
+
+Read layers:
+- ARC (Adaptive Replacement Cache) cache - data are always read there, in kernel memory
+- L2ARC - optional - 2nd level - typically on SSD to cache reads from big HDD
+
+Write layers:
+- ZIL writes are queued in transaction log
+- SLOG optionally stored on SSD - transaction will be quickly committed to SSD and later written
+  asynchronously to HDD in batches - which is more optimal pattern for HDD
+
+Please note that ARC cache can cause heavy swapping on Linux because it is
+not accounted as Cache (which can be quickly dropped when memory is needed) but
+as Allocated kernel memory. It is known to cause heavy swapping on Proxmox
+(because there is 80% threshold of allocated memory when both KSMd and VM
+ballooning kicks in) unless one use several workarounds.
+
 # ZFS on root
 
 Please note that typical usage for ZFS is software RAID (known as
@@ -318,6 +336,8 @@ zroot       6.83G   441G     15     14   675K  1.25M
 zroot       6.83G   441G      0      0      0      0
 ...
 ```
+
+NOTE: `arc_summary` command can be installed with `pkg install arc_summary` (tested on FreeBSD 14.1).
 
 TODO: more...
 
@@ -650,7 +670,4 @@ I have on same disk installed FreeBSD on ZFS (another ZFS partition) and Alpine 
 partition) and each pool should have unique name.
 
 I use FreeBSD loader to chain-load openSUSE (commands `lsdev` and `chain` from FreeBSD loader).
-
-
-
 

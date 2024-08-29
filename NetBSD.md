@@ -481,23 +481,26 @@ Note that there are too distinct guides in NetBSD manual:
 We will follow later option.
 
 I will start with *stable* tarball (it is updated daily and it is fastest option):
-Notice that it is under `NetBSD-release-9` dir - which is confusing, one would
-expect `NetBSD-stable-9`...
+Notice that it is under `NetBSD-release-10` dir - which is confusing, one would
+expect `NetBSD-stable-10`...
 
 ```shell
-mkdir ~/9-stable
-cd ~/9-stable
-curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/src.tar.gz
-curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/src.tar.gz.MD5
+r=`uname -r |  awk -F . '{ print $1 }'`
+echo $r
+# 10
+mkdir ~/$r-stable
+cd ~/$r-stable
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-$r/tar_files/src.tar.gz
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-$r/tar_files/src.tar.gz.MD5
 # only if plan build/update X-Window:
-curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/xsrc.tar.gz
-curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/xsrc.tar.gz.MD5
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-$r/tar_files/xsrc.tar.gz
+curl -fLO http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-$r/tar_files/xsrc.tar.gz.MD5
 ```
 
 > NOTE: If your transfer crashes you can add `-C -` to tell curl to continue download, for example:
 > 
 > ```shell
-> curl -fLO -C - http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-9/tar_files/xsrc.tar.gz
+> curl -fLO -C - http://cdn.netbsd.org/pub/NetBSD/NetBSD-release-10/tar_files/xsrc.tar.gz
 > ```
 
 To check checksums we need to make little dirty trick (fake `tar_files` directory):
@@ -2333,6 +2336,68 @@ Restoring boot records:
   ```
 - double check that you use right `ffsv1` of `ffsv2` boot block - otherwise
   system will fail to boot with just confusing error!
+
+# Building or debugging packages from sources
+
+Example - trying to find which URLs are fetched by `pkgin`
+- http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=58655
+
+> NOTE: Found much easier way - passing `-V` BEFORE command name:
+>
+> ```shell
+> pkgin -fV up
+> ```
+>
+> But using GDB never hurts...
+
+First we have to build package `pkgin` with debug symbols:
+
+```shell
+cd /usr/pkgsrc/pkgtools/pkgin
+make print-build-depends-list
+doas pkgin in ... pass packages listed in above command to avoid building everything ...
+env CFLAGS=-g LDFLAGS=-g INSTALL_UNSTRIPPED=yes make clean build
+```
+Now trying as root:
+```shell
+gdb --args work/pkgin-23.8.1/pkgin up -f
+(gdb) break main
+(gdb) run
+(gdb) break fetchXGet
+(gdb) c
+(gdb) bt
+#0  0x000000000801ad74 in fetchXGet ()
+#1  0x000000000800a0bf in sum_open (
+    str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.xz", 
+    db_mtime=0x7f7fff5e6b90) at download.c:49
+#2  0x00000000080122d9 in fetch_summary (
+    cur_repo=0x7d4030647190 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All", 
+    repo_mtime=0x7f7fff5e6b90) at summary.c:133
+#3  0x0000000008013f93 in update_remotedb (verbose=1) at summary.c:788
+#4  0x000000000801411c in update_db (which=1, verbose=1) at summary.c:828
+#5  0x000000000800cabc in main (argc=2, argv=0x7f7fff5e6c80) at main.c:222
+```
+Please note that `fetchXGet()` has no visible parameters, because it was not build with debug symbols
+(it is library `-lfetch` in  dependent package `net/libfetch`)...
+
+There were following URLs:
+```
+str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.xz"
+str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.bz2"
+str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.gz"
+```
+And yes, it is out of date:
+
+- https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/
+
+```
+Name	Last modified	Size
+vim-9.1.0698.tgz	28-Aug-2024 17:15	1436kB
+pkg_summary.gz	27-Aug-2024 17:03	6171kB
+```
+
+Details on (but shown `.pkgcache`):
+- http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=58655
 
 # Resources
 
