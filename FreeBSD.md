@@ -463,27 +463,15 @@ Ehm, for nvidia there are 2 choices:
 - https://wiki.freebsd.org/Graphics#NVIDIA_graphics
 - or https://badland.io/announcing_nvidia_drm.md
 
-Trying:
-```bash
-pkg install nvidia-driver
-kldload nvidia-modeset
-kldstat # look for nvidia.ko and nvidia-modeset.ko
-```
-Eh, got this on dmesg:
-```
-NVRM: The NVIDIA GeForce 210 GPU installed in this system is
-NVRM:  supported through the NVIDIA 340.xx Legacy drivers. Please
-NVRM:  visit http://www.nvidia.com/object/unix.html for more
-NVRM:  information.  The 515.86.01 NVIDIA driver will ignore
-NVRM:  this GPU.  Continuing probe...
-```
-So have to install:
+Warning! In my case (GT218) I have to use 340 version of driver:
+
 ```
 pkg install nvidia-driver-340
 # confirm replace of 515 version with older 340 version
 ```
 After reboot:
 ```bash
+sysrc kld_list+=nvidia
 kldload nvidia
 dmesg
 
@@ -513,9 +501,14 @@ startx -- -ignoreABI
 ```
 And yes! it started! :-)
 
-So now we can add `nvidia` module to `/etc/rc.conf` using recommended command:
-```bash
-sysrc -f /etc/rc.conf kld_list+=nvidia
+To make `ignoreABI` permanent we can follow:
+- https://forums.freebsd.org/threads/nvidia-incompatible-abi.86096/
+- create/append to `/usr/local/etc/X11/xorg.conf.d/driver-nvidia.conf`
+
+```
+Section "ServerFlags"
+        Option "IgnoreABI" "true"
+EndSection
 ```
 
 ## Installing XFCE environment
