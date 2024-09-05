@@ -671,3 +671,39 @@ partition) and each pool should have unique name.
 
 I use FreeBSD loader to chain-load openSUSE (commands `lsdev` and `chain` from FreeBSD loader).
 
+# ZFS Backup and restore
+
+TODO: Restore
+
+There exists great article how to transfer ZFS on Proxmox from bigger disk to smaller target disk
+- https://aaronlauterer.com/blog/2021/proxmox-ve-migrate-to-smaller-root-disks/
+
+I decided to use similar strategy to backup my ZFS installation of FreeBSD.
+- mounted FAT32 backup USB pendrive:
+  ```shell
+  mount -t msdos /dev/da0s1 /mnt/target
+  ```
+- WARNING! FAT32 is limited to 4GB (unsigned 32-bit integer) file size. For bigger
+  disks you have to use `split` or another filesystems.
+- now create snapshot and backup using zfs send (I also compress it with gzip):
+  Note: my ZFS pool has name `zbsd`:
+  ```shell
+  zfs snapshot -r zbsd@migrate
+  zfs send -R zbsd@migrate | gzip -1c > /mnt/target/00BACKUPS/wd500-fbsd-zfs/zfs-backup-notcompress.bin.gz
+  ```
+- this command can be used to inspect stream backup:
+  ```shell
+  zcat /mnt/target/00BACKUPS/wd500-fbsd-zfs/zfs-backup-notcompress.bin.gz | zstream dump
+  ```
+- in my case I unmount USB pendrive with `umount /mnt/target`
+- now we can list all snapshots and delete our `migrate` snapshot`
+  ```shell
+  zfs list -t snapshot
+  # dry run:
+  zfs destroy -rvn zbsd@migrate
+  # real destroy!
+  zfs destroy -rv zbsd@migrate
+  ```
+
+TODO: Restore
+
