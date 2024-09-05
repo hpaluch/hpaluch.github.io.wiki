@@ -417,6 +417,21 @@ For `top` I use `top -aP` command where
 - `-a` will show command arguments
 - `-P` will show per/cpu statistics.
 
+# Enable PS/2 mouse on console
+
+If you have real great PS/2 mouse you can enable it in `/etc/rc.conf`:
+
+```shell
+moused_enable="YES"
+moused_type="ps/2"
+moused_port="/dev/psm0"
+```
+
+And start daemon right again:
+
+```shell
+/etc/rc.d/moused start
+```
 
 # X-Window on FreeBSD with NVIDIA GT218 card
 
@@ -625,19 +640,27 @@ Safe way described in manual is to build everything from source, however it woul
 take ages to build gcc12, Qt5 of X11 libraies. So I rather used "hybrid"
 aproach:
 
+- fist install package (this will also install useless incomptabile virtualbox-ose-kmod):
+  ```bash
+  pkg install virtualbox-ose
+  ```
 - first install these packages to speed-up builds as much as possible
   (NOTE: I expect that you already installed X11 including libraries as shown
   in above text):
 
   ```bash
-  pkg install gcc12 qt5
+  make build-depends-list
+  # install packages from above list
+  pkg install kBuild
   ```
 - now build and install kernel *modules* only:
 
   ```bash
   cd /usr/ports/emulators/virtualbox-ose-kmod
-  make install
   # confirm defaults when asked, but uncheck INFO, NLS, EXAMPLES,DOCS
+  make
+  # reinstall is needed to uninstall PKG and install Port version
+  make reinstall
   ```
 - now try to manually load module and verify that it does not fail
 
@@ -653,22 +676,17 @@ aproach:
    4    1 0xffffffff82b20000    27190 ipfw.ko
    5    1 0xffffffff82b48000    5a0d0 vboxdrv.ko
   ```
-- now it should be safe to install Package:
-
-  ```bash
-  pkg install virtualbox-ose
+- now to ensure that module is loaded on boot (but rather from RC than Loader
+  to avoid fatal panic too early):
+  ```shell
+  sysrc kld_list+=vboxdrv
   ```
 
 And we must follow several instructions:
-- append to `/boot/loader.conf`
-
-  ```
-  echo 'vboxdrv_load="YES"' >> /boot/loader.conf
-  ```
 - append to `/etc/rc.conf`:
 
   ```
-  echo 'vboxnet_enable="YES"' >> /etc/rc.conf
+  sysrc vboxnet_enable="YES"
   ```
 - add your unprivileged user to group `vboxusers`:
 
