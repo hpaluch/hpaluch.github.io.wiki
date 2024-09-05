@@ -107,13 +107,12 @@ mount -t tmpfs tmpfs /mnt
 Note:
 - will use `zbsd` for Root pool name instead of `zroot` because I plan to install other systems
   (several Linux distribution on ZFS).
-- will disable compression - I have only 2 cores (on 2GB each) - compression eats too much CPU...
 
 ```shell
 # you may need to add -f if you used ZFS on same offset in the past...
 
 zpool create -o altroot=/mnt zbsd ada0p3
-zfs set compress=off                                           zbsd
+zfs set compress=on                                           zbsd
 zfs create -o mountpoint=none                                  zbsd/ROOT
 zfs create -o mountpoint=none                                  zbsd/ROOT/default
 mount -t zfs zbsd/ROOT/default /mnt
@@ -150,6 +149,8 @@ exit
 In Postinstall Shell do this (honestly I forgot that):
 ```shell
 sysrc zfs_enable="YES"
+cat /boot/loader.conf
+# do not run line below, if there is already zfs_load=...
 echo 'zfs_load="YES"' >> /boot/loader.conf
 ```
 
