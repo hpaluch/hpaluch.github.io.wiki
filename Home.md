@@ -23,7 +23,7 @@ Here shall be published my tips manuals and tutorials.
 * [[MintLinux]] - binary NVidia drivers without pain.
 * [[OpenSUSE]]
 * [[IPv6]]
-* [[Alpine]] [[Alpine chainloaded]]
+* [[Alpine]] [[Alpine chainloaded]] [[Alpine on RPI1B]]
 * [[OmniOS]] - Open Solaris
 * [[P9]] - Plan9
 * [[Yocto]] - Yocto project (alternative to Buildroot)
