@@ -96,7 +96,7 @@ drwxrwxr-x 5 root root 140 Sep  7 08:37 /run/lock
 
 So thanks to systemd we have to run minicom as root.
 
-Now power-up RPi 1.b - after fw seconds you should see kernel messages on serial console and
+Now power-up RPi 1.b - after few seconds you should see kernel messages on serial console and
 Alpine setup messages:
 ```
     0.000000] Booting Linux on physical CPU 0x0
@@ -324,7 +324,7 @@ so I don't use sudo or doas (it is just another layer).
 
 # Summary
 
-Alpine Linux again confirmed is fame as very fast and low footprint system. Whole system has
+Alpine Linux again confirmed its fame as very fast and low footprint system. Whole system has
 really good response and it uses just 20MB of memory to run (including SSH server):
 
 ```shell
