@@ -356,3 +356,6 @@ DISTRO_FEATURES="acl alsa bluetooth debuginfod ext2 ipv4 ipv6 \
     Chromium will work better (but you have to stand several minutes of frozen UI).
 * official guide how to create package server (for study):
   - https://docs.yoctoproject.org/dev-manual/packages.html
+* tutorial:
+  - https://bootlin.com/doc/training/yocto/
+
