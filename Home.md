@@ -226,7 +226,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Ubuntu LXD Cluster]]
   * [[Ubuntu MAAS KVM]]
   * [[BTRFS]]
-  * [[ZFS]]
+  * [[ZFS]] [[ZFS Proxmox]]
 
 * Virtualization
   * [[LibVirt]]

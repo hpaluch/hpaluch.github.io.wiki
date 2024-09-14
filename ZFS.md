@@ -707,3 +707,7 @@ I decided to use similar strategy to backup my ZFS installation of FreeBSD.
 
 TODO: Restore
 
+# Resources
+
+* [[ZFS Proxmox]]
+
