@@ -6,18 +6,18 @@ ZFS has many tuning parameters, some have unfortunately insane defaults.
 
 ## Tuning: `zfs_arc_max`
 
-ARC is 1st level read cache - any read from disk will end-up in ARC cache.
+ARC is the 1st level read cache - any read from disk will end-up in ARC cache.
 Unfortunately ZFS system default is 50% of RAM (!). 
 
-As stated on [[ZFS]] page earlier ARC cache is not accounted as kernel cache
-but as "used kernel memory". It has significant influence on swapping - because
+As stated on top of [[ZFS]] page, ARC cache is not accounted as kernel cache
+but as "used kernel memory". It has significant impact on swapping - because
 "real cache" can be dropped in moment so kernel happily uses big caches,
-because it know that in case of stress it can be quickly reused for memory
-allocation. But ARC cache can't be dropped so easily so it stressed kernel if
-it is too big.
+because it knows that in case of stress it can be quickly reused for memory
+allocation. But ARC cache can't be dropped so easily so it stress kernel if it
+is too big.
 
-Fortunately new Proxmox installations change default cache size to 10% of RAM.
-When I have 8GB of RAM Proxmox will offer default around 800MB.
+Fortunately new Proxmox installations set default ARC cache size to 10% of RAM.
+When I have 8GB of RAM, Proxmox will offer default ARC size around 800MB.
 
 However existing Proxmox installation will not touch this parameter even when
 upgraded to higher versions. So I strongly recommend to evaluate this parameter
@@ -88,8 +88,16 @@ rpool/data/vm-100-disk-1   134M   159G   134M  -
 ```
 ZVOL creates virtual disk and partitions devices under `/dev/zd*`
 
-When you have write intensive workload you can see that there are up to 32 kernel processes
-competing for CPU:
+Simple example how to find which `/dev/zd*` devices are opened by process:
+```shell
+$ lsof -Q /dev/zd*
+
+COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+kvm     2051 root   32u   BLK 230,48      0t0  924 /dev/zd48
+```
+
+When you have write intensive workload you can see that there are up to 32
+kernel processes competing for CPU:
 
 ```
 [zvol_tq-0]
@@ -103,11 +111,13 @@ $ cat /sys/module/zfs/parameters/zvol_threads
 ```
 
 We can count threads with simple grep:
+
 ```shell
 $ ps ax | fgrep -c '[zvol_tq'
 
 32
 ```
+
 Now let's try to reduce them to 4 (I have 2 cores and I decided that using `cores * 2` could be reasonable
 start):
 
@@ -115,16 +125,16 @@ start):
 $ echo 4 > /sys/module/zfs/parameters/zvol_threads 
 -bash: /sys/module/zfs/parameters/zvol_threads: Permission denied
 ```
-Err! So we have to update `/etc/modprobe.d/zfs.conf` to
+
+Err! So only way to try it is to update `/etc/modprobe.d/zfs.conf` to
 
 ```diff
  diff -u root/zfs.conf etc/modprobe.d/zfs.conf 
 --- root/zfs.conf	2024-09-14 10:17:22.710041912 +0200
-+++ etc/modprobe.d/zfs.conf	2024-09-14 10:17:36.444002364 +0200
-@@ -1 +1,2 @@
++++ etc/modprobe.d/zfs.conf	2024-09-14 10:36:46.870408525 +0200
+@@ -1 +1 @@
 -options zfs zfs_arc_max=1073741824
 +options zfs zfs_arc_max=1073741824 zvol_threads=4
-+
 ```
 
 Remember to update initramfs before reboot with `update-initramfs -u` and then issue `reboot`.
