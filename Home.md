@@ -26,7 +26,9 @@ Here shall be published my tips manuals and tutorials.
 * [[Alpine]] [[Alpine chainloaded]] [[Alpine on RPI1B]]
 * [[OmniOS]] - Open Solaris
 * [[P9]] - Plan9
+* [[Buildroot]] - Building image of embedded Linux
 * [[Yocto]] - Yocto project (alternative to Buildroot)
+* [[XFCE]]
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
