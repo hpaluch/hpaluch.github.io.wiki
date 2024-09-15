@@ -685,16 +685,20 @@ I decided to use similar strategy to backup my ZFS installation of FreeBSD.
   ```
 - WARNING! FAT32 is limited to 4GB (unsigned 32-bit integer) file size. For bigger
   disks you have to use `split` or another filesystems.
+- NOTE: To get estimated size of uncompressed backup use `zpool list` command and `ALLOC` column for your
+  pool.
 - now create snapshot and backup using zfs send (I also compress it with gzip):
   Note: my ZFS pool has name `zbsd`:
   ```shell
   zfs snapshot -r zbsd@migrate
   zfs send -R zbsd@migrate | gzip -1c > /mnt/target/00BACKUPS/wd500-fbsd-zfs/zfs-backup-notcompress.bin.gz
   ```
+  - example with zstd instead of gzip: `zfs send -R pool@snapshot | | zstd -o /backup_target/pool.bin.zst`
 - this command can be used to inspect stream backup:
   ```shell
   zcat /mnt/target/00BACKUPS/wd500-fbsd-zfs/zfs-backup-notcompress.bin.gz | zstream dump
   ```
+  - or in zstd case: `zstdcat /path_to_backup.bin.zst | zstream dump`
 - in my case I unmount USB pendrive with `umount /mnt/target`
 - now we can list all snapshots and delete our `migrate` snapshot`
   ```shell
