@@ -711,6 +711,12 @@ I decided to use similar strategy to backup my ZFS installation of FreeBSD.
 
 TODO: Restore
 
+# ZFS properties
+
+I'm not aware of official list of permitted values of ZFS properties. However I can peek here:
+- https://github.com/openzfs/zfs/blob/master/module/zcommon/zfs_prop.c
+Please note that you may need to look into tree of your ZFS version (above link is to `master` branch)
+
 # Resources
 
 * [[ZFS Proxmox]]
