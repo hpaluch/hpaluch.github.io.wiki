@@ -278,4 +278,49 @@ reboot
 
 After reboot you should see login log with `last` command.
 
+# Extlinux limitations
+
+Scenario - I installed Alpine as 2nd OS on disk with Windows in BIOS mode (so
+have to use MBR partitioning). I created ext4 partition from Extlinux boot media and
+installed Alpine usual way (formatting filesystem from Alpine boot media,
+mounted it under `/mnt` and install it with `DISKOPTS=/mnt setup-alpine`). But
+after reboot I got famous Extlinux error: `Failed to load ldlinux.c32`.
+
+Here is my partition layout - note that I did NOT create `/boot` for extlinux because I would exhaust
+primary partitions (yes, I could use logical partitions, but I wanted to keep it simple):
+
+```shell
+evice  Boot StartCHS    EndCHS        StartLBA     EndLBA    Sectors  Size Id Type
+/dev/sdb1 *  0,32,33     44,190,18         2048     718847     716800  350M  7 HPFS/NTFS
+/dev/sdb2    44,190,19   1023,254,63     718848  835303087  834584240  397G  7 HPFS/NTFS
+/dev/sdb3    1023,254,63 1023,254,63  835303424  925480959   90177536 43.0G 83 Linux
+/dev/sdb4    1023,254,63 1023,254,63  925480960  937703087   12222128 5967M 82 Linux swap
+```
+
+There is single `/` filesystem on `/dev/sdb3` that also contains `/boot` directory
+with extlinux.
+
+
+Fortunately this Arch Linux forum post saved me:
+- https://bbs.archlinux.org/viewtopic.php?id=215588
+- one has to remove `64bit` flag.
+
+Here is what I did (from Proxmox/Debian on other disk):
+```shell
+tune2fs -l /dev/sdb3
+
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype \
+ extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+
+e2fsck -f /dev/sdb3
+
+tune2fs -l /dev/sdb3
+
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype \
+ extent flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+```
+
+- Removing `64bit` was enough to make this system bootable.
+- some sources mentions that even `metadata_csum` is problem, but in my case it works (so far).
+
 
