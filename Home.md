@@ -222,9 +222,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Caching DNS requests]]
   * [[NTP tips]]
   * [[Grafana InfluxDB and Telegraf]]
-  * [[Ubuntu k8s]]
-  * [[Ubuntu LXD Cluster]]
-  * [[Ubuntu MAAS KVM]]
+  * [[Ubuntu k8s]] [[Ubuntu LXD Cluster]] [[Ubuntu MAAS KVM]] [[Ubuntu Core on SUSE]]
   * [[BTRFS]]
   * [[ZFS]] [[ZFS Proxmox]]
 
