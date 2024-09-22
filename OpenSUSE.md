@@ -239,6 +239,16 @@ Reported here:
 - workaround is to downgrade to 125 or upgrade to 127
 - also same problem on forum: https://forums.opensuse.org/t/tumbleweed-chromium-crashes/176995/3
 
+# Sudo asks for root's password
 
+Normally `sudo(8)` asks for user's (user that invokes `sudo(8)`) password. But not
+in openSUSE - it will ask for root's password (tested on openSUSE LEAP 15.6). Cause
+is explained on https://forums.opensuse.org/t/why-sudo-asking-for-root-password/52106/7 - it is
+because this line in `/etc/sudoers`
 
+```
+Defaults targetpw   # ask for the password of the target user i.e. root
+```
+
+To restore standard behavior, run `visudo` and comment out above line.
 
