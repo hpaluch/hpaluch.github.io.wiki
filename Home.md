@@ -27,6 +27,7 @@ Here shall be published my tips manuals and tutorials.
 * [[OmniOS]] - Open Solaris
 * [[P9]] - Plan9
 * [[Buildroot]] - Building image of embedded Linux
+* [[VanillaOS]]
 * [[Yocto]] - Yocto project (alternative to Buildroot)
 * [[XFCE]]
 

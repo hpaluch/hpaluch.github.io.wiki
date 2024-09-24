@@ -673,7 +673,8 @@ I use FreeBSD loader to chain-load openSUSE (commands `lsdev` and `chain` from F
 
 # ZFS Backup and restore
 
-TODO: Restore
+## ZFS Backup
+
 
 There exists great article how to transfer ZFS on Proxmox from bigger disk to smaller target disk
 - https://aaronlauterer.com/blog/2021/proxmox-ve-migrate-to-smaller-root-disks/
@@ -687,6 +688,15 @@ I decided to use similar strategy to backup my ZFS installation of FreeBSD.
   disks you have to use `split` or another filesystems.
 - NOTE: To get estimated size of uncompressed backup use `zpool list` command and `ALLOC` column for your
   pool.
+- strongly recommended - backup metadata - output of commands:
+  ```shell
+  camcontrol devlist
+  fdisk ada0
+   gpart show ada0 
+  zpool status
+  zfs list
+  zpool history # important!
+  ```
 - now create snapshot and backup using zfs send (I also compress it with gzip):
   Note: my ZFS pool has name `zbsd`:
   ```shell
@@ -709,7 +719,119 @@ I decided to use similar strategy to backup my ZFS installation of FreeBSD.
   zfs destroy -rv zbsd@migrate
   ```
 
-TODO: Restore
+## ZFS Restore
+
+> NOTE: I used different FreeBSD ZFS installation for later restore than from above
+> backup section. Thus my current pool is named `zroot`
+> instead of expected `zbsd`. Please keep this in mind.
+
+Restore - most imporant:
+- I want to shrink existing FreeBSD on ZFS installation: GPT+BIOS, ada0p3 partition with ZFS
+- so I recreated (smaller), ada0p3 partition
+- and then using FreeBSD install ISO in "Live System" mode:
+- please see details on [[FreeBSD remote install]] how I configured Network and SSHD access.
+
+First be sure that there is no duplicate pool (for example from old Linux). I had following
+problem (all pools can be listed with plain `zpool import`:
+```shell
+zpool import
+
+   pool: zroot
+     id: 17366506765034322418
+  state: ONLINE
+ action: The pool can be imported using its name or numeric identifier.
+ config:
+
+	zroot       ONLINE
+	  ada0p3    ONLINE
+
+   pool: zroot
+     id: 11489144554183585940
+  state: UNAVAIL
+status: One or more devices contains corrupted data.
+ action: The pool cannot be imported due to damaged devices or data.
+   see: https://openzfs.github.io/openzfs-docs/msg/ZFS-8000-5E
+ config:
+
+	zroot                   UNAVAIL  insufficient replicas
+	  diskid/DISK-5QF3SLHZ  UNAVAIL  invalid label
+```
+
+In such case we have to use `labelclear` - in my case on `ada0` (dangeours!)
+Double check "to be cleared" pool name:
+```shell
+zpool labelclear ada0
+
+  use '-f' to override the following error:
+  /dev/ada0 is a member of potentially active pool "zroot"
+
+zpool labelclear -f ada0
+```
+
+Here is how I DESTROYED zfs partition (from Live ISO) and created smaller empty:
+```shell
+gpart show ada0
+
+  =>       40  625142368  ada0  GPT  (298G)
+           40       1024     1  freebsd-boot  (512K)
+         1064        984        - free -  (492K)
+         2048   33554432     2  freebsd-swap  (16G)
+     33556480  591585280     3  freebsd-zfs  (282G)
+    625141760        648        - free -  (324K)
+
+# DESTROYING ZFS:
+# WRONG (ZFS has copy of metadata at the end of disk/part):
+#        dd if=/dev/zero of=/dev/ada0p3 bs=1024k count=64
+# Correct: Has to use "zpool labelclear - see above"
+
+# Resize partition:
+gpart resize -i 3 -s 50g ada0
+
+  ada0p3 resized
+
+gpart show ada0
+=>       40  625142368  ada0  GPT  (298G)
+         40       1024     1  freebsd-boot  (512K)
+       1064        984        - free -  (492K)
+       2048   33554432     2  freebsd-swap  (16G)
+   33556480  104857600     3  freebsd-zfs  (50G)
+  138414080  486728328        - free -  (232G)
+```
+
+Now real stuff - ZFS restore:
+
+```shell
+# actually was compress=lz4, but I decided to use FreeBSD default:
+zpool create -o altroot=/mnt -O compress=on -O atime=off -m none -f zroot ada0p3
+zpool list
+
+  NAME    SIZE  ALLOC   FREE  CKPOINT  EXPANDSZ   FRAG    CAP  DEDUP    HEALTH  ALTROOT
+  zroot  49.5G   165K  49.5G        -         -     0%     0%  1.00x    ONLINE  /mnt
+
+# I have mounted backup from NFS server on /nfs
+# Just this command (without any mount) is enough to restore ZFS
+zcat /nfs/fbsd-zfs-sgate/zfs-backup-send.bin.gz | zfs recv -F zroot
+# remove snapshot (dry-run):
+zfs destroy -rvn zroot@migrate
+# real destroy of all @migrate snapshots
+zfs destroy -rv zroot@migrate
+```
+Now few important commands:
+```shell
+# very Important - this essential zpool property is NOT copied send/recv(!):
+zpool set bootfs=zroot/ROOT/default zroot
+
+# export before reboot...
+zpool export zroot
+```
+
+> Very important:
+>
+> You have to repeat exactly same command `zpool set bootfs=...` from `zpool history` before backup (!)
+> otherwise FreeBSD ZFS loader
+> will not know where is rootfs dataset and will fail with error like `/boot/... not found!`.
+
+Ufff....
 
 # ZFS properties
 
