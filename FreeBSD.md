@@ -519,12 +519,51 @@ And yes! it started! :-)
 To make `ignoreABI` permanent we can follow:
 - https://forums.freebsd.org/threads/nvidia-incompatible-abi.86096/
 - create/append to `/usr/local/etc/X11/xorg.conf.d/driver-nvidia.conf`
+- NOTE: also we must force to use driver "nvidia" - otherwise VESA will be used
 
 ```
+Section "Device"
+        Identifier "Card0"
+        Driver     "nvidia"
+EndSection
 Section "ServerFlags"
         Option "IgnoreABI" "true"
 EndSection
 ```
+
+To verify that GLX (OpenGL Extension for X11) is working do this:
+```shell
+pkg install glx-utils
+```
+Then run under X11 (as regular user):
+```shell
+glxinfo -B
+
+name of display: :0.0
+display: :0  screen: 0
+direct rendering: Yes
+Memory info (GL_NVX_gpu_memory_info):
+    Dedicated video memory: 1024 MB
+    Total available memory: 1024 MB
+    Currently available dedicated video memory: 964 MB
+OpenGL vendor string: NVIDIA Corporation
+OpenGL renderer string: GeForce 210/PCIe/SSE2
+OpenGL core profile version string: 3.3.0 NVIDIA 340.108
+OpenGL core profile shading language version string: 3.30 NVIDIA via Cg compiler
+OpenGL core profile context flags: (none)
+OpenGL core profile profile mask: core profile
+
+OpenGL version string: 3.3.0 NVIDIA 340.108
+OpenGL shading language version string: 3.30 NVIDIA via Cg compiler
+OpenGL context flags: (none)
+OpenGL profile mask: (none)
+
+OpenGL ES profile version string: OpenGL ES 2.0 NVIDIA 340.108 340.108
+OpenGL ES profile shading language version string: OpenGL ES GLSL ES 1.00
+```
+
+If there are any errors instead you have problem and proprietary NVidia driver is likely not
+working.
 
 ## Installing XFCE environment
 
