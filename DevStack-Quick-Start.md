@@ -26,10 +26,25 @@ Because OpenDev (that is backing OpenStack) uses mostly Ubuntu for their infrast
 and development I strongly recommend to use also Ubuntu for DevStack. If you are
 adventurous you can look for supported distros in `stack.sh` script using:
 ```bash
+$ git branch -v
+
+* master 0ff62728 Run chown for egg-info only if the directory exists
+
 $ fgrep SUPPORTED_DISTROS= stack.sh
 
-SUPPORTED_DISTROS="bullseye|focal|jammy|f36|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9|openEuler-22.03"
+# was: SUPPORTED_DISTROS="bullseye|focal|jammy|f36|opensuse-15.2|opensuse-tumbleweed|rhel8|rhel9|openEuler-22.03"
+# now:
+SUPPORTED_DISTROS="bookworm|jammy|noble|rhel9"
 ```
+
+I was right recommending Ubuntu - because Ubuntu is now only distribution where
+more than 1 version is supported (Jammy = 22.04 LTS, Nobble = 24.04 LTS, see
+https://wiki.ubuntu.com/Releases).
+
+> Please be aware that RHEL 9 and clones now require infamous `x86-64-v2` CPU
+> architecture - not case of my old Opteron Generation 2 CPU. While Fedora
+> (or even Arch Linux) still work on that pre `x86-64-v2` CPU - I'm unable to
+> understand such decision in case of RHEL 9...
 
 Because of lot of downloads and CPU demand I strongly recommend to test DevStack in
 disposable Public Cloud, where network Ingress is (mostly) free unless you are hooked
