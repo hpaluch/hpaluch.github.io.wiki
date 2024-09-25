@@ -839,6 +839,45 @@ I'm not aware of official list of permitted values of ZFS properties. However I 
 - https://github.com/openzfs/zfs/blob/master/module/zcommon/zfs_prop.c
 Please note that you may need to look into tree of your ZFS version (above link is to `master` branch)
 
+# bectl (FreeBSD)
+
+On FreeBSD there is command `bectl` to manage ZFS Boot environments:
+- https://forums.freebsd.org/threads/zfs-how-to-properly-remove-unnecessary-snapshots-and-not-damage-data.85436/
+- https://wiki.freebsd.org/BootEnvironments
+- https://klarasystems.com/articles/managing-boot-environments/
+
+Example output from my FreeBSD install:
+```shell
+$ bectl list
+
+BE                                Active Mountpoint Space Created
+14.1-RELEASE-p4_2024-09-24_162137 -      -          55.3M 2024-09-24 17:06
+14.1-RELEASE_2024-09-10_162718    -      -          236M  2024-09-24 17:06
+default                           NR     /          3.63G 2024-09-24 17:04
+
+$ zfs get -r type
+
+NAME                                          PROPERTY  VALUE       SOURCE
+zroot                                         type      filesystem  -
+zroot/ROOT                                    type      filesystem  -
+zroot/ROOT/14.1-RELEASE-p4_2024-09-24_162137  type      filesystem  -
+zroot/ROOT/14.1-RELEASE_2024-09-10_162718     type      filesystem  -
+zroot/ROOT/default                            type      filesystem  -
+zroot/ROOT/default@2024-09-10-16:27:18-0      type      snapshot    -
+zroot/ROOT/default@2024-09-24-16:21:37-0      type      snapshot    -
+zroot/home                                    type      filesystem  -
+```
+
+What is interesting that there is both filesystem AND snapshot, for example:
+
+```
+NAME                                          PROPERTY  VALUE       SOURCE
+zroot/ROOT/14.1-RELEASE-p4_2024-09-24_162137  type      filesystem  -
+zroot/ROOT/default@2024-09-24-16:21:37-0      type      snapshot    -
+```
+
+
+
 # Resources
 
 * [[ZFS Proxmox]]
