@@ -840,3 +840,97 @@ How to get source:
   ```
 - kernel is under ` submodules/ubuntu-kernel` and ZFS stuff under `submodules/zfsonlinux`
 
+# Transparent Huge Pages - THP
+
+> Work in Progress...
+
+When Virtual Memory (paging) support was introduced to i386 CPU the page size
+was fixed to 4KB, because first 386 computers had barely 4MB of RAM. The
+problem is that on each "new" page access there must be done mapping using PDE
+(Page Directory Entry) and PTE (Page Table Entry) for each such 4KB page (once
+there is mapping CPU can use TLB buffer to avoid costly translation on each
+access).
+
+Imagine when PC has 4GB RAM. Using 4KB pages it means that there are 1 milion
+pages - which has serious overhead.
+
+Additionally old CPUs has no HAP (Hardware Assisted Paging) which means that
+each access to new page must be trapped by Hypervisor and translated (using so
+called "Shadow Pages").
+
+To remedy this problem there were introduced 2MB pages (and later even larger).
+
+Under Linux there were 2 ways how to utilitize Huge Pages:
+
+1. Mostly obsolete: hugetlbfs - pages exposed as filesystem
+2. Transparent Huge Pages (THP) - integrated into system, default behavior depends on swich below.
+
+To see if THP are available, try:
+```shell
+$ cat /sys/kernel/mm/transparent_hugepage/enabled 
+
+always [madvise] never
+```
+
+Boot default can be set with kernel boot parameter `transparent_hugepage=KEYWORD`.
+
+On my Proxmox Host I see:
+```shell
+$ cat /sys/kernel/mm/transparent_hugepage/enabled
+
+always [madvise] never
+
+$ fgrep Huge /proc/PID_OF_KVM/status
+
+HugetlbPages:	       0 kB
+
+fgrep Huge /proc/meminfo | fgrep -vW 0
+AnonHugePages:   3082240 kB
+Hugepagesize:       2048 kB
+```
+
+Inside Guest (openSUSE LEAP 15.5 with GitLab):
+```shell
+$ cat /sys/kernel/mm/transparent_hugepage/enabled
+
+[always] madvise never
+
+fgrep Huge /proc/meminfo | fgrep -vW 0
+
+AnonHugePages:    266240 kB
+Hugepagesize:       2048 kB
+```
+
+Hmm, only around 256MB of HugePages used.
+
+However this helped:
+```shell
+# On Proxmox Host:
+
+$ echo always > /sys/kernel/mm/transparent_hugepage/enabled
+
+# started Linux VM (5GB RAM in VM settings):
+# and watched on Host:
+
+$ fgrep HugePages /proc/meminfo | grep -vw 0
+
+AnonHugePages:   2408448 kB
+```
+2.5GB in Huge Pages (host has 8GB RAM) - looks promising.
+
+Inside guest:
+```shell
+$ fgrep Huge /proc/meminfo | fgrep -vw 0
+
+AnonHugePages:    278528 kB
+Hugepagesize:       2048 kB
+```
+
+Works even for Windows guest.
+
+On Host System CPU% dropped to half (from 40% when booting VM to 20% when booting VM!).
+
+Resources
+- https://www.linux-kvm.org/images/9/9e/2010-forum-thp.pdf
+- https://www.percona.com/blog/benchmark-postgresql-with-linux-hugepages/
+
