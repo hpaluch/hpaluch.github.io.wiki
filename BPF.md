@@ -396,9 +396,12 @@ And point your browser to `https://PROXMO_IP:8006/pve2/images/cpu-108.svg`.
 
 Here is example graph:
 
-[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
-
 [[files/cpu-108.svg|alt=CPU flame chart booting VMID=108]]
+
+[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
+
+NOTE: Somehow graph is not interactive when opening directly from github.com. To have interactive
+chart try to download it and open locally.
 
 NOTE: note how `kvm_mmu_page_fault` dominates this chart.
 
@@ -424,7 +427,12 @@ echo "Image URL: https://`hostname -i`:8006/pve2/images/off-cpu-$id.svg"
 
 Here is example graph:
 
-[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/off-cpu-108.svg)
+[[files/off-cpu-108.svg|alt=Off-CPU flame chart booting VMID=108]]
+
+[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/off-cpu-108.svg)
+
+NOTE: Somehow graph is not interactive when opening directly from github.com. To have interactive
+chart try to download it and open locally.
 
 # Resources
 
