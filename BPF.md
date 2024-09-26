@@ -400,12 +400,13 @@ Here is example graph:
 
 [[files/cpu-108.svg|alt=CPU flame chart booting VMID=108]]
 
-[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg?raw=true)
-
-NOTE: Somehow graph is not interactive when opening directly from github.com. To have interactive
-chart try to download it and open locally.
+[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
 
 NOTE: note how `kvm_mmu_page_fault` dominates this chart.
+
+NOTE: GitHub blocks JavaScript in SVG image so it is not interactive - you have to publish it somewhere,
+where is correct ContentType to make it interactive.
+
 
 ## Off-CPU Flame graph
 
@@ -431,8 +432,8 @@ Here is example graph:
 
 [Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/off-cpu-108.svg)
 
-NOTE: Somehow graph is not interactive when opening directly from github.com. To have interactive
-chart try to download it and open locally.
+NOTE: GitHub blocks JavaScript in SVG image so it is not interactive - you have to publish it somewhere,
+where is correct ContentType to make it interactive.
 
 # Resources
 
