@@ -352,11 +352,9 @@ IME     COMM           PID    T BYTES   OFF_KB   LAT(ms) FILENAME
 ```
 Now I have to understand what that means...
 
-# Flame graphs quick start
+# Flame graphs: quick start
 
-## CPU Flame graph
-
-Here is my Quick Start how to make Flame graphs (using Gregg's) guides
+Here is my Quick Start how to make Flame graphs (using Gregg's) guides.
 
 Tested Host environment:
 - Proxmox VE 8.2.4
@@ -380,7 +378,9 @@ git clone https://github.com/brendangregg/FlameGraph.git
 mkdir -p ~/bpf
 ```
 
-Now CPU Flame graph
+## CPU Flame graph
+
+How to get CPU Flame graph
 - from https://www.brendangregg.com/FlameGraphs/cpuflamegraphs.html
 
 I start VM (with id=108 in example) in Proxmox and run while VM is booting:
