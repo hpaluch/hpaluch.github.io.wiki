@@ -398,6 +398,8 @@ Here is example graph:
 
 [Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
 
+[[files/cpu-108.svg|alt=CPU flame chart booting VMID=108]]
+
 NOTE: note how `kvm_mmu_page_fault` dominates this chart.
 
 
