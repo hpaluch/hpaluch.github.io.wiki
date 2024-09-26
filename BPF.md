@@ -1,6 +1,6 @@
 # BPF
 
-BPF stands for Berkeley Packet Filter - originally framework to provide flexible packet filtering 
+BPF stands for Berkeley Packet Filter - originally framework to provide flexible packet filtering
 for `tcpdump` and similar tools - it used its own bytecode, however Linux eBPF is now able to convert
 bytecode to real CPU instructions (so expressions are evaluated at native CPU speed).
 
@@ -15,7 +15,7 @@ BCC versus BPF Trace:
   custom one-liners and short scripts, whereas bcc is ideal for complex tools and daemons.
 - BCC makes BPF programs easier to write, with kernel instrumentation in C (and includes a C wrapper around LLVM),
   and front-ends in Python and lua. It is suited for many tasks, including performance analysis
-  and network traffic control. 
+  and network traffic control.
 
 * bpftrace programs generally looks lot of like `awk` and have extension `.bt`
 * BCC tools are mostly written in Python, but the whole structure looks to me quite clumsy - there are
@@ -45,7 +45,7 @@ Later command install `/usr/sbin/*.bt`
 
 Let's try first example globally snooping which new processes were exec-uted (must be run as root):
 ```shell
-$ /usr/sbin/execsnoop.bt 
+$ /usr/sbin/execsnoop.bt
 
 Attaching 3 probes...
 TIME(ms)   PID   ARGS
@@ -114,7 +114,7 @@ WARNING!
 So proper patch is this:
 
 ```diff
-diff -u broken/swapin.bt swapin.bt 
+diff -u broken/swapin.bt swapin.bt
 --- broken/swapin.bt    2024-08-10 09:58:50.396672650 +0200
 +++ swapin.bt   2024-08-12 16:35:47.276154899 +0200
 @@ -13,7 +13,7 @@
@@ -131,7 +131,7 @@ diff -u broken/swapin.bt swapin.bt
 First verify with `vmstat -y 1` that there are is non-zero column `si` (swap in).
 Then run patched version of `swapin.bt`:
 ```shell
-$ ./swapin.bt 
+$ ./swapin.bt
 
 @[pve-firewall, 1617]: 2
 16:52:49
@@ -148,7 +148,7 @@ $ ./swapin.bt
 Let's try more advanced example:
 
 ```shell
-$ /usr/sbin/biosnoop.bt 
+$ /usr/sbin/biosnoop.bt
 
 /usr/sbin/biosnoop.bt:21-23: WARNING: blk_account_io_start is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
 /usr/sbin/biosnoop.bt:23-24: WARNING: __blk_account_io_start is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
@@ -175,20 +175,40 @@ using Google:
 - proper patch was submitted here: https://www.spinics.net/lists/linux-block/msg90434.html
   - and https://www.spinics.net/lists/linux-block/msg100873.html
 - but not sure when (and if) it reaches standard kernel...
-- this commit should contain fixed version 
+- this commit should contain fixed version
   - (python): https://github.com/iovisor/bcc/commit/ed1c98047e0c68126bfb04c8c3ea2455f3b7674d
 
-It seems that Proxmox kernel has these new tracepoints:
+It seems that Proxmox kernel has these new tracepoints (`-v` will reveal tracepoint arguments):
 ```shell
+
+$ uname -r
+
+6.8.12-1-pve # <<< kernel version
+
 # replaces kprobe:blk_account_io_start, kprobe:__blk_account_io_start
-$ bpftrace -l 'tracepoint:*block_io_start*'
+$ bpftrace -l 'tracepoint:*block_io_start*' -v
 
 tracepoint:block:block_io_start
+    dev_t dev
+    sector_t sector
+    unsigned int nr_sector
+    unsigned int bytes
+    char rwbs[8]
+    char comm[16]
+    __data_loc char[] cmd
 
 # replaces probe:blk_account_io_done, kprobe:__blk_account_io_done
 
-$ bpftrace -l 'tracepoint:*block_io_done'
+$ bpftrace -l 'tracepoint:*block_io_done' -v
+
 tracepoint:block:block_io_done
+    dev_t dev
+    sector_t sector
+    unsigned int nr_sector
+    unsigned int bytes
+    char rwbs[8]
+    char comm[16]
+    __data_loc char[] cmd
 ```
 
 There is open pull request that should fix it:
@@ -198,7 +218,7 @@ There is open pull request that should fix it:
 
 Goal: write script that will check I/O sector alignment.
 
-We will `tracepoint:block:block_io_start` for that. 
+We will `tracepoint:block:block_io_start` for that.
 
 First inspect data of `tracepoint:block:block_io_start`:
 ```shell
@@ -215,7 +235,7 @@ tracepoint:block:block_io_start
 
 Also:
 ```shell
-$ cat /sys/kernel/debug/tracing/events/block/block_io_start/format 
+$ cat /sys/kernel/debug/tracing/events/block/block_io_start/format
 name: block_io_start
 ID: 1257
 format:
