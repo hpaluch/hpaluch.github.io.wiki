@@ -354,6 +354,8 @@ Now I have to understand what that means...
 
 # Flame graphs quick start
 
+## CPU Flame graph
+
 Here is my Quick Start how to make Flame graphs (using Gregg's) guides
 
 Tested Host environment:
@@ -405,9 +407,7 @@ chart try to download it and open locally.
 
 NOTE: note how `kvm_mmu_page_fault` dominates this chart.
 
-
-NOTE: That SVG chart is drill-down - you can click to any item to zoom-in and see details. To zoom-out
-just click on Bottom item named `All`.
+## Off-CPU Flame graph
 
 Quick Off-CPU chart, following:
 - https://www.brendangregg.com/offcpuanalysis.html
