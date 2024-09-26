@@ -400,7 +400,7 @@ Here is example graph:
 
 [[files/cpu-108.svg|alt=CPU flame chart booting VMID=108]]
 
-[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
+[Click for SVG graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg?raw=true)
 
 NOTE: Somehow graph is not interactive when opening directly from github.com. To have interactive
 chart try to download it and open locally.
