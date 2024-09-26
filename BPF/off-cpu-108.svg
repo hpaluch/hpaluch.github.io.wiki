@@ -1,0 +1,3525 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" width="1200" height="374" onload="init(evt)" viewBox="0 0 1200 374" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Flame graph stack visualization. See https://github.com/brendangregg/FlameGraph for latest version, and http://www.brendangregg.com/flamegraphs.html for examples. -->
+<!-- NOTES:  -->
+<defs>
+	<linearGradient id="background" y1="0" y2="1" x1="0" x2="0" >
+		<stop stop-color="#eeeeee" offset="5%" />
+		<stop stop-color="#e0e0ff" offset="95%" />
+	</linearGradient>
+</defs>
+<style type="text/css">
+	text { font-family:Verdana; font-size:12px; fill:rgb(0,0,0); }
+	#search, #ignorecase { opacity:0.1; cursor:pointer; }
+	#search:hover, #search.show, #ignorecase:hover, #ignorecase.show { opacity:1; }
+	#subtitle { text-anchor:middle; font-color:rgb(160,160,160); }
+	#title { text-anchor:middle; font-size:17px}
+	#unzoom { cursor:pointer; }
+	#frames > *:hover { stroke:black; stroke-width:0.5; cursor:pointer; }
+	.hide { display:none; }
+	.parent { opacity:0.5; }
+</style>
+<script type="text/ecmascript">
+<![CDATA[
+	"use strict";
+	var details, searchbtn, unzoombtn, matchedtxt, svg, searching, currentSearchTerm, ignorecase, ignorecaseBtn;
+	function init(evt) {
+		details = document.getElementById("details").firstChild;
+		searchbtn = document.getElementById("search");
+		ignorecaseBtn = document.getElementById("ignorecase");
+		unzoombtn = document.getElementById("unzoom");
+		matchedtxt = document.getElementById("matched");
+		svg = document.getElementsByTagName("svg")[0];
+		searching = 0;
+		currentSearchTerm = null;
+
+		// use GET parameters to restore a flamegraphs state.
+		var params = get_params();
+		if (params.x && params.y)
+			zoom(find_group(document.querySelector('[x="' + params.x + '"][y="' + params.y + '"]')));
+                if (params.s) search(params.s);
+	}
+
+	// event listeners
+	window.addEventListener("click", function(e) {
+		var target = find_group(e.target);
+		if (target) {
+			if (target.nodeName == "a") {
+				if (e.ctrlKey === false) return;
+				e.preventDefault();
+			}
+			if (target.classList.contains("parent")) unzoom(true);
+			zoom(target);
+			if (!document.querySelector('.parent')) {
+				// we have basically done a clearzoom so clear the url
+				var params = get_params();
+				if (params.x) delete params.x;
+				if (params.y) delete params.y;
+				history.replaceState(null, null, parse_params(params));
+				unzoombtn.classList.add("hide");
+				return;
+			}
+
+			// set parameters for zoom state
+			var el = target.querySelector("rect");
+			if (el && el.attributes && el.attributes.y && el.attributes._orig_x) {
+				var params = get_params()
+				params.x = el.attributes._orig_x.value;
+				params.y = el.attributes.y.value;
+				history.replaceState(null, null, parse_params(params));
+			}
+		}
+		else if (e.target.id == "unzoom") clearzoom();
+		else if (e.target.id == "search") search_prompt();
+		else if (e.target.id == "ignorecase") toggle_ignorecase();
+	}, false)
+
+	// mouse-over for info
+	// show
+	window.addEventListener("mouseover", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = "Function: " + g_to_text(target);
+	}, false)
+
+	// clear
+	window.addEventListener("mouseout", function(e) {
+		var target = find_group(e.target);
+		if (target) details.nodeValue = ' ';
+	}, false)
+
+	// ctrl-F for search
+	// ctrl-I to toggle case-sensitive search
+	window.addEventListener("keydown",function (e) {
+		if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) {
+			e.preventDefault();
+			search_prompt();
+		}
+		else if (e.ctrlKey && e.keyCode === 73) {
+			e.preventDefault();
+			toggle_ignorecase();
+		}
+	}, false)
+
+	// functions
+	function get_params() {
+		var params = {};
+		var paramsarr = window.location.search.substr(1).split('&');
+		for (var i = 0; i < paramsarr.length; ++i) {
+			var tmp = paramsarr[i].split("=");
+			if (!tmp[0] || !tmp[1]) continue;
+			params[tmp[0]]  = decodeURIComponent(tmp[1]);
+		}
+		return params;
+	}
+	function parse_params(params) {
+		var uri = "?";
+		for (var key in params) {
+			uri += key + '=' + encodeURIComponent(params[key]) + '&';
+		}
+		if (uri.slice(-1) == "&")
+			uri = uri.substring(0, uri.length - 1);
+		if (uri == '?')
+			uri = window.location.href.split('?')[0];
+		return uri;
+	}
+	function find_child(node, selector) {
+		var children = node.querySelectorAll(selector);
+		if (children.length) return children[0];
+	}
+	function find_group(node) {
+		var parent = node.parentElement;
+		if (!parent) return;
+		if (parent.id == "frames") return node;
+		return find_group(parent);
+	}
+	function orig_save(e, attr, val) {
+		if (e.attributes["_orig_" + attr] != undefined) return;
+		if (e.attributes[attr] == undefined) return;
+		if (val == undefined) val = e.attributes[attr].value;
+		e.setAttribute("_orig_" + attr, val);
+	}
+	function orig_load(e, attr) {
+		if (e.attributes["_orig_"+attr] == undefined) return;
+		e.attributes[attr].value = e.attributes["_orig_" + attr].value;
+		e.removeAttribute("_orig_"+attr);
+	}
+	function g_to_text(e) {
+		var text = find_child(e, "title").firstChild.nodeValue;
+		return (text)
+	}
+	function g_to_func(e) {
+		var func = g_to_text(e);
+		// if there's any manipulation we want to do to the function
+		// name before it's searched, do it here before returning.
+		return (func);
+	}
+	function update_text(e) {
+		var r = find_child(e, "rect");
+		var t = find_child(e, "text");
+		var w = parseFloat(r.attributes.width.value) -3;
+		var txt = find_child(e, "title").textContent.replace(/\([^(]*\)$/,"");
+		t.attributes.x.value = parseFloat(r.attributes.x.value) + 3;
+
+		// Smaller than this size won't fit anything
+		if (w < 2 * 12 * 0.59) {
+			t.textContent = "";
+			return;
+		}
+
+		t.textContent = txt;
+		var sl = t.getSubStringLength(0, txt.length);
+		// check if only whitespace or if we can fit the entire string into width w
+		if (/^ *$/.test(txt) || sl < w)
+			return;
+
+		// this isn't perfect, but gives a good starting point
+		// and avoids calling getSubStringLength too often
+		var start = Math.floor((w/sl) * txt.length);
+		for (var x = start; x > 0; x = x-2) {
+			if (t.getSubStringLength(0, x + 2) <= w) {
+				t.textContent = txt.substring(0, x) + "..";
+				return;
+			}
+		}
+		t.textContent = "";
+	}
+
+	// zoom
+	function zoom_reset(e) {
+		if (e.attributes != undefined) {
+			orig_load(e, "x");
+			orig_load(e, "width");
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_reset(c[i]);
+		}
+	}
+	function zoom_child(e, x, ratio) {
+		if (e.attributes != undefined) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = (parseFloat(e.attributes.x.value) - x - 10) * ratio + 10;
+				if (e.tagName == "text")
+					e.attributes.x.value = find_child(e.parentNode, "rect[x]").attributes.x.value + 3;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseFloat(e.attributes.width.value) * ratio;
+			}
+		}
+
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_child(c[i], x - 10, ratio);
+		}
+	}
+	function zoom_parent(e) {
+		if (e.attributes) {
+			if (e.attributes.x != undefined) {
+				orig_save(e, "x");
+				e.attributes.x.value = 10;
+			}
+			if (e.attributes.width != undefined) {
+				orig_save(e, "width");
+				e.attributes.width.value = parseInt(svg.width.baseVal.value) - (10 * 2);
+			}
+		}
+		if (e.childNodes == undefined) return;
+		for (var i = 0, c = e.childNodes; i < c.length; i++) {
+			zoom_parent(c[i]);
+		}
+	}
+	function zoom(node) {
+		var attr = find_child(node, "rect").attributes;
+		var width = parseFloat(attr.width.value);
+		var xmin = parseFloat(attr.x.value);
+		var xmax = parseFloat(xmin + width);
+		var ymin = parseFloat(attr.y.value);
+		var ratio = (svg.width.baseVal.value - 2 * 10) / width;
+
+		// XXX: Workaround for JavaScript float issues (fix me)
+		var fudge = 0.0001;
+
+		unzoombtn.classList.remove("hide");
+
+		var el = document.getElementById("frames").children;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var a = find_child(e, "rect").attributes;
+			var ex = parseFloat(a.x.value);
+			var ew = parseFloat(a.width.value);
+			var upstack;
+			// Is it an ancestor
+			if (0 == 0) {
+				upstack = parseFloat(a.y.value) > ymin;
+			} else {
+				upstack = parseFloat(a.y.value) < ymin;
+			}
+			if (upstack) {
+				// Direct ancestor
+				if (ex <= xmin && (ex+ew+fudge) >= xmax) {
+					e.classList.add("parent");
+					zoom_parent(e);
+					update_text(e);
+				}
+				// not in current path
+				else
+					e.classList.add("hide");
+			}
+			// Children maybe
+			else {
+				// no common path
+				if (ex < xmin || ex + fudge >= xmax) {
+					e.classList.add("hide");
+				}
+				else {
+					zoom_child(e, xmin, ratio);
+					update_text(e);
+				}
+			}
+		}
+		search();
+	}
+	function unzoom(dont_update_text) {
+		unzoombtn.classList.add("hide");
+		var el = document.getElementById("frames").children;
+		for(var i = 0; i < el.length; i++) {
+			el[i].classList.remove("parent");
+			el[i].classList.remove("hide");
+			zoom_reset(el[i]);
+			if(!dont_update_text) update_text(el[i]);
+		}
+		search();
+	}
+	function clearzoom() {
+		unzoom();
+
+		// remove zoom state
+		var params = get_params();
+		if (params.x) delete params.x;
+		if (params.y) delete params.y;
+		history.replaceState(null, null, parse_params(params));
+	}
+
+	// search
+	function toggle_ignorecase() {
+		ignorecase = !ignorecase;
+		if (ignorecase) {
+			ignorecaseBtn.classList.add("show");
+		} else {
+			ignorecaseBtn.classList.remove("show");
+		}
+		reset_search();
+		search();
+	}
+	function reset_search() {
+		var el = document.querySelectorAll("#frames rect");
+		for (var i = 0; i < el.length; i++) {
+			orig_load(el[i], "fill")
+		}
+		var params = get_params();
+		delete params.s;
+		history.replaceState(null, null, parse_params(params));
+	}
+	function search_prompt() {
+		if (!searching) {
+			var term = prompt("Enter a search term (regexp " +
+			    "allowed, eg: ^ext4_)"
+			    + (ignorecase ? ", ignoring case" : "")
+			    + "\nPress Ctrl-i to toggle case sensitivity", "");
+			if (term != null) search(term);
+		} else {
+			reset_search();
+			searching = 0;
+			currentSearchTerm = null;
+			searchbtn.classList.remove("show");
+			searchbtn.firstChild.nodeValue = "Search"
+			matchedtxt.classList.add("hide");
+			matchedtxt.firstChild.nodeValue = ""
+		}
+	}
+	function search(term) {
+		if (term) currentSearchTerm = term;
+
+		var re = new RegExp(currentSearchTerm, ignorecase ? 'i' : '');
+		var el = document.getElementById("frames").children;
+		var matches = new Object();
+		var maxwidth = 0;
+		for (var i = 0; i < el.length; i++) {
+			var e = el[i];
+			var func = g_to_func(e);
+			var rect = find_child(e, "rect");
+			if (func == null || rect == null)
+				continue;
+
+			// Save max width. Only works as we have a root frame
+			var w = parseFloat(rect.attributes.width.value);
+			if (w > maxwidth)
+				maxwidth = w;
+
+			if (func.match(re)) {
+				// highlight
+				var x = parseFloat(rect.attributes.x.value);
+				orig_save(rect, "fill");
+				rect.attributes.fill.value = "rgb(230,0,230)";
+
+				// remember matches
+				if (matches[x] == undefined) {
+					matches[x] = w;
+				} else {
+					if (w > matches[x]) {
+						// overwrite with parent
+						matches[x] = w;
+					}
+				}
+				searching = 1;
+			}
+		}
+		if (!searching)
+			return;
+		var params = get_params();
+		params.s = currentSearchTerm;
+		history.replaceState(null, null, parse_params(params));
+
+		searchbtn.classList.add("show");
+		searchbtn.firstChild.nodeValue = "Reset Search";
+
+		// calculate percent matched, excluding vertical overlap
+		var count = 0;
+		var lastx = -1;
+		var lastw = 0;
+		var keys = Array();
+		for (k in matches) {
+			if (matches.hasOwnProperty(k))
+				keys.push(k);
+		}
+		// sort the matched frames by their x location
+		// ascending, then width descending
+		keys.sort(function(a, b){
+			return a - b;
+		});
+		// Step through frames saving only the biggest bottom-up frames
+		// thanks to the sort order. This relies on the tree property
+		// where children are always smaller than their parents.
+		var fudge = 0.0001;	// JavaScript floating point
+		for (var k in keys) {
+			var x = parseFloat(keys[k]);
+			var w = matches[keys[k]];
+			if (x >= lastx + lastw - fudge) {
+				count += w;
+				lastx = x;
+				lastw = w;
+			}
+		}
+		// display matched percent
+		matchedtxt.classList.remove("hide");
+		var pct = 100 * count / maxwidth;
+		if (pct != 100) pct = pct.toFixed(1)
+		matchedtxt.firstChild.nodeValue = "Matched: " + pct + "%";
+	}
+]]>
+</script>
+<rect x="0.0" y="0" width="1200.0" height="374.0" fill="url(#background)"  />
+<text id="title" x="600.00" y="24" >Off-CPU Time Flame Graph</text>
+<text id="details" x="10.00" y="357" > </text>
+<text id="unzoom" x="10.00" y="24" class="hide">Reset Zoom</text>
+<text id="search" x="1090.00" y="24" >Search</text>
+<text id="ignorecase" x="1174.00" y="24" >ic</text>
+<text id="matched" x="1090.00" y="357" > </text>
+<g id="frames">
+<g >
+<title>do_idle (10,017,146 us, 0.13%)</title><rect x="1130.3" y="245" width="1.5" height="15.0" fill="rgb(88,88,198)" rx="2" ry="2" />
+<text  x="1133.30" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (119,649,149 us, 1.56%)</title><rect x="273.4" y="229" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="276.36" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (60,059,863 us, 0.78%)</title><rect x="553.5" y="149" width="9.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="556.53" y="159.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (60,059,740 us, 0.78%)</title><rect x="489.9" y="277" width="9.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="492.86" y="287.5" ></text>
+</g>
+<g >
+<title>kthread (117,970,211 us, 1.54%)</title><rect x="516.9" y="261" width="18.1" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="519.91" y="271.5" ></text>
+</g>
+<g >
+<title>__x64_sys_read (592,750,292 us, 7.72%)</title><rect x="562.8" y="213" width="91.1" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="565.78" y="223.5" >__x64_sys_..</text>
+</g>
+<g >
+<title>x64_sys_call (592,750,292 us, 7.72%)</title><rect x="562.8" y="229" width="91.1" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="565.78" y="239.5" >x64_sys_call</text>
+</g>
+<g >
+<title>do_syscall_64 (108,778,847 us, 1.42%)</title><rect x="328.7" y="229" width="16.7" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="331.67" y="239.5" ></text>
+</g>
+<g >
+<title>schedule (60,076,787 us, 0.78%)</title><rect x="891.4" y="165" width="9.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="894.45" y="175.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (86,999,773 us, 1.13%)</title><rect x="1140.1" y="277" width="13.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1143.05" y="287.5" ></text>
+</g>
+<g >
+<title>do_futex (15,500,411 us, 0.20%)</title><rect x="653.9" y="213" width="2.4" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="656.89" y="223.5" ></text>
+</g>
+<g >
+<title>__wait_on_bit (4,634,623 us, 0.06%)</title><rect x="219.3" y="181" width="0.8" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="222.34" y="191.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (198,174,745 us, 2.58%)</title><rect x="952.1" y="229" width="30.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="955.07" y="239.5" >x6..</text>
+</g>
+<g >
+<title>do_syscall_64 (329,381,196 us, 4.29%)</title><rect x="819.7" y="261" width="50.6" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="822.73" y="271.5" >do_sy..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (9,533,515 us, 0.12%)</title><rect x="1109.7" y="245" width="1.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1112.67" y="255.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (6,495,717 us, 0.08%)</title><rect x="65.0" y="293" width="1.0" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="68.03" y="303.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (2,002,660 us, 0.03%)</title><rect x="900.8" y="229" width="0.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="903.79" y="239.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (6,794,193 us, 0.09%)</title><rect x="918.7" y="293" width="1.0" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="921.70" y="303.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (60,000,063 us, 0.78%)</title><rect x="94.7" y="197" width="9.2" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="97.71" y="207.5" ></text>
+</g>
+<g >
+<title>dbuf_evict (119,124,755 us, 1.55%)</title><rect x="103.9" y="309" width="18.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="106.93" y="319.5" ></text>
+</g>
+<g >
+<title>[unknown] (18,029,671 us, 0.23%)</title><rect x="780.5" y="293" width="2.8" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="783.53" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,004,703 us, 1.50%)</title><rect x="873.8" y="133" width="17.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="876.75" y="143.5" ></text>
+</g>
+<g >
+<title>__cv_timedwait_hires (119,124,755 us, 1.55%)</title><rect x="103.9" y="197" width="18.3" height="15.0" fill="rgb(100,100,208)" rx="2" ry="2" />
+<text  x="106.93" y="207.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (114,010,532 us, 1.48%)</title><rect x="901.2" y="261" width="17.5" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="904.17" y="271.5" ></text>
+</g>
+<g >
+<title>l2arc_feed_thread (119,805,837 us, 1.56%)</title><rect x="471.4" y="229" width="18.4" height="15.0" fill="rgb(98,98,207)" rx="2" ry="2" />
+<text  x="474.41" y="239.5" ></text>
+</g>
+<g >
+<title>__cv_timedwait_idle (119,805,837 us, 1.56%)</title><rect x="471.4" y="213" width="18.4" height="15.0" fill="rgb(109,109,216)" rx="2" ry="2" />
+<text  x="474.41" y="223.5" ></text>
+</g>
+<g >
+<title>common_nsleep (115,002,469 us, 1.50%)</title><rect x="783.3" y="213" width="17.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="786.32" y="223.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (60,108,805 us, 0.78%)</title><rect x="891.4" y="261" width="9.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="894.45" y="271.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (69,259,997 us, 0.90%)</title><rect x="442.3" y="293" width="10.7" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="445.35" y="303.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (116,921,136 us, 1.52%)</title><rect x="10.4" y="261" width="18.0" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="13.44" y="271.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (848,723 us, 0.01%)</title><rect x="870.3" y="245" width="0.2" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="873.35" y="255.5" ></text>
+</g>
+<g >
+<title>kworker/1:1 (119,896,336 us, 1.56%)</title><rect x="382.0" y="309" width="18.4" height="15.0" fill="rgb(84,84,194)" rx="2" ry="2" />
+<text  x="385.00" y="319.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (69,259,997 us, 0.90%)</title><rect x="442.3" y="277" width="10.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="445.35" y="287.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (60,000,312 us, 0.78%)</title><rect x="94.7" y="293" width="9.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="97.71" y="303.5" ></text>
+</g>
+<g >
+<title>futex_wait_queue (661,777 us, 0.01%)</title><rect x="10.0" y="133" width="0.1" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="13.01" y="143.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (155,399,448 us, 2.02%)</title><rect x="195.4" y="197" width="23.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="198.45" y="207.5" >f..</text>
+</g>
+<g >
+<title>qmeventd (6,794,193 us, 0.09%)</title><rect x="918.7" y="309" width="1.0" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="921.70" y="319.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit_common (675,420 us, 0.01%)</title><rect x="780.5" y="149" width="0.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="783.53" y="159.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (108,207,786 us, 1.41%)</title><rect x="1093.0" y="165" width="16.7" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="1096.03" y="175.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (117,970,211 us, 1.54%)</title><rect x="516.9" y="277" width="18.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="519.91" y="287.5" ></text>
+</g>
+<g >
+<title>kworker/u4:30 (119,845,465 us, 1.56%)</title><rect x="453.0" y="309" width="18.4" height="15.0" fill="rgb(86,86,196)" rx="2" ry="2" />
+<text  x="455.99" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (2,000,118 us, 0.03%)</title><rect x="1092.7" y="165" width="0.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1095.72" y="175.5" ></text>
+</g>
+<g >
+<title>io_issue_sqe (2,863,008 us, 0.04%)</title><rect x="195.0" y="197" width="0.4" height="15.0" fill="rgb(125,125,232)" rx="2" ry="2" />
+<text  x="198.01" y="207.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (115,003,458 us, 1.50%)</title><rect x="1111.1" y="293" width="17.7" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="1114.13" y="303.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,144,552 us, 1.55%)</title><rect x="46.7" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="49.72" y="303.5" ></text>
+</g>
+<g >
+<title>schedule (119,895,345 us, 1.56%)</title><rect x="382.0" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="385.00" y="239.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (689,090 us, 0.01%)</title><rect x="780.5" y="245" width="0.1" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="783.53" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (1,007,102 us, 0.01%)</title><rect x="819.6" y="133" width="0.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="822.56" y="143.5" ></text>
+</g>
+<g >
+<title>schedule (834,478 us, 0.01%)</title><rect x="870.4" y="117" width="0.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="873.35" y="127.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (115,004,703 us, 1.50%)</title><rect x="873.8" y="261" width="17.6" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="876.75" y="271.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (596,920,910 us, 7.77%)</title><rect x="982.5" y="229" width="91.8" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="985.52" y="239.5" >x64_sys_call</text>
+</g>
+<g >
+<title>schedule (120,001,484 us, 1.56%)</title><rect x="692.2" y="165" width="18.5" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="695.21" y="175.5" ></text>
+</g>
+<g >
+<title>smartd (2,241,511 us, 0.03%)</title><rect x="1092.7" y="309" width="0.3" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="1095.68" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (592,750,292 us, 7.72%)</title><rect x="562.8" y="133" width="91.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="565.78" y="143.5" >schedule</text>
+</g>
+<g >
+<title>schedule (115,004,118 us, 1.50%)</title><rect x="710.7" y="165" width="17.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="713.66" y="175.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (119,124,755 us, 1.55%)</title><rect x="103.9" y="181" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="106.93" y="191.5" ></text>
+</g>
+<g >
+<title>schedule (119,124,755 us, 1.55%)</title><rect x="103.9" y="149" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="106.93" y="159.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (60,059,863 us, 0.78%)</title><rect x="553.5" y="197" width="9.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="556.53" y="207.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (115,004,703 us, 1.50%)</title><rect x="873.8" y="213" width="17.6" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="876.75" y="223.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,005,534 us, 0.03%)</title><rect x="1092.7" y="261" width="0.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1095.72" y="271.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (768,225 us, 0.01%)</title><rect x="801.0" y="277" width="0.1" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="804.00" y="287.5" ></text>
+</g>
+<g >
+<title>pveproxy (115,004,703 us, 1.50%)</title><rect x="873.8" y="309" width="17.6" height="15.0" fill="rgb(123,123,230)" rx="2" ry="2" />
+<text  x="876.75" y="319.5" ></text>
+</g>
+<g >
+<title>io_wq_worker (158,262,456 us, 2.06%)</title><rect x="195.0" y="245" width="24.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="198.01" y="255.5" >i..</text>
+</g>
+<g >
+<title>ret_from_fork_asm (115,999,306 us, 1.51%)</title><rect x="499.1" y="293" width="17.8" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="502.09" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (17,133,332 us, 0.22%)</title><rect x="780.7" y="117" width="2.6" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="783.65" y="127.5" ></text>
+</g>
+<g >
+<title>rcu_preempt (120,036,785 us, 1.56%)</title><rect x="919.8" y="309" width="18.4" height="15.0" fill="rgb(105,105,213)" rx="2" ry="2" />
+<text  x="922.76" y="319.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (661,777 us, 0.01%)</title><rect x="10.0" y="101" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="13.01" y="111.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (339,134,153 us, 4.42%)</title><rect x="728.4" y="165" width="52.1" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="731.41" y="175.5" >sched..</text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (119,301,798 us, 1.55%)</title><rect x="1074.3" y="165" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="1077.31" y="175.5" ></text>
+</g>
+<g >
+<title>common_nsleep (116,014,589 us, 1.51%)</title><rect x="674.4" y="197" width="17.8" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="677.38" y="207.5" ></text>
+</g>
+<g >
+<title>- (119,301,798 us, 1.55%)</title><rect x="1074.3" y="261" width="18.3" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="1077.31" y="271.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (114,010,532 us, 1.48%)</title><rect x="901.2" y="245" width="17.5" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="904.17" y="255.5" ></text>
+</g>
+<g >
+<title>[unknown] (9,546,639 us, 0.12%)</title><rect x="1109.7" y="293" width="1.4" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="1112.66" y="303.5" ></text>
+</g>
+<g >
+<title>worker_thread (34,302,270 us, 0.45%)</title><rect x="437.1" y="245" width="5.2" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="440.08" y="255.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (60,059,740 us, 0.78%)</title><rect x="489.9" y="197" width="9.2" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="492.86" y="207.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (87,335,470 us, 1.14%)</title><rect x="1176.6" y="229" width="13.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="1179.58" y="239.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (118,983,606 us, 1.55%)</title><rect x="66.3" y="149" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="69.32" y="159.5" ></text>
+</g>
+<g >
+<title>do_sys_poll (596,920,910 us, 7.77%)</title><rect x="982.5" y="197" width="91.8" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="985.52" y="207.5" >do_sys_poll</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (198,174,745 us, 2.58%)</title><rect x="952.1" y="117" width="30.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="955.07" y="127.5" >fi..</text>
+</g>
+<g >
+<title>kthread (119,895,375 us, 1.56%)</title><rect x="382.0" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="385.00" y="271.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (115,999,306 us, 1.51%)</title><rect x="499.1" y="277" width="17.8" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="502.09" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (118,112,992 us, 1.54%)</title><rect x="174.5" y="101" width="18.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="177.51" y="111.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,004,733 us, 0.03%)</title><rect x="1092.7" y="245" width="0.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1095.72" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (115,863,040 us, 1.51%)</title><rect x="920.4" y="229" width="17.8" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="923.40" y="239.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (60,059,740 us, 0.78%)</title><rect x="489.9" y="181" width="9.2" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="492.86" y="191.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (118,708,139 us, 1.55%)</title><rect x="219.3" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="222.34" y="287.5" ></text>
+</g>
+<g >
+<title>__x64_sys_ppoll (108,710,416 us, 1.42%)</title><rect x="328.7" y="197" width="16.7" height="15.0" fill="rgb(100,100,208)" rx="2" ry="2" />
+<text  x="331.68" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (115,004,703 us, 1.50%)</title><rect x="873.8" y="149" width="17.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="876.75" y="159.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (592,752,304 us, 7.72%)</title><rect x="562.8" y="245" width="91.1" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="565.78" y="255.5" >do_syscall..</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (108,207,786 us, 1.41%)</title><rect x="1093.0" y="117" width="16.7" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1096.03" y="127.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (115,013,531 us, 1.50%)</title><rect x="710.7" y="245" width="17.6" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="713.66" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (596,920,910 us, 7.77%)</title><rect x="982.5" y="149" width="91.8" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="985.52" y="159.5" >schedule</text>
+</g>
+<g >
+<title>swapper/0 (9,728,311 us, 0.13%)</title><rect x="1128.8" y="309" width="1.5" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="1131.80" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (675,420 us, 0.01%)</title><rect x="780.5" y="117" width="0.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="783.53" y="127.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (116,014,589 us, 1.51%)</title><rect x="674.4" y="213" width="17.8" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="677.38" y="223.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (118,123,077 us, 1.54%)</title><rect x="1158.4" y="261" width="18.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1161.43" y="271.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (1,035,348 us, 0.01%)</title><rect x="819.6" y="277" width="0.1" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="822.55" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,649,149 us, 1.56%)</title><rect x="273.4" y="213" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="276.36" y="223.5" ></text>
+</g>
+<g >
+<title>spiceproxy work (117,819,949 us, 1.53%)</title><rect x="1093.0" y="309" width="18.1" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="1096.02" y="319.5" ></text>
+</g>
+<g >
+<title>migration/0 (115,999,306 us, 1.51%)</title><rect x="499.1" y="309" width="17.8" height="15.0" fill="rgb(114,114,221)" rx="2" ry="2" />
+<text  x="502.09" y="319.5" ></text>
+</g>
+<g >
+<title>- (118,983,749 us, 1.55%)</title><rect x="66.3" y="261" width="18.3" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="69.32" y="271.5" ></text>
+</g>
+<g >
+<title>kworker/u4:0 (119,785,256 us, 1.56%)</title><rect x="418.7" y="309" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="421.67" y="319.5" ></text>
+</g>
+<g >
+<title>SPICE Worker (117,419,693 us, 1.53%)</title><rect x="10.4" y="309" width="18.0" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="13.37" y="319.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (4,173,745 us, 0.05%)</title><rect x="919.8" y="181" width="0.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="922.76" y="191.5" ></text>
+</g>
+<g >
+<title>[unknown] (21,975,961 us, 0.29%)</title><rect x="870.3" y="293" width="3.4" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="873.35" y="303.5" ></text>
+</g>
+<g >
+<title>kcompactd0 (119,950,750 us, 1.56%)</title><rect x="237.6" y="309" width="18.5" height="15.0" fill="rgb(93,93,202)" rx="2" ry="2" />
+<text  x="240.62" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (65,766,950 us, 0.86%)</title><rect x="84.6" y="133" width="10.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="87.60" y="143.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (108,207,786 us, 1.41%)</title><rect x="1093.0" y="213" width="16.7" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="1096.03" y="223.5" ></text>
+</g>
+<g >
+<title>schedule (116,014,589 us, 1.51%)</title><rect x="674.4" y="149" width="17.8" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="677.38" y="159.5" ></text>
+</g>
+<g >
+<title>schedule (119,950,750 us, 1.56%)</title><rect x="237.6" y="213" width="18.5" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="240.62" y="223.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (114,010,532 us, 1.48%)</title><rect x="901.2" y="165" width="17.5" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="904.17" y="175.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,198,456 us, 0.03%)</title><rect x="900.8" y="277" width="0.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="903.76" y="287.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit_common (810,065 us, 0.01%)</title><rect x="674.2" y="165" width="0.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="677.17" y="175.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,800,326 us, 1.56%)</title><rect x="453.0" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="456.00" y="287.5" ></text>
+</g>
+<g >
+<title>[unknown] (115,053,681 us, 1.50%)</title><rect x="656.3" y="293" width="17.7" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="659.35" y="303.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (60,059,863 us, 0.78%)</title><rect x="553.5" y="277" width="9.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="556.53" y="287.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (115,004,703 us, 1.50%)</title><rect x="873.8" y="245" width="17.6" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="876.75" y="255.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (725,819 us, 0.01%)</title><rect x="328.5" y="293" width="0.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="331.50" y="303.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (1,712,902 us, 0.02%)</title><rect x="66.0" y="165" width="0.3" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="69.03" y="175.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (118,123,077 us, 1.54%)</title><rect x="1158.4" y="245" width="18.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1161.43" y="255.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (115,015,103 us, 1.50%)</title><rect x="710.7" y="261" width="17.6" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="713.66" y="271.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (60,076,787 us, 0.78%)</title><rect x="891.4" y="181" width="9.3" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="894.45" y="191.5" ></text>
+</g>
+<g >
+<title>__select (9,533,784 us, 0.12%)</title><rect x="1109.7" y="277" width="1.4" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="1112.67" y="287.5" ></text>
+</g>
+<g >
+<title>__select (20,808,545 us, 0.27%)</title><rect x="870.5" y="277" width="3.2" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="873.52" y="287.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit_common (1,007,102 us, 0.01%)</title><rect x="819.6" y="165" width="0.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="822.56" y="175.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (2,000,118 us, 0.03%)</title><rect x="1092.7" y="181" width="0.3" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="1095.72" y="191.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (1,712,902 us, 0.02%)</title><rect x="66.0" y="149" width="0.3" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="69.03" y="159.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,649,149 us, 1.56%)</title><rect x="273.4" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="276.36" y="303.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (119,828,367 us, 1.56%)</title><rect x="801.1" y="213" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="804.11" y="223.5" ></text>
+</g>
+<g >
+<title>schedule (119,818,389 us, 1.56%)</title><rect x="363.6" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="366.59" y="239.5" ></text>
+</g>
+<g >
+<title>swapper/1 (10,017,146 us, 0.13%)</title><rect x="1130.3" y="309" width="1.5" height="15.0" fill="rgb(97,97,205)" rx="2" ry="2" />
+<text  x="1133.30" y="319.5" ></text>
+</g>
+<g >
+<title>- (985,980 us, 0.01%)</title><rect x="870.3" y="277" width="0.2" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="873.35" y="287.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (688,462 us, 0.01%)</title><rect x="780.5" y="229" width="0.1" height="15.0" fill="rgb(108,108,215)" rx="2" ry="2" />
+<text  x="783.53" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (675,420 us, 0.01%)</title><rect x="780.5" y="101" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="783.53" y="111.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (17,133,332 us, 0.22%)</title><rect x="780.7" y="133" width="2.6" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="783.65" y="143.5" ></text>
+</g>
+<g >
+<title>common_nsleep (114,010,532 us, 1.48%)</title><rect x="901.2" y="197" width="17.5" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="904.17" y="207.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (108,710,330 us, 1.42%)</title><rect x="328.7" y="149" width="16.7" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="331.68" y="159.5" ></text>
+</g>
+<g >
+<title>cv_timedwait_idle_hires (119,124,755 us, 1.55%)</title><rect x="103.9" y="213" width="18.3" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="106.93" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,126,800 us, 1.55%)</title><rect x="28.4" y="133" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="31.41" y="143.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (60,000,063 us, 0.78%)</title><rect x="94.7" y="181" width="9.2" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="97.71" y="191.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (15,500,411 us, 0.20%)</title><rect x="653.9" y="245" width="2.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="656.89" y="255.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (116,014,589 us, 1.51%)</title><rect x="674.4" y="293" width="17.8" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="677.38" y="303.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (90,089,925 us, 1.17%)</title><rect x="938.2" y="293" width="13.9" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="941.21" y="303.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (60,101,885 us, 0.78%)</title><rect x="891.4" y="245" width="9.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="894.45" y="255.5" ></text>
+</g>
+<g >
+<title>kthread (120,036,781 us, 1.56%)</title><rect x="310.1" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="313.06" y="271.5" ></text>
+</g>
+<g >
+<title>- (1,712,902 us, 0.02%)</title><rect x="66.0" y="261" width="0.3" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="69.03" y="271.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (109,999,457 us, 1.43%)</title><rect x="139.2" y="229" width="16.9" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="142.23" y="239.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (844,478 us, 0.01%)</title><rect x="674.2" y="213" width="0.1" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="677.17" y="223.5" ></text>
+</g>
+<g >
+<title>__select (17,133,332 us, 0.22%)</title><rect x="780.7" y="277" width="2.6" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="783.65" y="287.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (20,808,545 us, 0.27%)</title><rect x="870.5" y="213" width="3.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="873.52" y="223.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (1,256,384 us, 0.02%)</title><rect x="10.2" y="277" width="0.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="13.17" y="287.5" ></text>
+</g>
+<g >
+<title>schedule (4,634,623 us, 0.06%)</title><rect x="219.3" y="133" width="0.8" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="222.34" y="143.5" ></text>
+</g>
+<g >
+<title>- (114,010,532 us, 1.48%)</title><rect x="901.2" y="277" width="17.5" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="904.17" y="287.5" ></text>
+</g>
+<g >
+<title>worker_thread (119,762,701 us, 1.56%)</title><rect x="418.7" y="245" width="18.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="421.67" y="255.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (116,014,589 us, 1.51%)</title><rect x="674.4" y="133" width="17.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="677.38" y="143.5" ></text>
+</g>
+<g >
+<title>common_nsleep (115,002,655 us, 1.50%)</title><rect x="656.4" y="181" width="17.6" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="659.35" y="191.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (119,301,798 us, 1.55%)</title><rect x="1074.3" y="229" width="18.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1077.31" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (1,007,102 us, 0.01%)</title><rect x="819.6" y="117" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="822.56" y="127.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (329,361,151 us, 4.29%)</title><rect x="819.7" y="165" width="50.6" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="822.73" y="175.5" >sched..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (15,500,688 us, 0.20%)</title><rect x="653.9" y="277" width="2.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="656.89" y="287.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (65,766,950 us, 0.86%)</title><rect x="84.6" y="245" width="10.1" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="87.60" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,144,552 us, 1.55%)</title><rect x="46.7" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="49.72" y="287.5" ></text>
+</g>
+<g >
+<title>smpboot_thread_fn (117,970,211 us, 1.54%)</title><rect x="516.9" y="245" width="18.1" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="519.91" y="255.5" ></text>
+</g>
+<g >
+<title>jbd2_journal_commit_transaction (4,636,394 us, 0.06%)</title><rect x="219.3" y="229" width="0.8" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="222.34" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (9,533,515 us, 0.12%)</title><rect x="1109.7" y="85" width="1.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1112.67" y="95.5" ></text>
+</g>
+<g >
+<title>schedule (114,010,532 us, 1.48%)</title><rect x="901.2" y="149" width="17.5" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="904.17" y="159.5" ></text>
+</g>
+<g >
+<title>pveproxy worker (352,847,098 us, 4.60%)</title><rect x="819.5" y="309" width="54.3" height="15.0" fill="rgb(113,113,220)" rx="2" ry="2" />
+<text  x="822.53" y="319.5" >pvepr..</text>
+</g>
+<g >
+<title>x64_sys_call (120,065,064 us, 1.56%)</title><rect x="535.1" y="245" width="18.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="538.08" y="255.5" ></text>
+</g>
+<g >
+<title>start_kernel (9,728,311 us, 0.13%)</title><rect x="1128.8" y="245" width="1.5" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1131.80" y="255.5" ></text>
+</g>
+<g >
+<title>__folio_lock_or_retry (810,065 us, 0.01%)</title><rect x="674.2" y="181" width="0.1" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="677.17" y="191.5" ></text>
+</g>
+<g >
+<title>pvestatd (117,203,180 us, 1.53%)</title><rect x="900.7" y="309" width="18.0" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="903.68" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (1,712,902 us, 0.02%)</title><rect x="66.0" y="133" width="0.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="69.03" y="143.5" ></text>
+</g>
+<g >
+<title>common_nsleep (60,000,063 us, 0.78%)</title><rect x="94.7" y="213" width="9.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="97.71" y="223.5" ></text>
+</g>
+<g >
+<title>kthread (115,999,306 us, 1.51%)</title><rect x="499.1" y="261" width="17.8" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="502.09" y="271.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (115,004,703 us, 1.50%)</title><rect x="873.8" y="293" width="17.6" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="876.75" y="303.5" ></text>
+</g>
+<g >
+<title>do_sys_poll (90,089,925 us, 1.17%)</title><rect x="938.2" y="213" width="13.9" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="941.21" y="223.5" ></text>
+</g>
+<g >
+<title>futex_wait_queue (198,174,745 us, 2.58%)</title><rect x="952.1" y="149" width="30.4" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="955.07" y="159.5" >fu..</text>
+</g>
+<g >
+<title>do_syscall_64 (120,065,092 us, 1.56%)</title><rect x="535.1" y="261" width="18.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="538.08" y="271.5" ></text>
+</g>
+<g >
+<title>kthread (119,762,701 us, 1.56%)</title><rect x="418.7" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="421.67" y="271.5" ></text>
+</g>
+<g >
+<title>do_swap_page (1,017,799 us, 0.01%)</title><rect x="819.6" y="197" width="0.1" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="822.56" y="207.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (60,000,063 us, 0.78%)</title><rect x="94.7" y="229" width="9.2" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="97.71" y="239.5" ></text>
+</g>
+<g >
+<title>master (60,059,740 us, 0.78%)</title><rect x="489.9" y="309" width="9.2" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="492.86" y="319.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (17,133,332 us, 0.22%)</title><rect x="780.7" y="197" width="2.6" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="783.65" y="207.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,950,750 us, 1.56%)</title><rect x="237.6" y="277" width="18.5" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="240.62" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (114,071,745 us, 1.49%)</title><rect x="220.1" y="213" width="17.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="223.06" y="223.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (17,133,332 us, 0.22%)</title><rect x="780.7" y="229" width="2.6" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="783.65" y="239.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (60,076,787 us, 0.78%)</title><rect x="891.4" y="197" width="9.3" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="894.45" y="207.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (339,314,237 us, 4.42%)</title><rect x="728.4" y="293" width="52.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="731.38" y="303.5" >[Miss..</text>
+</g>
+<g >
+<title>__wait_on_buffer (4,634,623 us, 0.06%)</title><rect x="219.3" y="213" width="0.8" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="222.34" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (596,920,910 us, 7.77%)</title><rect x="982.5" y="165" width="91.8" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="985.52" y="175.5" >schedule_h..</text>
+</g>
+<g >
+<title>do_epoll_wait (118,123,077 us, 1.54%)</title><rect x="1158.4" y="213" width="18.2" height="15.0" fill="rgb(88,88,197)" rx="2" ry="2" />
+<text  x="1161.43" y="223.5" ></text>
+</g>
+<g >
+<title>ksys_read (592,750,292 us, 7.72%)</title><rect x="562.8" y="197" width="91.1" height="15.0" fill="rgb(109,109,217)" rx="2" ry="2" />
+<text  x="565.78" y="207.5" >ksys_read</text>
+</g>
+<g >
+<title>kworker/1:1H (118,705,240 us, 1.55%)</title><rect x="400.4" y="309" width="18.3" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="403.43" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (115,003,458 us, 1.50%)</title><rect x="1111.1" y="149" width="17.7" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1114.13" y="159.5" ></text>
+</g>
+<g >
+<title>core_sys_select (20,808,545 us, 0.27%)</title><rect x="870.5" y="165" width="3.2" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="873.52" y="175.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (115,002,655 us, 1.50%)</title><rect x="656.4" y="213" width="17.6" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="659.35" y="223.5" ></text>
+</g>
+<g >
+<title>schedule (108,710,330 us, 1.42%)</title><rect x="328.7" y="133" width="16.7" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="331.68" y="143.5" ></text>
+</g>
+<g >
+<title>core_sys_select (118,112,992 us, 1.54%)</title><rect x="174.5" y="181" width="18.2" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="177.51" y="191.5" ></text>
+</g>
+<g >
+<title>io_schedule (810,065 us, 0.01%)</title><rect x="674.2" y="149" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="677.17" y="159.5" ></text>
+</g>
+<g >
+<title>schedule_idle (9,728,311 us, 0.13%)</title><rect x="1128.8" y="165" width="1.5" height="15.0" fill="rgb(94,94,203)" rx="2" ry="2" />
+<text  x="1131.80" y="175.5" ></text>
+</g>
+<g >
+<title>worker_thread (119,895,375 us, 1.56%)</title><rect x="382.0" y="245" width="18.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="385.00" y="255.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,895,345 us, 1.56%)</title><rect x="382.0" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="385.00" y="223.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (65,768,826 us, 0.86%)</title><rect x="84.6" y="277" width="10.1" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="87.60" y="287.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (689,090 us, 0.01%)</title><rect x="780.5" y="261" width="0.1" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="783.53" y="271.5" ></text>
+</g>
+<g >
+<title>futex_wait (87,335,470 us, 1.14%)</title><rect x="1176.6" y="197" width="13.4" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="1179.58" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (115,002,469 us, 1.50%)</title><rect x="783.3" y="165" width="17.7" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="786.32" y="175.5" ></text>
+</g>
+<g >
+<title>proxmox-firewal (115,504,195 us, 1.50%)</title><rect x="656.3" y="309" width="17.7" height="15.0" fill="rgb(80,80,190)" rx="2" ry="2" />
+<text  x="659.28" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (2,002,660 us, 0.03%)</title><rect x="900.8" y="133" width="0.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="903.79" y="143.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,827,692 us, 1.56%)</title><rect x="363.6" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="366.59" y="287.5" ></text>
+</g>
+<g >
+<title>io_wq_submit_work (2,863,008 us, 0.04%)</title><rect x="195.0" y="213" width="0.4" height="15.0" fill="rgb(135,135,241)" rx="2" ry="2" />
+<text  x="198.01" y="223.5" ></text>
+</g>
+<g >
+<title>futex_wait (198,174,745 us, 2.58%)</title><rect x="952.1" y="181" width="30.4" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="955.07" y="191.5" >fu..</text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (118,112,992 us, 1.54%)</title><rect x="174.5" y="133" width="18.2" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="177.51" y="143.5" ></text>
+</g>
+<g >
+<title>schedule (34,292,776 us, 0.45%)</title><rect x="437.1" y="229" width="5.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="440.08" y="239.5" ></text>
+</g>
+<g >
+<title>thread_generic_wrapper (119,124,755 us, 1.55%)</title><rect x="103.9" y="245" width="18.3" height="15.0" fill="rgb(134,134,240)" rx="2" ry="2" />
+<text  x="106.93" y="255.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (2,000,118 us, 0.03%)</title><rect x="1092.7" y="229" width="0.3" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="1095.72" y="239.5" ></text>
+</g>
+<g >
+<title>thread_generic_wrapper (119,126,800 us, 1.55%)</title><rect x="28.4" y="245" width="18.3" height="15.0" fill="rgb(134,134,240)" rx="2" ry="2" />
+<text  x="31.41" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (119,301,798 us, 1.55%)</title><rect x="1074.3" y="133" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1077.31" y="143.5" ></text>
+</g>
+<g >
+<title>pmxcfs (592,873,705 us, 7.72%)</title><rect x="562.8" y="309" width="91.1" height="15.0" fill="rgb(97,97,205)" rx="2" ry="2" />
+<text  x="565.76" y="319.5" >pmxcfs</text>
+</g>
+<g >
+<title>pve-ha-lrm (115,303,399 us, 1.50%)</title><rect x="710.7" y="309" width="17.7" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="713.65" y="319.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (10,778,630 us, 0.14%)</title><rect x="192.7" y="197" width="1.7" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="195.70" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,002,655 us, 1.50%)</title><rect x="656.4" y="117" width="17.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="659.35" y="127.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (120,036,781 us, 1.56%)</title><rect x="310.1" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="313.06" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (119,144,552 us, 1.55%)</title><rect x="46.7" y="165" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="49.72" y="175.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,800,326 us, 1.56%)</title><rect x="453.0" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="456.00" y="303.5" ></text>
+</g>
+<g >
+<title>do_select (108,207,786 us, 1.41%)</title><rect x="1093.0" y="181" width="16.7" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="1096.03" y="191.5" ></text>
+</g>
+<g >
+<title>kthread (119,649,149 us, 1.56%)</title><rect x="273.4" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="276.36" y="271.5" ></text>
+</g>
+<g >
+<title>watchdog-mux (118,123,077 us, 1.54%)</title><rect x="1158.4" y="309" width="18.2" height="15.0" fill="rgb(137,137,243)" rx="2" ry="2" />
+<text  x="1161.43" y="319.5" ></text>
+</g>
+<g >
+<title>do_epoll_wait (119,301,798 us, 1.55%)</title><rect x="1074.3" y="181" width="18.3" height="15.0" fill="rgb(88,88,197)" rx="2" ry="2" />
+<text  x="1077.31" y="191.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (2,198,456 us, 0.03%)</title><rect x="900.8" y="261" width="0.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="903.76" y="271.5" ></text>
+</g>
+<g >
+<title>syscall (119,828,384 us, 1.56%)</title><rect x="801.1" y="293" width="18.4" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="804.11" y="303.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (115,002,655 us, 1.50%)</title><rect x="656.4" y="149" width="17.6" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="659.35" y="159.5" ></text>
+</g>
+<g >
+<title>futex_wait (6,130,157 us, 0.08%)</title><rect x="65.1" y="197" width="0.9" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="68.08" y="207.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (60,000,166 us, 0.78%)</title><rect x="94.7" y="261" width="9.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="97.71" y="271.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (87,335,470 us, 1.14%)</title><rect x="1176.6" y="245" width="13.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1179.58" y="255.5" ></text>
+</g>
+<g >
+<title>smpboot_thread_fn (119,649,149 us, 1.56%)</title><rect x="273.4" y="245" width="18.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="276.36" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (118,705,240 us, 1.55%)</title><rect x="400.4" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="403.43" y="303.5" ></text>
+</g>
+<g >
+<title>secondary_startup_64_no_verify (10,017,146 us, 0.13%)</title><rect x="1130.3" y="293" width="1.5" height="15.0" fill="rgb(121,121,227)" rx="2" ry="2" />
+<text  x="1133.30" y="303.5" ></text>
+</g>
+<g >
+<title>server (119,813,507 us, 1.56%)</title><rect x="1074.3" y="309" width="18.4" height="15.0" fill="rgb(110,110,218)" rx="2" ry="2" />
+<text  x="1077.26" y="319.5" ></text>
+</g>
+<g >
+<title>do_select (118,112,992 us, 1.54%)</title><rect x="174.5" y="165" width="18.2" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="177.51" y="175.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (118,983,749 us, 1.55%)</title><rect x="66.3" y="245" width="18.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="69.32" y="255.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (87,335,470 us, 1.14%)</title><rect x="1176.6" y="261" width="13.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1179.58" y="271.5" ></text>
+</g>
+<g >
+<title>schedule (119,121,109 us, 1.55%)</title><rect x="156.1" y="133" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="159.14" y="143.5" ></text>
+</g>
+<g >
+<title>do_futex (87,335,470 us, 1.14%)</title><rect x="1176.6" y="213" width="13.4" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="1179.58" y="223.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (20,808,545 us, 0.27%)</title><rect x="870.5" y="181" width="3.2" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="873.52" y="191.5" ></text>
+</g>
+<g >
+<title>__x64_sys_poll (90,089,925 us, 1.17%)</title><rect x="938.2" y="229" width="13.9" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="941.21" y="239.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (9,533,515 us, 0.12%)</title><rect x="1109.7" y="181" width="1.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="1112.67" y="191.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,805,837 us, 1.56%)</title><rect x="471.4" y="149" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="474.41" y="159.5" ></text>
+</g>
+<g >
+<title>futex_wait (109,999,457 us, 1.43%)</title><rect x="139.2" y="197" width="16.9" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="142.23" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (329,361,151 us, 4.29%)</title><rect x="819.7" y="133" width="50.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="822.73" y="143.5" >sched..</text>
+</g>
+<g >
+<title>hrtimer_nanosleep (114,010,532 us, 1.48%)</title><rect x="901.2" y="181" width="17.5" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="904.17" y="191.5" ></text>
+</g>
+<g >
+<title>[unknown] (198,174,745 us, 2.58%)</title><rect x="952.1" y="293" width="30.4" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="955.07" y="303.5" >[u..</text>
+</g>
+<g >
+<title>x86_64_start_kernel (9,728,311 us, 0.13%)</title><rect x="1128.8" y="277" width="1.5" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="1131.80" y="287.5" ></text>
+</g>
+<g >
+<title>do_futex (198,174,745 us, 2.58%)</title><rect x="952.1" y="197" width="30.4" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="955.07" y="207.5" >do..</text>
+</g>
+<g >
+<title>x64_sys_call (329,379,824 us, 4.29%)</title><rect x="819.7" y="245" width="50.6" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="822.73" y="255.5" >x64_s..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (118,123,077 us, 1.54%)</title><rect x="1158.4" y="277" width="18.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1161.43" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,895,375 us, 1.56%)</title><rect x="382.0" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="385.00" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (2,002,660 us, 0.03%)</title><rect x="900.8" y="165" width="0.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="903.79" y="175.5" ></text>
+</g>
+<g >
+<title>ioctl (1,671,127 us, 0.02%)</title><rect x="10.1" y="293" width="0.3" height="15.0" fill="rgb(111,111,219)" rx="2" ry="2" />
+<text  x="13.11" y="303.5" ></text>
+</g>
+<g >
+<title>do_idle (9,728,311 us, 0.13%)</title><rect x="1128.8" y="181" width="1.5" height="15.0" fill="rgb(88,88,198)" rx="2" ry="2" />
+<text  x="1131.80" y="191.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (118,983,606 us, 1.55%)</title><rect x="66.3" y="213" width="18.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="69.32" y="223.5" ></text>
+</g>
+<g >
+<title>bit_wait_io (4,634,623 us, 0.06%)</title><rect x="219.3" y="165" width="0.8" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="222.34" y="175.5" ></text>
+</g>
+<g >
+<title>schedule (119,828,367 us, 1.56%)</title><rect x="801.1" y="133" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="804.11" y="143.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (688,462 us, 0.01%)</title><rect x="780.5" y="213" width="0.1" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="783.53" y="223.5" ></text>
+</g>
+<g >
+<title>futex_wait (119,828,367 us, 1.56%)</title><rect x="801.1" y="181" width="18.4" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="804.11" y="191.5" ></text>
+</g>
+<g >
+<title>__cv_timedwait_common (119,805,837 us, 1.56%)</title><rect x="471.4" y="197" width="18.4" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="474.41" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (119,805,837 us, 1.56%)</title><rect x="471.4" y="165" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="474.41" y="175.5" ></text>
+</g>
+<g >
+<title>smpboot_thread_fn (115,999,306 us, 1.51%)</title><rect x="499.1" y="245" width="17.8" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="502.09" y="255.5" ></text>
+</g>
+<g >
+<title>ksoftirqd/0 (119,649,180 us, 1.56%)</title><rect x="273.4" y="309" width="18.3" height="15.0" fill="rgb(133,133,239)" rx="2" ry="2" />
+<text  x="276.36" y="319.5" ></text>
+</g>
+<g >
+<title>- (9,533,515 us, 0.12%)</title><rect x="1109.7" y="261" width="1.4" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="1112.67" y="271.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (115,004,703 us, 1.50%)</title><rect x="873.8" y="229" width="17.6" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="876.75" y="239.5" ></text>
+</g>
+<g >
+<title>epoll_wait (119,301,798 us, 1.55%)</title><rect x="1074.3" y="277" width="18.3" height="15.0" fill="rgb(120,120,226)" rx="2" ry="2" />
+<text  x="1077.31" y="287.5" ></text>
+</g>
+<g >
+<title>schedule_timeout (4,173,745 us, 0.05%)</title><rect x="919.8" y="213" width="0.6" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="922.76" y="223.5" ></text>
+</g>
+<g >
+<title>worker_thread (119,800,326 us, 1.56%)</title><rect x="453.0" y="245" width="18.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="456.00" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (115,999,306 us, 1.51%)</title><rect x="499.1" y="229" width="17.8" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="502.09" y="239.5" ></text>
+</g>
+<g >
+<title>cv_timedwait_idle_hires (119,144,552 us, 1.55%)</title><rect x="46.7" y="213" width="18.3" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="49.72" y="223.5" ></text>
+</g>
+<g >
+<title>do_swap_page (820,122 us, 0.01%)</title><rect x="674.2" y="197" width="0.1" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="677.17" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (15,500,411 us, 0.20%)</title><rect x="653.9" y="149" width="2.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="656.89" y="159.5" ></text>
+</g>
+<g >
+<title>wait_for_completion_io_timeout (2,692,559 us, 0.04%)</title><rect x="195.0" y="101" width="0.4" height="15.0" fill="rgb(112,112,219)" rx="2" ry="2" />
+<text  x="198.01" y="111.5" ></text>
+</g>
+<g >
+<title>common_nsleep (115,003,458 us, 1.50%)</title><rect x="1111.1" y="197" width="17.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1114.13" y="207.5" ></text>
+</g>
+<g >
+<title>do_sys_poll (120,065,064 us, 1.56%)</title><rect x="535.1" y="213" width="18.4" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="538.08" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,818,389 us, 1.56%)</title><rect x="363.6" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="366.59" y="223.5" ></text>
+</g>
+<g >
+<title>do_select (339,134,153 us, 4.42%)</title><rect x="728.4" y="181" width="52.1" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="731.41" y="191.5" >do_se..</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (4,634,623 us, 0.06%)</title><rect x="219.3" y="117" width="0.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="222.34" y="127.5" ></text>
+</g>
+<g >
+<title>core_sys_select (108,207,786 us, 1.41%)</title><rect x="1093.0" y="197" width="16.7" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="1096.03" y="207.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (119,126,800 us, 1.55%)</title><rect x="28.4" y="165" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="31.41" y="175.5" ></text>
+</g>
+<g >
+<title>__x64_sys_epoll_wait (118,123,077 us, 1.54%)</title><rect x="1158.4" y="229" width="18.2" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="1161.43" y="239.5" ></text>
+</g>
+<g >
+<title>[unknown] (668,988 us, 0.01%)</title><rect x="10.0" y="293" width="0.1" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="13.00" y="303.5" ></text>
+</g>
+<g >
+<title>- (17,133,332 us, 0.22%)</title><rect x="780.7" y="261" width="2.6" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="783.65" y="271.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (60,059,863 us, 0.78%)</title><rect x="553.5" y="293" width="9.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="556.53" y="303.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (20,808,545 us, 0.27%)</title><rect x="870.5" y="197" width="3.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="873.52" y="207.5" ></text>
+</g>
+<g >
+<title>pvescheduler (60,250,700 us, 0.78%)</title><rect x="891.4" y="309" width="9.3" height="15.0" fill="rgb(110,110,217)" rx="2" ry="2" />
+<text  x="894.43" y="319.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,126,800 us, 1.55%)</title><rect x="28.4" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="31.41" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,762,701 us, 1.56%)</title><rect x="418.7" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="421.67" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (65,766,950 us, 0.86%)</title><rect x="84.6" y="117" width="10.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="87.60" y="127.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (115,003,458 us, 1.50%)</title><rect x="1111.1" y="229" width="17.7" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1114.13" y="239.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (2,241,511 us, 0.03%)</title><rect x="1092.7" y="293" width="0.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1095.68" y="303.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (1,035,020 us, 0.01%)</title><rect x="819.6" y="245" width="0.1" height="15.0" fill="rgb(108,108,215)" rx="2" ry="2" />
+<text  x="822.55" y="255.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (1,712,902 us, 0.02%)</title><rect x="66.0" y="197" width="0.3" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="69.03" y="207.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (118,983,749 us, 1.55%)</title><rect x="66.3" y="229" width="18.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="69.32" y="239.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (115,002,469 us, 1.50%)</title><rect x="783.3" y="181" width="17.7" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="786.32" y="191.5" ></text>
+</g>
+<g >
+<title>[unknown] (667,390 us, 0.01%)</title><rect x="10.0" y="277" width="0.1" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="13.00" y="287.5" ></text>
+</g>
+<g >
+<title>do_swap_page (688,462 us, 0.01%)</title><rect x="780.5" y="181" width="0.1" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="783.53" y="191.5" ></text>
+</g>
+<g >
+<title>folio_wait_bit_common (834,478 us, 0.01%)</title><rect x="870.4" y="149" width="0.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="873.35" y="159.5" ></text>
+</g>
+<g >
+<title>[unknown] (109,149,885 us, 1.42%)</title><rect x="328.6" y="293" width="16.8" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="331.62" y="303.5" ></text>
+</g>
+<g >
+<title>l2arc_feed (119,805,837 us, 1.56%)</title><rect x="471.4" y="309" width="18.4" height="15.0" fill="rgb(94,94,203)" rx="2" ry="2" />
+<text  x="474.41" y="319.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (90,089,925 us, 1.17%)</title><rect x="938.2" y="277" width="13.9" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="941.21" y="287.5" ></text>
+</g>
+<g >
+<title>schedule (810,065 us, 0.01%)</title><rect x="674.2" y="133" width="0.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="677.17" y="143.5" ></text>
+</g>
+<g >
+<title>khugepaged (112,639,865 us, 1.47%)</title><rect x="256.1" y="309" width="17.3" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="259.05" y="319.5" ></text>
+</g>
+<g >
+<title>kvm (109,967,922 us, 1.43%)</title><rect x="328.5" y="309" width="16.9" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="331.50" y="319.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (667,339 us, 0.01%)</title><rect x="10.0" y="229" width="0.1" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="13.00" y="239.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (596,920,910 us, 7.77%)</title><rect x="982.5" y="181" width="91.8" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="985.52" y="191.5" >schedule_h..</text>
+</g>
+<g >
+<title>schedule_timeout (119,950,750 us, 1.56%)</title><rect x="237.6" y="229" width="18.5" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="240.62" y="239.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (118,112,992 us, 1.54%)</title><rect x="174.5" y="261" width="18.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="177.51" y="271.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (17,133,332 us, 0.22%)</title><rect x="780.7" y="245" width="2.6" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="783.65" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (120,036,785 us, 1.56%)</title><rect x="919.8" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="922.76" y="303.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (4,215,145 us, 0.05%)</title><rect x="194.4" y="277" width="0.6" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="197.36" y="287.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (118,112,992 us, 1.54%)</title><rect x="174.5" y="229" width="18.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="177.51" y="239.5" ></text>
+</g>
+<g >
+<title>schedule (116,918,714 us, 1.52%)</title><rect x="10.4" y="149" width="18.0" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="13.44" y="159.5" ></text>
+</g>
+<g >
+<title>do_futex (661,777 us, 0.01%)</title><rect x="10.0" y="181" width="0.1" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="13.01" y="191.5" ></text>
+</g>
+<g >
+<title>cv_timedwait_idle_hires (119,126,800 us, 1.55%)</title><rect x="28.4" y="213" width="18.3" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="31.41" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (120,065,064 us, 1.56%)</title><rect x="535.1" y="181" width="18.4" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="538.08" y="191.5" ></text>
+</g>
+<g >
+<title>io_schedule (834,478 us, 0.01%)</title><rect x="870.4" y="133" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="873.35" y="143.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (2,000,118 us, 0.03%)</title><rect x="1092.7" y="149" width="0.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1095.72" y="159.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (115,003,458 us, 1.50%)</title><rect x="1111.1" y="165" width="17.7" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="1114.13" y="175.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (6,130,157 us, 0.08%)</title><rect x="65.1" y="229" width="0.9" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="68.08" y="239.5" ></text>
+</g>
+<g >
+<title>__futex_wait (109,999,457 us, 1.43%)</title><rect x="139.2" y="181" width="16.9" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="142.23" y="191.5" ></text>
+</g>
+<g >
+<title>schedule (87,335,470 us, 1.14%)</title><rect x="1176.6" y="149" width="13.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1179.58" y="159.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (1,035,020 us, 0.01%)</title><rect x="819.6" y="213" width="0.1" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="822.55" y="223.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (1,035,348 us, 0.01%)</title><rect x="819.6" y="261" width="0.1" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="822.55" y="271.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (329,361,151 us, 4.29%)</title><rect x="819.7" y="229" width="50.6" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="822.73" y="239.5" >__x64..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (108,778,847 us, 1.42%)</title><rect x="328.7" y="245" width="16.7" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="331.67" y="255.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (115,004,118 us, 1.50%)</title><rect x="710.7" y="197" width="17.6" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="713.66" y="207.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (158,262,456 us, 2.06%)</title><rect x="195.0" y="277" width="24.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="198.01" y="287.5" >r..</text>
+</g>
+<g >
+<title>do_syscall_64 (15,500,688 us, 0.20%)</title><rect x="653.9" y="261" width="2.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="656.89" y="271.5" ></text>
+</g>
+<g >
+<title>schedule (118,983,606 us, 1.55%)</title><rect x="66.3" y="133" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="69.32" y="143.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (86,999,977 us, 1.13%)</title><rect x="1140.1" y="293" width="13.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1143.05" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (120,036,781 us, 1.56%)</title><rect x="310.1" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="313.06" y="223.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (116,014,589 us, 1.51%)</title><rect x="674.4" y="245" width="17.8" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="677.38" y="255.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,999,306 us, 1.51%)</title><rect x="499.1" y="213" width="17.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="502.09" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (90,089,925 us, 1.17%)</title><rect x="938.2" y="197" width="13.9" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="941.21" y="207.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (848,723 us, 0.01%)</title><rect x="870.3" y="229" width="0.2" height="15.0" fill="rgb(108,108,215)" rx="2" ry="2" />
+<text  x="873.35" y="239.5" ></text>
+</g>
+<g >
+<title>common_nsleep (2,000,118 us, 0.03%)</title><rect x="1092.7" y="213" width="0.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1095.72" y="223.5" ></text>
+</g>
+<g >
+<title>- (198,174,745 us, 2.58%)</title><rect x="952.1" y="277" width="30.4" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="955.07" y="287.5" >-</text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,950,750 us, 1.56%)</title><rect x="237.6" y="293" width="18.5" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="240.62" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (329,361,151 us, 4.29%)</title><rect x="819.7" y="149" width="50.6" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="822.73" y="159.5" >sched..</text>
+</g>
+<g >
+<title>systemd-journal (53,218,828 us, 0.69%)</title><rect x="1131.8" y="309" width="8.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1134.84" y="319.5" ></text>
+</g>
+<g >
+<title>chronyd (65,778,391 us, 0.86%)</title><rect x="84.6" y="309" width="10.1" height="15.0" fill="rgb(86,86,196)" rx="2" ry="2" />
+<text  x="87.60" y="319.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (9,728,311 us, 0.13%)</title><rect x="1128.8" y="149" width="1.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1131.80" y="159.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,828,367 us, 1.56%)</title><rect x="801.1" y="117" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="804.11" y="127.5" ></text>
+</g>
+<g >
+<title>schedule (90,089,925 us, 1.17%)</title><rect x="938.2" y="165" width="13.9" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="941.21" y="175.5" ></text>
+</g>
+<g >
+<title>schedule (119,144,552 us, 1.55%)</title><rect x="46.7" y="149" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="49.72" y="159.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (120,065,064 us, 1.56%)</title><rect x="535.1" y="197" width="18.4" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="538.08" y="207.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (116,918,714 us, 1.52%)</title><rect x="10.4" y="229" width="18.0" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="13.44" y="239.5" ></text>
+</g>
+<g >
+<title>- (596,920,910 us, 7.77%)</title><rect x="982.5" y="277" width="91.8" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="985.52" y="287.5" >-</text>
+</g>
+<g >
+<title>__futex_wait (119,828,367 us, 1.56%)</title><rect x="801.1" y="165" width="18.4" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="804.11" y="175.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (229,120,566 us, 2.98%)</title><rect x="139.2" y="261" width="35.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="142.23" y="271.5" >do..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (592,752,304 us, 7.72%)</title><rect x="562.8" y="261" width="91.1" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="565.78" y="271.5" >entry_SYSC..</text>
+</g>
+<g >
+<title>ret_from_fork_asm (34,302,270 us, 0.45%)</title><rect x="437.1" y="293" width="5.2" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="440.08" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_timeout (119,805,837 us, 1.56%)</title><rect x="471.4" y="181" width="18.4" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="474.41" y="191.5" ></text>
+</g>
+<g >
+<title>[unknown] (1,888,454 us, 0.02%)</title><rect x="66.0" y="293" width="0.3" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="69.03" y="303.5" ></text>
+</g>
+<g >
+<title>kthread (119,124,755 us, 1.55%)</title><rect x="103.9" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="106.93" y="271.5" ></text>
+</g>
+<g >
+<title>kthread_worker_fn (120,036,781 us, 1.56%)</title><rect x="310.1" y="245" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="313.06" y="255.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (114,010,532 us, 1.48%)</title><rect x="901.2" y="229" width="17.5" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="904.17" y="239.5" ></text>
+</g>
+<g >
+<title>fuse_dev_read (592,750,292 us, 7.72%)</title><rect x="562.8" y="165" width="91.1" height="15.0" fill="rgb(138,138,243)" rx="2" ry="2" />
+<text  x="565.78" y="175.5" >fuse_dev_r..</text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (115,002,469 us, 1.50%)</title><rect x="783.3" y="229" width="17.7" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="786.32" y="239.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (667,339 us, 0.01%)</title><rect x="10.0" y="245" width="0.1" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="13.00" y="255.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,950,750 us, 1.56%)</title><rect x="237.6" y="197" width="18.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="240.62" y="207.5" ></text>
+</g>
+<g >
+<title>schedule_idle (10,017,146 us, 0.13%)</title><rect x="1130.3" y="229" width="1.5" height="15.0" fill="rgb(94,94,203)" rx="2" ry="2" />
+<text  x="1133.30" y="239.5" ></text>
+</g>
+<g >
+<title>vfs_read (592,750,292 us, 7.72%)</title><rect x="562.8" y="181" width="91.1" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="565.78" y="191.5" >vfs_read</text>
+</g>
+<g >
+<title>kworker/0:1H (118,328,156 us, 1.54%)</title><rect x="345.4" y="309" width="18.2" height="15.0" fill="rgb(134,134,239)" rx="2" ry="2" />
+<text  x="348.40" y="319.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (20,808,545 us, 0.27%)</title><rect x="870.5" y="245" width="3.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="873.52" y="255.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (848,723 us, 0.01%)</title><rect x="870.3" y="261" width="0.2" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="873.35" y="271.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (1,712,902 us, 0.02%)</title><rect x="66.0" y="213" width="0.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="69.03" y="223.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (116,014,589 us, 1.51%)</title><rect x="674.4" y="229" width="17.8" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="677.38" y="239.5" ></text>
+</g>
+<g >
+<title>schedule (4,173,745 us, 0.05%)</title><rect x="919.8" y="197" width="0.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="922.76" y="207.5" ></text>
+</g>
+<g >
+<title>secondary_startup_64_no_verify (9,728,311 us, 0.13%)</title><rect x="1128.8" y="293" width="1.5" height="15.0" fill="rgb(121,121,227)" rx="2" ry="2" />
+<text  x="1131.80" y="303.5" ></text>
+</g>
+<g >
+<title>gpm (118,112,992 us, 1.54%)</title><rect x="174.5" y="309" width="18.2" height="15.0" fill="rgb(98,98,207)" rx="2" ry="2" />
+<text  x="177.51" y="319.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (114,010,532 us, 1.48%)</title><rect x="901.2" y="213" width="17.5" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="904.17" y="223.5" ></text>
+</g>
+<g >
+<title>core_sys_select (339,134,153 us, 4.42%)</title><rect x="728.4" y="197" width="52.1" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="731.41" y="207.5" >core_..</text>
+</g>
+<g >
+<title>schedule (118,328,156 us, 1.54%)</title><rect x="345.4" y="229" width="18.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="348.40" y="239.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (119,301,798 us, 1.55%)</title><rect x="1074.3" y="149" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="1077.31" y="159.5" ></text>
+</g>
+<g >
+<title>schedule (120,036,781 us, 1.56%)</title><rect x="310.1" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="313.06" y="239.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (118,112,992 us, 1.54%)</title><rect x="174.5" y="213" width="18.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="177.51" y="223.5" ></text>
+</g>
+<g >
+<title>schedule (119,708,282 us, 1.56%)</title><rect x="418.7" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="421.68" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (17,133,332 us, 0.22%)</title><rect x="780.7" y="85" width="2.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="783.65" y="95.5" ></text>
+</g>
+<g >
+<title>do_futex (6,130,157 us, 0.08%)</title><rect x="65.1" y="213" width="0.9" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="68.08" y="223.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (10,998,593 us, 0.14%)</title><rect x="192.7" y="261" width="1.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="195.66" y="271.5" ></text>
+</g>
+<g >
+<title>io_schedule_timeout (2,686,406 us, 0.03%)</title><rect x="195.0" y="85" width="0.4" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="198.01" y="95.5" ></text>
+</g>
+<g >
+<title>do_sys_poll (116,918,714 us, 1.52%)</title><rect x="10.4" y="197" width="18.0" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="13.44" y="207.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (60,059,740 us, 0.78%)</title><rect x="489.9" y="245" width="9.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="492.86" y="255.5" ></text>
+</g>
+<g >
+<title>dmeventd (339,119,001 us, 4.42%)</title><rect x="122.3" y="309" width="52.1" height="15.0" fill="rgb(122,122,228)" rx="2" ry="2" />
+<text  x="125.33" y="319.5" >dmeve..</text>
+</g>
+<g >
+<title>common_nsleep (115,004,703 us, 1.50%)</title><rect x="873.8" y="197" width="17.6" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="876.75" y="207.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (198,174,745 us, 2.58%)</title><rect x="952.1" y="213" width="30.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="955.07" y="223.5" >__..</text>
+</g>
+<g >
+<title>arc_evict (119,126,800 us, 1.55%)</title><rect x="28.4" y="309" width="18.3" height="15.0" fill="rgb(92,92,201)" rx="2" ry="2" />
+<text  x="31.41" y="319.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (60,059,863 us, 0.78%)</title><rect x="553.5" y="261" width="9.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="556.53" y="271.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,708,282 us, 1.56%)</title><rect x="418.7" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="421.68" y="223.5" ></text>
+</g>
+<g >
+<title>do_futex (109,999,457 us, 1.43%)</title><rect x="139.2" y="213" width="16.9" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="142.23" y="223.5" ></text>
+</g>
+<g >
+<title>__x64_sys_epoll_wait (118,983,606 us, 1.55%)</title><rect x="66.3" y="197" width="18.3" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="69.32" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (114,010,532 us, 1.48%)</title><rect x="901.2" y="133" width="17.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="904.17" y="143.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (20,808,545 us, 0.27%)</title><rect x="870.5" y="229" width="3.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="873.52" y="239.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (688,462 us, 0.01%)</title><rect x="780.5" y="197" width="0.1" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="783.53" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,003,458 us, 1.50%)</title><rect x="1111.1" y="133" width="17.7" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1114.13" y="143.5" ></text>
+</g>
+<g >
+<title>schedule (155,399,448 us, 2.02%)</title><rect x="195.4" y="213" width="23.9" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="198.45" y="223.5" >s..</text>
+</g>
+<g >
+<title>schedule (661,777 us, 0.01%)</title><rect x="10.0" y="117" width="0.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="13.01" y="127.5" ></text>
+</g>
+<g >
+<title>__x64_sys_poll (116,918,714 us, 1.52%)</title><rect x="10.4" y="213" width="18.0" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="13.44" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (118,123,077 us, 1.54%)</title><rect x="1158.4" y="149" width="18.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1161.43" y="159.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (115,003,458 us, 1.50%)</title><rect x="1111.1" y="261" width="17.7" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1114.13" y="271.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (120,036,781 us, 1.56%)</title><rect x="310.1" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="313.06" y="287.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (60,231,569 us, 0.78%)</title><rect x="891.4" y="293" width="9.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="894.43" y="303.5" ></text>
+</g>
+<g >
+<title>worker_thread (118,705,240 us, 1.55%)</title><rect x="400.4" y="245" width="18.3" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="403.43" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (115,002,655 us, 1.50%)</title><rect x="656.4" y="133" width="17.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="659.35" y="143.5" ></text>
+</g>
+<g >
+<title>schedule (108,207,786 us, 1.41%)</title><rect x="1093.0" y="133" width="16.7" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1096.03" y="143.5" ></text>
+</g>
+<g >
+<title>kworker/0:5 (119,827,692 us, 1.56%)</title><rect x="363.6" y="309" width="18.4" height="15.0" fill="rgb(121,121,227)" rx="2" ry="2" />
+<text  x="366.59" y="319.5" ></text>
+</g>
+<g >
+<title>spiceproxy (115,003,458 us, 1.50%)</title><rect x="1111.1" y="309" width="17.7" height="15.0" fill="rgb(125,125,231)" rx="2" ry="2" />
+<text  x="1114.13" y="319.5" ></text>
+</g>
+<g >
+<title>kthread (34,302,270 us, 0.45%)</title><rect x="437.1" y="261" width="5.2" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="440.08" y="271.5" ></text>
+</g>
+<g >
+<title>do_select (2,002,660 us, 0.03%)</title><rect x="900.8" y="181" width="0.3" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="903.79" y="191.5" ></text>
+</g>
+<g >
+<title>- (116,921,136 us, 1.52%)</title><rect x="10.4" y="277" width="18.0" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="13.44" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (120,036,785 us, 1.56%)</title><rect x="919.8" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="922.76" y="287.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (115,002,469 us, 1.50%)</title><rect x="783.3" y="277" width="17.7" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="786.32" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (34,302,270 us, 0.45%)</title><rect x="437.1" y="277" width="5.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="440.08" y="287.5" ></text>
+</g>
+<g >
+<title>__cv_timedwait_hires (119,126,800 us, 1.55%)</title><rect x="28.4" y="197" width="18.3" height="15.0" fill="rgb(100,100,208)" rx="2" ry="2" />
+<text  x="31.41" y="207.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (115,002,469 us, 1.50%)</title><rect x="783.3" y="245" width="17.7" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="786.32" y="255.5" ></text>
+</g>
+<g >
+<title>submit_bio_wait (2,692,559 us, 0.04%)</title><rect x="195.0" y="117" width="0.4" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="198.01" y="127.5" ></text>
+</g>
+<g >
+<title>kthread (119,135,272 us, 1.55%)</title><rect x="291.7" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="294.75" y="271.5" ></text>
+</g>
+<g >
+<title>worker_thread (69,259,997 us, 0.90%)</title><rect x="442.3" y="245" width="10.7" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="445.35" y="255.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (339,119,001 us, 4.42%)</title><rect x="122.3" y="293" width="52.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="125.33" y="303.5" >[Miss..</text>
+</g>
+<g >
+<title>pve-firewall (118,322,068 us, 1.54%)</title><rect x="674.0" y="309" width="18.2" height="15.0" fill="rgb(95,95,204)" rx="2" ry="2" />
+<text  x="677.03" y="319.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (9,533,515 us, 0.12%)</title><rect x="1109.7" y="229" width="1.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1112.67" y="239.5" ></text>
+</g>
+<g >
+<title>__handle_mm_fault (848,723 us, 0.01%)</title><rect x="870.3" y="197" width="0.2" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="873.35" y="207.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (339,134,153 us, 4.42%)</title><rect x="728.4" y="149" width="52.1" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="731.41" y="159.5" >sched..</text>
+</g>
+<g >
+<title>do_nanosleep (115,004,118 us, 1.50%)</title><rect x="710.7" y="181" width="17.6" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="713.66" y="191.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (65,766,950 us, 0.86%)</title><rect x="84.6" y="229" width="10.1" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="87.60" y="239.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (661,777 us, 0.01%)</title><rect x="10.0" y="213" width="0.1" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="13.01" y="223.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (120,001,484 us, 1.56%)</title><rect x="692.2" y="197" width="18.5" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="695.21" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (810,065 us, 0.01%)</title><rect x="674.2" y="117" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="677.17" y="127.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (65,768,826 us, 0.86%)</title><rect x="84.6" y="293" width="10.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="87.60" y="303.5" ></text>
+</g>
+<g >
+<title>offcputime-bpfc (120,065,130 us, 1.56%)</title><rect x="535.1" y="309" width="18.4" height="15.0" fill="rgb(109,109,217)" rx="2" ry="2" />
+<text  x="538.08" y="319.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (115,002,469 us, 1.50%)</title><rect x="783.3" y="197" width="17.7" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="786.32" y="207.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (119,121,109 us, 1.55%)</title><rect x="156.1" y="229" width="18.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="159.14" y="239.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (90,089,925 us, 1.17%)</title><rect x="938.2" y="261" width="13.9" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="941.21" y="271.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (844,478 us, 0.01%)</title><rect x="674.2" y="229" width="0.1" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="677.17" y="239.5" ></text>
+</g>
+<g >
+<title>kthread (119,126,800 us, 1.55%)</title><rect x="28.4" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="31.41" y="271.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (120,003,630 us, 1.56%)</title><rect x="692.2" y="277" width="18.5" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="695.21" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (120,065,064 us, 1.56%)</title><rect x="535.1" y="149" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="538.08" y="159.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (116,014,589 us, 1.51%)</title><rect x="674.4" y="261" width="17.8" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="677.38" y="271.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (2,686,406 us, 0.03%)</title><rect x="195.0" y="37" width="0.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="198.01" y="47.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (229,120,566 us, 2.98%)</title><rect x="139.2" y="277" width="35.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="142.23" y="287.5" >en..</text>
+</g>
+<g >
+<title>schedule (339,134,153 us, 4.42%)</title><rect x="728.4" y="133" width="52.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="731.41" y="143.5" >sched..</text>
+</g>
+<g >
+<title>schedule_timeout (10,778,630 us, 0.14%)</title><rect x="192.7" y="229" width="1.7" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="195.70" y="239.5" ></text>
+</g>
+<g >
+<title>fuse_dev_do_read (592,750,292 us, 7.72%)</title><rect x="562.8" y="149" width="91.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="565.78" y="159.5" >fuse_dev_d..</text>
+</g>
+<g >
+<title>arc_reap (119,144,552 us, 1.55%)</title><rect x="46.7" y="309" width="18.3" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="49.72" y="319.5" ></text>
+</g>
+<g >
+<title>core_sys_select (65,766,950 us, 0.86%)</title><rect x="84.6" y="197" width="10.1" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="87.60" y="207.5" ></text>
+</g>
+<g >
+<title>migration/1 (117,970,211 us, 1.54%)</title><rect x="516.9" y="309" width="18.1" height="15.0" fill="rgb(106,106,214)" rx="2" ry="2" />
+<text  x="519.91" y="319.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (109,999,457 us, 1.43%)</title><rect x="139.2" y="133" width="16.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="142.23" y="143.5" ></text>
+</g>
+<g >
+<title>ext4_sync_file (2,863,008 us, 0.04%)</title><rect x="195.0" y="149" width="0.4" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="198.01" y="159.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,863,040 us, 1.51%)</title><rect x="920.4" y="213" width="17.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="923.40" y="223.5" ></text>
+</g>
+<g >
+<title>common_nsleep (1,712,902 us, 0.02%)</title><rect x="66.0" y="181" width="0.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="69.03" y="191.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (60,059,740 us, 0.78%)</title><rect x="489.9" y="261" width="9.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="492.86" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (116,918,714 us, 1.52%)</title><rect x="10.4" y="165" width="18.0" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="13.44" y="175.5" ></text>
+</g>
+<g >
+<title>schedule (114,071,745 us, 1.49%)</title><rect x="220.1" y="229" width="17.5" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="223.06" y="239.5" ></text>
+</g>
+<g >
+<title>ksoftirqd/1 (119,136,785 us, 1.55%)</title><rect x="291.7" y="309" width="18.4" height="15.0" fill="rgb(125,125,232)" rx="2" ry="2" />
+<text  x="294.75" y="319.5" ></text>
+</g>
+<g >
+<title>do_select (17,133,332 us, 0.22%)</title><rect x="780.7" y="149" width="2.6" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="783.65" y="159.5" ></text>
+</g>
+<g >
+<title>worker (87,336,278 us, 1.14%)</title><rect x="1176.6" y="309" width="13.4" height="15.0" fill="rgb(87,87,196)" rx="2" ry="2" />
+<text  x="1179.58" y="319.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (10,998,593 us, 0.14%)</title><rect x="192.7" y="277" width="1.7" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="195.66" y="287.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (9,533,515 us, 0.12%)</title><rect x="1109.7" y="197" width="1.4" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1112.67" y="207.5" ></text>
+</g>
+<g >
+<title>arch_call_rest_init (9,728,311 us, 0.13%)</title><rect x="1128.8" y="229" width="1.5" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="1131.80" y="239.5" ></text>
+</g>
+<g >
+<title>kthread (118,705,240 us, 1.55%)</title><rect x="400.4" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="403.43" y="271.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (60,000,063 us, 0.78%)</title><rect x="94.7" y="149" width="9.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="97.71" y="159.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (329,381,196 us, 4.29%)</title><rect x="819.7" y="277" width="50.6" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="822.73" y="287.5" >entry..</text>
+</g>
+<g >
+<title>__x64_sys_epoll_wait (60,059,863 us, 0.78%)</title><rect x="553.5" y="229" width="9.3" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="556.53" y="239.5" ></text>
+</g>
+<g >
+<title>do_select (329,361,151 us, 4.29%)</title><rect x="819.7" y="181" width="50.6" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="822.73" y="191.5" >do_se..</text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (2,002,660 us, 0.03%)</title><rect x="900.8" y="213" width="0.3" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="903.79" y="223.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (6,495,679 us, 0.08%)</title><rect x="65.0" y="245" width="1.0" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="68.03" y="255.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (1,712,902 us, 0.02%)</title><rect x="66.0" y="277" width="0.3" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="69.03" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (596,920,910 us, 7.77%)</title><rect x="982.5" y="133" width="91.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="985.52" y="143.5" >finish_tas..</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (118,328,156 us, 1.54%)</title><rect x="345.4" y="213" width="18.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="348.40" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (108,710,330 us, 1.42%)</title><rect x="328.7" y="165" width="16.7" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="331.68" y="175.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (17,133,332 us, 0.22%)</title><rect x="780.7" y="213" width="2.6" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="783.65" y="223.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (60,076,787 us, 0.78%)</title><rect x="891.4" y="229" width="9.3" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="894.45" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (117,970,211 us, 1.54%)</title><rect x="516.9" y="213" width="18.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="519.91" y="223.5" ></text>
+</g>
+<g >
+<title>do_select (119,121,109 us, 1.55%)</title><rect x="156.1" y="181" width="18.3" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="159.14" y="191.5" ></text>
+</g>
+<g >
+<title>futex_wait_queue (15,500,411 us, 0.20%)</title><rect x="653.9" y="165" width="2.4" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="656.89" y="175.5" ></text>
+</g>
+<g >
+<title>schedule_timeout (2,686,406 us, 0.03%)</title><rect x="195.0" y="69" width="0.4" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="198.01" y="79.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (112,637,017 us, 1.47%)</title><rect x="256.1" y="293" width="17.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="259.05" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (118,112,992 us, 1.54%)</title><rect x="174.5" y="149" width="18.2" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="177.51" y="159.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (65,768,826 us, 0.86%)</title><rect x="84.6" y="261" width="10.1" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="87.60" y="271.5" ></text>
+</g>
+<g >
+<title>zthr_procedure (119,126,800 us, 1.55%)</title><rect x="28.4" y="229" width="18.3" height="15.0" fill="rgb(127,127,233)" rx="2" ry="2" />
+<text  x="31.41" y="239.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (339,149,874 us, 4.42%)</title><rect x="728.4" y="277" width="52.1" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="731.41" y="287.5" >entry..</text>
+</g>
+<g >
+<title>ret_from_fork (119,135,272 us, 1.55%)</title><rect x="291.7" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="294.75" y="287.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (198,174,745 us, 2.58%)</title><rect x="952.1" y="261" width="30.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="955.07" y="271.5" >en..</text>
+</g>
+<g >
+<title>schedule (60,059,863 us, 0.78%)</title><rect x="553.5" y="165" width="9.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="556.53" y="175.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (108,710,330 us, 1.42%)</title><rect x="328.7" y="117" width="16.7" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="331.68" y="127.5" ></text>
+</g>
+<g >
+<title>exc_page_fault (852,137 us, 0.01%)</title><rect x="674.2" y="261" width="0.1" height="15.0" fill="rgb(89,89,198)" rx="2" ry="2" />
+<text  x="677.17" y="271.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (115,003,458 us, 1.50%)</title><rect x="1111.1" y="213" width="17.7" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="1114.13" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (119,124,755 us, 1.55%)</title><rect x="103.9" y="165" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="106.93" y="175.5" ></text>
+</g>
+<g >
+<title>kthread (119,144,552 us, 1.55%)</title><rect x="46.7" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="49.72" y="271.5" ></text>
+</g>
+<g >
+<title>core_sys_select (119,121,109 us, 1.55%)</title><rect x="156.1" y="197" width="18.3" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="159.14" y="207.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (119,828,384 us, 1.56%)</title><rect x="801.1" y="245" width="18.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="804.11" y="255.5" ></text>
+</g>
+<g >
+<title>kthread (118,708,139 us, 1.55%)</title><rect x="219.3" y="261" width="18.3" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="222.34" y="271.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (119,121,109 us, 1.55%)</title><rect x="156.1" y="213" width="18.3" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="159.14" y="223.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (9,533,515 us, 0.12%)</title><rect x="1109.7" y="117" width="1.4" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="1112.67" y="127.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (31,880,561 us, 0.42%)</title><rect x="1153.4" y="277" width="4.9" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1156.42" y="287.5" ></text>
+</g>
+<g >
+<title>schedule (17,133,332 us, 0.22%)</title><rect x="780.7" y="101" width="2.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="783.65" y="111.5" ></text>
+</g>
+<g >
+<title>core_sys_select (329,361,151 us, 4.29%)</title><rect x="819.7" y="197" width="50.6" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="822.73" y="207.5" >core_..</text>
+</g>
+<g >
+<title>futex_wait_queue (87,335,470 us, 1.14%)</title><rect x="1176.6" y="165" width="13.4" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="1179.58" y="175.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (120,001,484 us, 1.56%)</title><rect x="692.2" y="229" width="18.5" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="695.21" y="239.5" ></text>
+</g>
+<g >
+<title>kworker/u4:27 (69,262,769 us, 0.90%)</title><rect x="442.3" y="309" width="10.7" height="15.0" fill="rgb(100,100,208)" rx="2" ry="2" />
+<text  x="445.35" y="319.5" ></text>
+</g>
+<g >
+<title>- (118,112,992 us, 1.54%)</title><rect x="174.5" y="277" width="18.2" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="177.51" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,895,375 us, 1.56%)</title><rect x="382.0" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="385.00" y="287.5" ></text>
+</g>
+<g >
+<title>core_sys_select (9,533,515 us, 0.12%)</title><rect x="1109.7" y="165" width="1.4" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="1112.67" y="175.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,144,552 us, 1.55%)</title><rect x="46.7" y="133" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="49.72" y="143.5" ></text>
+</g>
+<g >
+<title>core_sys_select (17,133,332 us, 0.22%)</title><rect x="780.7" y="165" width="2.6" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="783.65" y="175.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (118,705,219 us, 1.55%)</title><rect x="400.4" y="213" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="403.43" y="223.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (120,065,130 us, 1.56%)</title><rect x="535.1" y="293" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="538.08" y="303.5" ></text>
+</g>
+<g >
+<title>- (667,352 us, 0.01%)</title><rect x="10.0" y="261" width="0.1" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="13.00" y="271.5" ></text>
+</g>
+<g >
+<title>pve-ha-crm (120,027,115 us, 1.56%)</title><rect x="692.2" y="309" width="18.5" height="15.0" fill="rgb(92,92,201)" rx="2" ry="2" />
+<text  x="695.21" y="319.5" ></text>
+</g>
+<g >
+<title>- (10,998,593 us, 0.14%)</title><rect x="192.7" y="293" width="1.7" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="195.66" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,764,587 us, 1.56%)</title><rect x="453.0" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="456.00" y="223.5" ></text>
+</g>
+<g >
+<title>- (108,778,847 us, 1.42%)</title><rect x="328.7" y="261" width="16.7" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="331.67" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (20,808,545 us, 0.27%)</title><rect x="870.5" y="117" width="3.2" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="873.52" y="127.5" ></text>
+</g>
+<g >
+<title>__futex_wait (6,130,157 us, 0.08%)</title><rect x="65.1" y="181" width="0.9" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="68.08" y="191.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (20,808,545 us, 0.27%)</title><rect x="870.5" y="85" width="3.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="873.52" y="95.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (120,004,419 us, 1.56%)</title><rect x="692.2" y="293" width="18.5" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="695.21" y="303.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,827,692 us, 1.56%)</title><rect x="363.6" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="366.59" y="303.5" ></text>
+</g>
+<g >
+<title>do_epoll_wait (60,059,863 us, 0.78%)</title><rect x="553.5" y="213" width="9.3" height="15.0" fill="rgb(88,88,197)" rx="2" ry="2" />
+<text  x="556.53" y="223.5" ></text>
+</g>
+<g >
+<title>systemd-udevd (86,999,977 us, 1.13%)</title><rect x="1140.1" y="309" width="13.3" height="15.0" fill="rgb(123,123,229)" rx="2" ry="2" />
+<text  x="1143.05" y="319.5" ></text>
+</g>
+<g >
+<title>kvm-pit/6532 (120,036,781 us, 1.56%)</title><rect x="310.1" y="309" width="18.4" height="15.0" fill="rgb(94,94,203)" rx="2" ry="2" />
+<text  x="313.06" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (118,112,992 us, 1.54%)</title><rect x="174.5" y="117" width="18.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="177.51" y="127.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (592,750,292 us, 7.72%)</title><rect x="562.8" y="117" width="91.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="565.78" y="127.5" >finish_tas..</text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,124,755 us, 1.55%)</title><rect x="103.9" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="106.93" y="303.5" ></text>
+</g>
+<g >
+<title>- (764,344 us, 0.01%)</title><rect x="780.5" y="277" width="0.1" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="783.53" y="287.5" ></text>
+</g>
+<g >
+<title>rrdcached (795,199,082 us, 10.36%)</title><rect x="952.1" y="309" width="122.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="955.05" y="319.5" >rrdcached</text>
+</g>
+<g >
+<title>__folio_lock_or_retry (1,007,102 us, 0.01%)</title><rect x="819.6" y="181" width="0.1" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="822.56" y="191.5" ></text>
+</g>
+<g >
+<title>__x64_sys_epoll_wait (119,301,798 us, 1.55%)</title><rect x="1074.3" y="197" width="18.3" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="1077.31" y="207.5" ></text>
+</g>
+<g >
+<title>CPU 0/KVM (2,387,068 us, 0.03%)</title><rect x="10.0" y="309" width="0.4" height="15.0" fill="rgb(82,82,192)" rx="2" ry="2" />
+<text  x="13.00" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (117,970,211 us, 1.54%)</title><rect x="516.9" y="229" width="18.1" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="519.91" y="239.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (115,002,655 us, 1.50%)</title><rect x="656.4" y="229" width="17.6" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="659.35" y="239.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (114,010,532 us, 1.48%)</title><rect x="901.2" y="293" width="17.5" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="904.17" y="303.5" ></text>
+</g>
+<g >
+<title>- (116,014,589 us, 1.51%)</title><rect x="674.4" y="277" width="17.8" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="677.38" y="287.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (119,828,384 us, 1.56%)</title><rect x="801.1" y="261" width="18.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="804.11" y="271.5" ></text>
+</g>
+<g >
+<title>do_epoll_wait (118,983,606 us, 1.55%)</title><rect x="66.3" y="181" width="18.3" height="15.0" fill="rgb(88,88,197)" rx="2" ry="2" />
+<text  x="69.32" y="191.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (118,983,606 us, 1.55%)</title><rect x="66.3" y="165" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="69.32" y="175.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (119,126,800 us, 1.55%)</title><rect x="28.4" y="181" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="31.41" y="191.5" ></text>
+</g>
+<g >
+<title>io_fsync (2,863,008 us, 0.04%)</title><rect x="195.0" y="181" width="0.4" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="198.01" y="191.5" ></text>
+</g>
+<g >
+<title>schedule (119,126,800 us, 1.55%)</title><rect x="28.4" y="149" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="31.41" y="159.5" ></text>
+</g>
+<g >
+<title>schedule (10,778,630 us, 0.14%)</title><rect x="192.7" y="213" width="1.7" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="195.70" y="223.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (87,335,470 us, 1.14%)</title><rect x="1176.6" y="277" width="13.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1179.58" y="287.5" ></text>
+</g>
+<g >
+<title>common_nsleep (115,004,118 us, 1.50%)</title><rect x="710.7" y="213" width="17.6" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="713.66" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (6,130,157 us, 0.08%)</title><rect x="65.1" y="133" width="0.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="68.08" y="143.5" ></text>
+</g>
+<g >
+<title>rpcbind (90,089,925 us, 1.17%)</title><rect x="938.2" y="309" width="13.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="941.21" y="319.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (108,270,241 us, 1.41%)</title><rect x="1093.0" y="293" width="16.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1096.02" y="303.5" ></text>
+</g>
+<g >
+<title>all (7,678,596,456 us, 100%)</title><rect x="10.0" y="325" width="1180.0" height="15.0" fill="rgb(90,90,199)" rx="2" ry="2" />
+<text  x="13.00" y="335.5" ></text>
+</g>
+<g >
+<title>__futex_wait (661,777 us, 0.01%)</title><rect x="10.0" y="149" width="0.1" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="13.01" y="159.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (6,794,193 us, 0.09%)</title><rect x="918.7" y="277" width="1.0" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="921.70" y="287.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (339,149,874 us, 4.42%)</title><rect x="728.4" y="261" width="52.1" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="731.41" y="271.5" >do_sy..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (120,065,092 us, 1.56%)</title><rect x="535.1" y="277" width="18.4" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="538.08" y="287.5" ></text>
+</g>
+<g >
+<title>__folio_lock_or_retry (675,420 us, 0.01%)</title><rect x="780.5" y="165" width="0.1" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="783.53" y="175.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (108,230,269 us, 1.41%)</title><rect x="1093.0" y="261" width="16.7" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1096.03" y="271.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (6,495,679 us, 0.08%)</title><rect x="65.0" y="277" width="1.0" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="68.03" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (87,335,470 us, 1.14%)</title><rect x="1176.6" y="133" width="13.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1179.58" y="143.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (31,880,561 us, 0.42%)</title><rect x="1153.4" y="293" width="4.9" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1156.42" y="303.5" ></text>
+</g>
+<g >
+<title>zthr_procedure (119,144,552 us, 1.55%)</title><rect x="46.7" y="229" width="18.3" height="15.0" fill="rgb(127,127,233)" rx="2" ry="2" />
+<text  x="49.72" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (69,224,497 us, 0.90%)</title><rect x="442.4" y="213" width="10.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="445.35" y="223.5" ></text>
+</g>
+<g >
+<title>common_nsleep (120,001,484 us, 1.56%)</title><rect x="692.2" y="213" width="18.5" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="695.21" y="223.5" ></text>
+</g>
+<g >
+<title>iou-wrk-6532 (173,525,779 us, 2.26%)</title><rect x="192.7" y="309" width="26.6" height="15.0" fill="rgb(123,123,229)" rx="2" ry="2" />
+<text  x="195.66" y="319.5" >i..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (2,005,534 us, 0.03%)</title><rect x="1092.7" y="277" width="0.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1095.72" y="287.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (60,059,863 us, 0.78%)</title><rect x="553.5" y="245" width="9.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="556.53" y="255.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (109,998,435 us, 1.43%)</title><rect x="122.3" y="277" width="16.9" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="125.33" y="287.5" ></text>
+</g>
+<g >
+<title>do_swap_page (848,723 us, 0.01%)</title><rect x="870.3" y="181" width="0.2" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="873.35" y="191.5" ></text>
+</g>
+<g >
+<title>ppoll (108,807,983 us, 1.42%)</title><rect x="328.7" y="277" width="16.7" height="15.0" fill="rgb(138,138,244)" rx="2" ry="2" />
+<text  x="331.67" y="287.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (115,002,655 us, 1.50%)</title><rect x="656.4" y="245" width="17.6" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="659.35" y="255.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (339,137,951 us, 4.42%)</title><rect x="728.4" y="245" width="52.1" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="731.41" y="255.5" >x64_s..</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,002,469 us, 1.50%)</title><rect x="783.3" y="149" width="17.7" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="786.32" y="159.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (117,970,211 us, 1.54%)</title><rect x="516.9" y="293" width="18.1" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="519.91" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,121,109 us, 1.55%)</title><rect x="156.1" y="117" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="159.14" y="127.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (65,766,950 us, 0.86%)</title><rect x="84.6" y="165" width="10.1" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="87.60" y="175.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (162,477,601 us, 2.12%)</title><rect x="194.4" y="293" width="24.9" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="197.36" y="303.5" >[..</text>
+</g>
+<g >
+<title>thread_generic_wrapper (119,144,552 us, 1.55%)</title><rect x="46.7" y="245" width="18.3" height="15.0" fill="rgb(134,134,240)" rx="2" ry="2" />
+<text  x="49.72" y="255.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (116,918,714 us, 1.52%)</title><rect x="10.4" y="133" width="18.0" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="13.44" y="143.5" ></text>
+</g>
+<g >
+<title>smpboot_thread_fn (119,135,272 us, 1.55%)</title><rect x="291.7" y="245" width="18.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="294.75" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,649,149 us, 1.56%)</title><rect x="273.4" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="276.36" y="287.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (17,133,332 us, 0.22%)</title><rect x="780.7" y="181" width="2.6" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="783.65" y="191.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (65,766,950 us, 0.86%)</title><rect x="84.6" y="213" width="10.1" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="87.60" y="223.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (115,002,655 us, 1.50%)</title><rect x="656.4" y="197" width="17.6" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="659.35" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,135,272 us, 1.55%)</title><rect x="291.7" y="213" width="18.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="294.75" y="223.5" ></text>
+</g>
+<g >
+<title>io_wq_worker (10,998,593 us, 0.14%)</title><rect x="192.7" y="245" width="1.7" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="195.66" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (118,705,219 us, 1.55%)</title><rect x="400.4" y="229" width="18.3" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="403.43" y="239.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (1,712,902 us, 0.02%)</title><rect x="66.0" y="229" width="0.3" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="69.03" y="239.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (2,656,282 us, 0.03%)</title><rect x="900.7" y="293" width="0.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="903.69" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (115,004,118 us, 1.50%)</title><rect x="710.7" y="149" width="17.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="713.66" y="159.5" ></text>
+</g>
+<g >
+<title>rcu_gp_fqs_loop (4,173,745 us, 0.05%)</title><rect x="919.8" y="229" width="0.6" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="922.76" y="239.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (118,328,156 us, 1.54%)</title><rect x="345.4" y="293" width="18.2" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="348.40" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (120,001,484 us, 1.56%)</title><rect x="692.2" y="149" width="18.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="695.21" y="159.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (330,544,842 us, 4.30%)</title><rect x="819.6" y="293" width="50.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="822.55" y="303.5" >[Miss..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (119,301,798 us, 1.55%)</title><rect x="1074.3" y="245" width="18.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1077.31" y="255.5" ></text>
+</g>
+<g >
+<title>rcu_gp_kthread (120,036,785 us, 1.56%)</title><rect x="919.8" y="245" width="18.4" height="15.0" fill="rgb(124,124,230)" rx="2" ry="2" />
+<text  x="922.76" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,126,800 us, 1.55%)</title><rect x="28.4" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="31.41" y="303.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (2,198,012 us, 0.03%)</title><rect x="674.0" y="293" width="0.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="677.03" y="303.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (2,002,660 us, 0.03%)</title><rect x="900.8" y="149" width="0.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="903.79" y="159.5" ></text>
+</g>
+<g >
+<title>cpu_startup_entry (10,017,146 us, 0.13%)</title><rect x="1130.3" y="261" width="1.5" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="1133.30" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (119,121,109 us, 1.55%)</title><rect x="156.1" y="149" width="18.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="159.14" y="159.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (596,920,910 us, 7.77%)</title><rect x="982.5" y="261" width="91.8" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="985.52" y="271.5" >entry_SYSC..</text>
+</g>
+<g >
+<title>do_select (9,533,515 us, 0.12%)</title><rect x="1109.7" y="149" width="1.4" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="1112.67" y="159.5" ></text>
+</g>
+<g >
+<title>schedule (109,999,457 us, 1.43%)</title><rect x="139.2" y="149" width="16.9" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="142.23" y="159.5" ></text>
+</g>
+<g >
+<title>worker_thread (118,328,156 us, 1.54%)</title><rect x="345.4" y="245" width="18.2" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="348.40" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (119,764,587 us, 1.56%)</title><rect x="453.0" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="456.00" y="239.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (115,002,469 us, 1.50%)</title><rect x="783.3" y="261" width="17.7" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="786.32" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (119,121,109 us, 1.55%)</title><rect x="156.1" y="165" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="159.14" y="175.5" ></text>
+</g>
+<g >
+<title>- (115,002,655 us, 1.50%)</title><rect x="656.4" y="261" width="17.6" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="659.35" y="271.5" ></text>
+</g>
+<g >
+<title>thread_generic_wrapper (119,805,837 us, 1.56%)</title><rect x="471.4" y="245" width="18.4" height="15.0" fill="rgb(134,134,240)" rx="2" ry="2" />
+<text  x="474.41" y="255.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (60,108,805 us, 0.78%)</title><rect x="891.4" y="277" width="9.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="894.45" y="287.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (20,808,545 us, 0.27%)</title><rect x="870.5" y="133" width="3.2" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="873.52" y="143.5" ></text>
+</g>
+<g >
+<title>pickup (60,059,863 us, 0.78%)</title><rect x="553.5" y="309" width="9.3" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="556.53" y="319.5" ></text>
+</g>
+<g >
+<title>futex_wait_queue (119,828,367 us, 1.56%)</title><rect x="801.1" y="149" width="18.4" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="804.11" y="159.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (60,059,740 us, 0.78%)</title><rect x="489.9" y="149" width="9.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="492.86" y="159.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (770,275 us, 0.01%)</title><rect x="801.0" y="293" width="0.1" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="804.00" y="303.5" ></text>
+</g>
+<g >
+<title>schedule (2,686,406 us, 0.03%)</title><rect x="195.0" y="53" width="0.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="198.01" y="63.5" ></text>
+</g>
+<g >
+<title>schedule (69,224,497 us, 0.90%)</title><rect x="442.4" y="229" width="10.6" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="445.35" y="239.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (53,218,828 us, 0.69%)</title><rect x="1131.8" y="293" width="8.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1134.84" y="303.5" ></text>
+</g>
+<g >
+<title>poll (116,921,136 us, 1.52%)</title><rect x="10.4" y="293" width="18.0" height="15.0" fill="rgb(107,107,214)" rx="2" ry="2" />
+<text  x="13.44" y="303.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (90,089,925 us, 1.17%)</title><rect x="938.2" y="245" width="13.9" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="941.21" y="255.5" ></text>
+</g>
+<g >
+<title>out_of_line_wait_on_bit (4,634,623 us, 0.06%)</title><rect x="219.3" y="197" width="0.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="222.34" y="207.5" ></text>
+</g>
+<g >
+<title>- (115,003,458 us, 1.50%)</title><rect x="1111.1" y="277" width="17.7" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="1114.13" y="287.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (87,335,470 us, 1.14%)</title><rect x="1176.6" y="293" width="13.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1179.58" y="303.5" ></text>
+</g>
+<g >
+<title>kthread (119,950,750 us, 1.56%)</title><rect x="237.6" y="261" width="18.5" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="240.62" y="271.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (118,123,077 us, 1.54%)</title><rect x="1158.4" y="293" width="18.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="1161.43" y="303.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (229,120,566 us, 2.98%)</title><rect x="139.2" y="245" width="35.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="142.23" y="255.5" >x6..</text>
+</g>
+<g >
+<title>do_epoll_wait (60,059,740 us, 0.78%)</title><rect x="489.9" y="213" width="9.2" height="15.0" fill="rgb(88,88,197)" rx="2" ry="2" />
+<text  x="492.86" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (118,983,606 us, 1.55%)</title><rect x="66.3" y="117" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="69.32" y="127.5" ></text>
+</g>
+<g >
+<title>[unknown] (118,983,749 us, 1.55%)</title><rect x="66.3" y="293" width="18.3" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="69.32" y="303.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (119,828,367 us, 1.56%)</title><rect x="801.1" y="229" width="18.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="804.11" y="239.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (329,361,151 us, 4.29%)</title><rect x="819.7" y="213" width="50.6" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="822.73" y="223.5" >do_ps..</text>
+</g>
+<g >
+<title>x64_sys_call (108,710,416 us, 1.42%)</title><rect x="328.7" y="213" width="16.7" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="331.68" y="223.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (115,015,103 us, 1.50%)</title><rect x="710.7" y="277" width="17.6" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="713.66" y="287.5" ></text>
+</g>
+<g >
+<title>__folio_lock_or_retry (834,478 us, 0.01%)</title><rect x="870.4" y="165" width="0.1" height="15.0" fill="rgb(99,99,207)" rx="2" ry="2" />
+<text  x="873.35" y="175.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (53,218,828 us, 0.69%)</title><rect x="1131.8" y="277" width="8.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1134.84" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,805,837 us, 1.56%)</title><rect x="471.4" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="474.41" y="287.5" ></text>
+</g>
+<g >
+<title>__x64_sys_poll (596,920,910 us, 7.77%)</title><rect x="982.5" y="213" width="91.8" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="985.52" y="223.5" >__x64_sys_..</text>
+</g>
+<g >
+<title>kthread (119,800,326 us, 1.56%)</title><rect x="453.0" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="456.00" y="271.5" ></text>
+</g>
+<g >
+<title>io_schedule (675,420 us, 0.01%)</title><rect x="780.5" y="133" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="783.53" y="143.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (118,708,139 us, 1.55%)</title><rect x="219.3" y="293" width="18.3" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="222.34" y="303.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (15,653,677 us, 0.20%)</title><rect x="653.9" y="293" width="2.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="656.87" y="303.5" ></text>
+</g>
+<g >
+<title>io_schedule (1,007,102 us, 0.01%)</title><rect x="819.6" y="149" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="822.56" y="159.5" ></text>
+</g>
+<g >
+<title>- (592,752,304 us, 7.72%)</title><rect x="562.8" y="277" width="91.1" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="565.78" y="287.5" >-</text>
+</g>
+<g >
+<title>call_rcu (8,384,171 us, 0.11%)</title><rect x="65.0" y="309" width="1.3" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="68.03" y="319.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (2,000,118 us, 0.03%)</title><rect x="1092.7" y="197" width="0.3" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="1095.72" y="207.5" ></text>
+</g>
+<g >
+<title>poll (596,920,910 us, 7.77%)</title><rect x="982.5" y="293" width="91.8" height="15.0" fill="rgb(107,107,214)" rx="2" ry="2" />
+<text  x="985.52" y="303.5" >poll</text>
+</g>
+<g >
+<title>do_syscall_64 (198,174,745 us, 2.58%)</title><rect x="952.1" y="245" width="30.4" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="955.07" y="255.5" >do..</text>
+</g>
+<g >
+<title>hrtimer_nanosleep (115,003,458 us, 1.50%)</title><rect x="1111.1" y="181" width="17.7" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="1114.13" y="191.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (15,500,411 us, 0.20%)</title><rect x="653.9" y="229" width="2.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="656.89" y="239.5" ></text>
+</g>
+<g >
+<title>blkdev_issue_flush (2,692,559 us, 0.04%)</title><rect x="195.0" y="133" width="0.4" height="15.0" fill="rgb(138,138,244)" rx="2" ry="2" />
+<text  x="198.01" y="143.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (118,705,240 us, 1.55%)</title><rect x="400.4" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="403.43" y="287.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (115,003,458 us, 1.50%)</title><rect x="1111.1" y="245" width="17.7" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="1114.13" y="255.5" ></text>
+</g>
+<g >
+<title>futex_wait_queue (109,999,457 us, 1.43%)</title><rect x="139.2" y="165" width="16.9" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="142.23" y="175.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (108,216,362 us, 1.41%)</title><rect x="1093.0" y="245" width="16.7" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1096.03" y="255.5" ></text>
+</g>
+<g >
+<title>kthread (119,805,837 us, 1.56%)</title><rect x="471.4" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="474.41" y="271.5" ></text>
+</g>
+<g >
+<title>schedule (6,130,157 us, 0.08%)</title><rect x="65.1" y="149" width="0.9" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="68.08" y="159.5" ></text>
+</g>
+<g >
+<title>cpu_startup_entry (9,728,311 us, 0.13%)</title><rect x="1128.8" y="197" width="1.5" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="1131.80" y="207.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (116,014,589 us, 1.51%)</title><rect x="674.4" y="165" width="17.8" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="677.38" y="175.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (118,112,992 us, 1.54%)</title><rect x="174.5" y="245" width="18.2" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="177.51" y="255.5" ></text>
+</g>
+<g >
+<title>pvefw-logger (120,598,659 us, 1.57%)</title><rect x="801.0" y="309" width="18.5" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="804.00" y="319.5" ></text>
+</g>
+<g >
+<title>__futex_wait (87,335,470 us, 1.14%)</title><rect x="1176.6" y="181" width="13.4" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="1179.58" y="191.5" ></text>
+</g>
+<g >
+<title>worker_thread (119,827,692 us, 1.56%)</title><rect x="363.6" y="245" width="18.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="366.59" y="255.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,805,837 us, 1.56%)</title><rect x="471.4" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="474.41" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (90,089,925 us, 1.17%)</title><rect x="938.2" y="149" width="13.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="941.21" y="159.5" ></text>
+</g>
+<g >
+<title>do_user_addr_fault (844,478 us, 0.01%)</title><rect x="674.2" y="245" width="0.1" height="15.0" fill="rgb(108,108,215)" rx="2" ry="2" />
+<text  x="677.17" y="255.5" ></text>
+</g>
+<g >
+<title>futex_wait (15,500,411 us, 0.20%)</title><rect x="653.9" y="197" width="2.4" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="656.89" y="207.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (120,001,484 us, 1.56%)</title><rect x="692.2" y="181" width="18.5" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="695.21" y="191.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (9,533,515 us, 0.12%)</title><rect x="1109.7" y="213" width="1.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1112.67" y="223.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (834,478 us, 0.01%)</title><rect x="870.4" y="101" width="0.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="873.35" y="111.5" ></text>
+</g>
+<g >
+<title>__select (118,112,992 us, 1.54%)</title><rect x="174.5" y="293" width="18.2" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="177.51" y="303.5" ></text>
+</g>
+<g >
+<title>kthread (119,827,692 us, 1.56%)</title><rect x="363.6" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="366.59" y="271.5" ></text>
+</g>
+<g >
+<title>__cv_timedwait_hires (119,144,552 us, 1.55%)</title><rect x="46.7" y="197" width="18.3" height="15.0" fill="rgb(100,100,208)" rx="2" ry="2" />
+<text  x="49.72" y="207.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (158,262,456 us, 2.06%)</title><rect x="195.0" y="261" width="24.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="198.01" y="271.5" >r..</text>
+</g>
+<g >
+<title>futex_wait_queue (6,130,157 us, 0.08%)</title><rect x="65.1" y="165" width="0.9" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="68.08" y="175.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,124,755 us, 1.55%)</title><rect x="103.9" y="277" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="106.93" y="287.5" ></text>
+</g>
+<g >
+<title>core_sys_select (2,002,660 us, 0.03%)</title><rect x="900.8" y="197" width="0.3" height="15.0" fill="rgb(120,120,227)" rx="2" ry="2" />
+<text  x="903.79" y="207.5" ></text>
+</g>
+<g >
+<title>__futex_wait (198,174,745 us, 2.58%)</title><rect x="952.1" y="165" width="30.4" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="955.07" y="175.5" >__..</text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (9,533,515 us, 0.12%)</title><rect x="1109.7" y="133" width="1.4" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="1112.67" y="143.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (119,762,701 us, 1.56%)</title><rect x="418.7" y="277" width="18.4" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="421.67" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (1,712,902 us, 0.02%)</title><rect x="66.0" y="117" width="0.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="69.03" y="127.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (115,002,469 us, 1.50%)</title><rect x="783.3" y="293" width="17.7" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="786.32" y="303.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (115,002,655 us, 1.50%)</title><rect x="656.4" y="165" width="17.6" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="659.35" y="175.5" ></text>
+</g>
+<g >
+<title>__pfx_kernel_init (9,728,311 us, 0.13%)</title><rect x="1128.8" y="213" width="1.5" height="15.0" fill="rgb(126,126,232)" rx="2" ry="2" />
+<text  x="1131.80" y="223.5" ></text>
+</g>
+<g >
+<title>kcompactd (119,950,750 us, 1.56%)</title><rect x="237.6" y="245" width="18.5" height="15.0" fill="rgb(105,105,213)" rx="2" ry="2" />
+<text  x="240.62" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (60,059,740 us, 0.78%)</title><rect x="489.9" y="165" width="9.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="492.86" y="175.5" ></text>
+</g>
+<g >
+<title>x86_64_start_reservations (9,728,311 us, 0.13%)</title><rect x="1128.8" y="261" width="1.5" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="1131.80" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_timeout (155,399,448 us, 2.02%)</title><rect x="195.4" y="229" width="23.9" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="198.45" y="239.5" >s..</text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (90,089,925 us, 1.17%)</title><rect x="938.2" y="181" width="13.9" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="941.21" y="191.5" ></text>
+</g>
+<g >
+<title>read (592,752,304 us, 7.72%)</title><rect x="562.8" y="293" width="91.1" height="15.0" fill="rgb(136,136,241)" rx="2" ry="2" />
+<text  x="565.78" y="303.5" >read</text>
+</g>
+<g >
+<title>__x64_sys_poll (120,065,064 us, 1.56%)</title><rect x="535.1" y="229" width="18.4" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="538.08" y="239.5" ></text>
+</g>
+<g >
+<title>do_select (65,766,950 us, 0.86%)</title><rect x="84.6" y="181" width="10.1" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="87.60" y="191.5" ></text>
+</g>
+<g >
+<title>pvedaemon worke (357,566,915 us, 4.66%)</title><rect x="728.4" y="309" width="54.9" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="731.37" y="319.5" >pveda..</text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (108,230,269 us, 1.41%)</title><rect x="1093.0" y="277" width="16.7" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="1096.03" y="287.5" ></text>
+</g>
+<g >
+<title>ret_from_fork (118,328,156 us, 1.54%)</title><rect x="345.4" y="277" width="18.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="348.40" y="287.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (119,301,798 us, 1.55%)</title><rect x="1074.3" y="213" width="18.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="1077.31" y="223.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (60,000,166 us, 0.78%)</title><rect x="94.7" y="245" width="9.2" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="97.71" y="255.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (118,112,992 us, 1.54%)</title><rect x="174.5" y="197" width="18.2" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="177.51" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (2,002,660 us, 0.03%)</title><rect x="900.8" y="117" width="0.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="903.79" y="127.5" ></text>
+</g>
+<g >
+<title>dbuf_evict_thread (119,124,755 us, 1.55%)</title><rect x="103.9" y="229" width="18.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="106.93" y="239.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (848,723 us, 0.01%)</title><rect x="870.3" y="213" width="0.2" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="873.35" y="223.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (339,134,153 us, 4.42%)</title><rect x="728.4" y="229" width="52.1" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="731.41" y="239.5" >__x64..</text>
+</g>
+<g >
+<title>do_syscall_64 (120,003,630 us, 1.56%)</title><rect x="692.2" y="261" width="18.5" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="695.21" y="271.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (60,000,166 us, 0.78%)</title><rect x="94.7" y="277" width="9.2" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="97.71" y="287.5" ></text>
+</g>
+<g >
+<title>start_secondary (10,017,146 us, 0.13%)</title><rect x="1130.3" y="277" width="1.5" height="15.0" fill="rgb(124,124,230)" rx="2" ry="2" />
+<text  x="1133.30" y="287.5" ></text>
+</g>
+<g >
+<title>common_nsleep (60,076,787 us, 0.78%)</title><rect x="891.4" y="213" width="9.3" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="894.45" y="223.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (115,018,539 us, 1.50%)</title><rect x="710.7" y="293" width="17.6" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="713.65" y="303.5" ></text>
+</g>
+<g >
+<title>kthread (69,259,997 us, 0.90%)</title><rect x="442.3" y="261" width="10.7" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="445.35" y="271.5" ></text>
+</g>
+<g >
+<title>schedule (120,065,064 us, 1.56%)</title><rect x="535.1" y="165" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="538.08" y="175.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (116,918,714 us, 1.52%)</title><rect x="10.4" y="181" width="18.0" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="13.44" y="191.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (120,002,488 us, 1.56%)</title><rect x="692.2" y="245" width="18.5" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="695.21" y="255.5" ></text>
+</g>
+<g >
+<title>__x64_sys_pselect6 (108,207,786 us, 1.41%)</title><rect x="1093.0" y="229" width="16.7" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="1096.03" y="239.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (116,921,136 us, 1.52%)</title><rect x="10.4" y="245" width="18.0" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="13.44" y="255.5" ></text>
+</g>
+<g >
+<title>do_futex (119,828,367 us, 1.56%)</title><rect x="801.1" y="197" width="18.4" height="15.0" fill="rgb(128,128,234)" rx="2" ry="2" />
+<text  x="804.11" y="207.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (115,004,703 us, 1.50%)</title><rect x="873.8" y="181" width="17.6" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="876.75" y="191.5" ></text>
+</g>
+<g >
+<title>do_nanosleep (115,004,703 us, 1.50%)</title><rect x="873.8" y="165" width="17.6" height="15.0" fill="rgb(137,137,242)" rx="2" ry="2" />
+<text  x="876.75" y="175.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (60,059,863 us, 0.78%)</title><rect x="553.5" y="181" width="9.3" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="556.53" y="191.5" ></text>
+</g>
+<g >
+<title>cron (60,000,312 us, 0.78%)</title><rect x="94.7" y="309" width="9.2" height="15.0" fill="rgb(85,85,195)" rx="2" ry="2" />
+<text  x="97.71" y="319.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (596,920,910 us, 7.77%)</title><rect x="982.5" y="245" width="91.8" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="985.52" y="255.5" >do_syscall..</text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (118,123,077 us, 1.54%)</title><rect x="1158.4" y="181" width="18.2" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="1161.43" y="191.5" ></text>
+</g>
+<g >
+<title>__x64_sys_clock_nanosleep (115,004,118 us, 1.50%)</title><rect x="710.7" y="229" width="17.6" height="15.0" fill="rgb(132,132,238)" rx="2" ry="2" />
+<text  x="713.66" y="239.5" ></text>
+</g>
+<g >
+<title>__futex_wait (15,500,411 us, 0.20%)</title><rect x="653.9" y="181" width="2.4" height="15.0" fill="rgb(83,83,193)" rx="2" ry="2" />
+<text  x="656.89" y="191.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (10,017,146 us, 0.13%)</title><rect x="1130.3" y="213" width="1.5" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1133.30" y="223.5" ></text>
+</g>
+<g >
+<title>io_schedule (4,634,623 us, 0.06%)</title><rect x="219.3" y="149" width="0.8" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="222.34" y="159.5" ></text>
+</g>
+<g >
+<title>schedule (9,533,515 us, 0.12%)</title><rect x="1109.7" y="101" width="1.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1112.67" y="111.5" ></text>
+</g>
+<g >
+<title>do_select (20,808,545 us, 0.27%)</title><rect x="870.5" y="149" width="3.2" height="15.0" fill="rgb(136,136,242)" rx="2" ry="2" />
+<text  x="873.52" y="159.5" ></text>
+</g>
+<g >
+<title>futex_wait (661,777 us, 0.01%)</title><rect x="10.0" y="165" width="0.1" height="15.0" fill="rgb(116,116,223)" rx="2" ry="2" />
+<text  x="13.01" y="175.5" ></text>
+</g>
+<g >
+<title>- (119,828,384 us, 1.56%)</title><rect x="801.1" y="277" width="18.4" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="804.11" y="287.5" ></text>
+</g>
+<g >
+<title>clock_nanosleep (115,002,655 us, 1.50%)</title><rect x="656.4" y="277" width="17.6" height="15.0" fill="rgb(111,111,218)" rx="2" ry="2" />
+<text  x="659.35" y="287.5" ></text>
+</g>
+<g >
+<title>epoll_wait (118,983,749 us, 1.55%)</title><rect x="66.3" y="277" width="18.3" height="15.0" fill="rgb(120,120,226)" rx="2" ry="2" />
+<text  x="69.32" y="287.5" ></text>
+</g>
+<g >
+<title>[unknown] (119,664,180 us, 1.56%)</title><rect x="1074.3" y="293" width="18.4" height="15.0" fill="rgb(86,86,195)" rx="2" ry="2" />
+<text  x="1077.28" y="303.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (339,134,153 us, 4.42%)</title><rect x="728.4" y="117" width="52.1" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="731.41" y="127.5" >finis..</text>
+</g>
+<g >
+<title>pool-udisksd (15,653,677 us, 0.20%)</title><rect x="653.9" y="309" width="2.4" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="656.87" y="319.5" ></text>
+</g>
+<g >
+<title>kworker/u4:1 (34,302,330 us, 0.45%)</title><rect x="437.1" y="309" width="5.2" height="15.0" fill="rgb(114,114,221)" rx="2" ry="2" />
+<text  x="440.08" y="319.5" ></text>
+</g>
+<g >
+<title>schedule (20,808,545 us, 0.27%)</title><rect x="870.5" y="101" width="3.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="873.52" y="111.5" ></text>
+</g>
+<g >
+<title>- (20,808,545 us, 0.27%)</title><rect x="870.5" y="261" width="3.2" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="873.52" y="271.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (60,076,787 us, 0.78%)</title><rect x="891.4" y="149" width="9.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="894.45" y="159.5" ></text>
+</g>
+<g >
+<title>do_syscall_64 (6,495,679 us, 0.08%)</title><rect x="65.0" y="261" width="1.0" height="15.0" fill="rgb(85,85,194)" rx="2" ry="2" />
+<text  x="68.03" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (108,207,786 us, 1.41%)</title><rect x="1093.0" y="149" width="16.7" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="1096.03" y="159.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (329,361,151 us, 4.29%)</title><rect x="819.7" y="117" width="50.6" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="822.73" y="127.5" >finis..</text>
+</g>
+<g >
+<title>schedule (198,174,745 us, 2.58%)</title><rect x="952.1" y="133" width="30.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="955.07" y="143.5" >sc..</text>
+</g>
+<g >
+<title>vfs_fsync_range (2,863,008 us, 0.04%)</title><rect x="195.0" y="165" width="0.4" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="198.01" y="175.5" ></text>
+</g>
+<g >
+<title>kjournald2 (118,708,139 us, 1.55%)</title><rect x="219.3" y="245" width="18.3" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="222.34" y="255.5" ></text>
+</g>
+<g >
+<title>schedule (119,135,272 us, 1.55%)</title><rect x="291.7" y="229" width="18.4" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="294.75" y="239.5" ></text>
+</g>
+<g >
+<title>kthread (120,036,785 us, 1.56%)</title><rect x="919.8" y="261" width="18.4" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="922.76" y="271.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range_clock (65,766,950 us, 0.86%)</title><rect x="84.6" y="149" width="10.1" height="15.0" fill="rgb(101,101,209)" rx="2" ry="2" />
+<text  x="87.60" y="159.5" ></text>
+</g>
+<g >
+<title>do_sys_poll (108,710,416 us, 1.42%)</title><rect x="328.7" y="181" width="16.7" height="15.0" fill="rgb(97,97,206)" rx="2" ry="2" />
+<text  x="331.68" y="191.5" ></text>
+</g>
+<g >
+<title>handle_mm_fault (1,035,020 us, 0.01%)</title><rect x="819.6" y="229" width="0.1" height="15.0" fill="rgb(115,115,222)" rx="2" ry="2" />
+<text  x="822.55" y="239.5" ></text>
+</g>
+<g >
+<title>entry_SYSCALL_64_after_hwframe (1,712,902 us, 0.02%)</title><rect x="66.0" y="245" width="0.3" height="15.0" fill="rgb(96,96,205)" rx="2" ry="2" />
+<text  x="69.03" y="255.5" ></text>
+</g>
+<g >
+<title>kthread (118,328,156 us, 1.54%)</title><rect x="345.4" y="261" width="18.2" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="348.40" y="271.5" ></text>
+</g>
+<g >
+<title>[Missed User Stack] (60,059,740 us, 0.78%)</title><rect x="489.9" y="293" width="9.2" height="15.0" fill="rgb(107,107,215)" rx="2" ry="2" />
+<text  x="492.86" y="303.5" ></text>
+</g>
+<g >
+<title>schedule (60,000,063 us, 0.78%)</title><rect x="94.7" y="165" width="9.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="97.71" y="175.5" ></text>
+</g>
+<g >
+<title>io_worker_handle_work (2,863,008 us, 0.04%)</title><rect x="195.0" y="229" width="0.4" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="198.01" y="239.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (119,144,552 us, 1.55%)</title><rect x="46.7" y="181" width="18.3" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="49.72" y="191.5" ></text>
+</g>
+<g >
+<title>[Missed Kernel Stack] (909,951 us, 0.01%)</title><rect x="674.0" y="277" width="0.2" height="15.0" fill="rgb(103,103,211)" rx="2" ry="2" />
+<text  x="677.03" y="287.5" ></text>
+</g>
+<g >
+<title>cfs_loop (118,983,749 us, 1.55%)</title><rect x="66.3" y="309" width="18.3" height="15.0" fill="rgb(137,137,243)" rx="2" ry="2" />
+<text  x="69.32" y="319.5" ></text>
+</g>
+<g >
+<title>pvedaemon (115,002,469 us, 1.50%)</title><rect x="783.3" y="309" width="17.7" height="15.0" fill="rgb(96,96,204)" rx="2" ry="2" />
+<text  x="786.32" y="319.5" ></text>
+</g>
+<g >
+<title>systemd (31,880,561 us, 0.42%)</title><rect x="1153.4" y="309" width="4.9" height="15.0" fill="rgb(127,127,233)" rx="2" ry="2" />
+<text  x="1156.42" y="319.5" ></text>
+</g>
+<g >
+<title>jbd2/dm-1-8 (118,708,765 us, 1.55%)</title><rect x="219.3" y="309" width="18.3" height="15.0" fill="rgb(90,90,199)" rx="2" ry="2" />
+<text  x="222.34" y="319.5" ></text>
+</g>
+<g >
+<title>x64_sys_call (2,180,201 us, 0.03%)</title><rect x="900.8" y="245" width="0.3" height="15.0" fill="rgb(130,130,236)" rx="2" ry="2" />
+<text  x="903.76" y="255.5" ></text>
+</g>
+<g >
+<title>__x64_sys_futex (661,777 us, 0.01%)</title><rect x="10.0" y="197" width="0.1" height="15.0" fill="rgb(121,121,228)" rx="2" ry="2" />
+<text  x="13.01" y="207.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (34,292,776 us, 0.45%)</title><rect x="437.1" y="213" width="5.2" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="440.08" y="223.5" ></text>
+</g>
+<g >
+<title>__x64_sys_epoll_wait (60,059,740 us, 0.78%)</title><rect x="489.9" y="229" width="9.2" height="15.0" fill="rgb(81,81,191)" rx="2" ry="2" />
+<text  x="492.86" y="239.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,124,755 us, 1.55%)</title><rect x="103.9" y="133" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="106.93" y="143.5" ></text>
+</g>
+<g >
+<title>schedule_hrtimeout_range (118,123,077 us, 1.54%)</title><rect x="1158.4" y="197" width="18.2" height="15.0" fill="rgb(99,99,208)" rx="2" ry="2" />
+<text  x="1161.43" y="207.5" ></text>
+</g>
+<g >
+<title>schedule (118,123,077 us, 1.54%)</title><rect x="1158.4" y="165" width="18.2" height="15.0" fill="rgb(139,139,244)" rx="2" ry="2" />
+<text  x="1161.43" y="175.5" ></text>
+</g>
+<g >
+<title>ret_from_fork_asm (119,135,272 us, 1.55%)</title><rect x="291.7" y="293" width="18.4" height="15.0" fill="rgb(122,122,229)" rx="2" ry="2" />
+<text  x="294.75" y="303.5" ></text>
+</g>
+<g >
+<title>do_pselect.constprop.0 (339,134,153 us, 4.42%)</title><rect x="728.4" y="213" width="52.1" height="15.0" fill="rgb(91,91,200)" rx="2" ry="2" />
+<text  x="731.41" y="223.5" >do_ps..</text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (15,500,411 us, 0.20%)</title><rect x="653.9" y="133" width="2.4" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="656.89" y="143.5" ></text>
+</g>
+<g >
+<title>- (115,004,703 us, 1.50%)</title><rect x="873.8" y="277" width="17.6" height="15.0" fill="rgb(200,200,200)" rx="2" ry="2" />
+<text  x="876.75" y="287.5" ></text>
+</g>
+<g >
+<title>finish_task_switch.isra.0 (119,301,798 us, 1.55%)</title><rect x="1074.3" y="117" width="18.3" height="15.0" fill="rgb(129,129,235)" rx="2" ry="2" />
+<text  x="1077.31" y="127.5" ></text>
+</g>
+<g >
+<title>hrtimer_nanosleep (116,014,589 us, 1.51%)</title><rect x="674.4" y="181" width="17.8" height="15.0" fill="rgb(118,118,225)" rx="2" ry="2" />
+<text  x="677.38" y="191.5" ></text>
+</g>
+<g >
+<title>asm_exc_page_fault (852,137 us, 0.01%)</title><rect x="674.2" y="277" width="0.1" height="15.0" fill="rgb(104,104,212)" rx="2" ry="2" />
+<text  x="677.17" y="287.5" ></text>
+</g>
+</g>
+</svg>

@@ -352,6 +352,78 @@ IME     COMM           PID    T BYTES   OFF_KB   LAT(ms) FILENAME
 ```
 Now I have to understand what that means...
 
+# Flame graphs quick start
+
+Here is my Quick Start how to make Flame graphs (using Gregg's) guides
+
+Tested Host environment:
+- Proxmox VE 8.2.4
+- old dual-core Opteron X2 (Generation 2), MSI-7250 MB
+- 8 GB RAM
+- AHCI, 4TB disk Seagate IronWolf
+
+NOTE: Host CPU does not support HAP (Hardware assisted paging) so any access to new page is costly
+(causes trap and host must setup so called "Shadow pages").
+
+Guest VM booted:
+- Windows Server 2022, BIOS, 1 CPU, 4GB RAM, 35GB disk Virtio BLK on ext4/raw, disabled Network
+  (to stop Windows update affecting tests)
+
+Install:
+```shell
+apt-get install bpftrace bpfcc-tools git-core
+mkdir -p ~/projects
+cd ~/projects
+git clone https://github.com/brendangregg/FlameGraph.git
+mkdir -p ~/bpf
+```
+
+Now CPU Flame graph
+- from https://www.brendangregg.com/FlameGraphs/cpuflamegraphs.html
+
+I start VM (with id=108 in example) in Proxmox and run while VM is booting:
+
+```shell
+cd ~/bpf
+
+id=108
+ulimit -n 65536
+profile-bpfcc -F 99 -adf --stack-storage-size $(( 2 * 1024 * 1024 )) 120 > boot-$id.profile-folded
+~/projects/FlameGraph/flamegraph.pl boot-$id.profile-folded > /usr/share/pve-manager/images/cpu-$id.svg
+echo "Image URL: https://`hostname -i`:8006/pve2/images/cpu-$id.svg"
+```
+And point your browser to `https://PROXMO_IP:8006/pve2/images/cpu-108.svg`.
+
+Here is example graph:
+
+[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/BPF/cpu-108.svg)
+
+NOTE: note how `kvm_mmu_page_fault` dominates this chart.
+
+
+NOTE: That SVG chart is drill-down - you can click to any item to zoom-in and see details. To zoom-out
+just click on Bottom item named `All`.
+
+Quick Off-CPU chart, following:
+- https://www.brendangregg.com/offcpuanalysis.html
+
+```shell
+cd ~/bpf
+
+id=108
+
+ulimit -n 65536
+/usr/sbin/offcputime-bpfcc -df 120 > off-cpu-$id.stacks
+~/projects/FlameGraph/flamegraph.pl --color=io \
+       	--title="Off-CPU Time Flame Graph" \
+       	--countname=us < off-cpu-$id.stacks > /usr/share/pve-manager/images/off-cpu-$id.svg
+echo "Image URL: https://`hostname -i`:8006/pve2/images/off-cpu-$id.svg"
+```
+
+Here is example graph:
+
+[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/BPF/off-cpu-108.svg)
+
 # Resources
 
 * https://lwn.net/Articles/793749/
