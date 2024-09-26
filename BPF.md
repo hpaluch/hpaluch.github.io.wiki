@@ -396,7 +396,7 @@ And point your browser to `https://PROXMO_IP:8006/pve2/images/cpu-108.svg`.
 
 Here is example graph:
 
-[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/BPF/cpu-108.svg)
+[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/cpu-108.svg)
 
 NOTE: note how `kvm_mmu_page_fault` dominates this chart.
 
@@ -422,7 +422,7 @@ echo "Image URL: https://`hostname -i`:8006/pve2/images/off-cpu-$id.svg"
 
 Here is example graph:
 
-[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/BPF/off-cpu-108.svg)
+[Click for interactive graph](https://raw.githubusercontent.com/wiki/hpaluch/hpaluch.github.io/files/off-cpu-108.svg)
 
 # Resources
 
