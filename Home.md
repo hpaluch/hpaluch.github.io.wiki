@@ -139,6 +139,7 @@ Here shall be published my tips manuals and tutorials.
 * PC Hardware
   * [[SSD]]
   * [[ZotacNano]]
+  * [[Cubi]]
 
 * PIC MCUs
   * Sep 2023: [Measure temperature with LM35 and PIC16F1579](https://github.com/hpaluch/PIC16F1579-LM35-Temp)
