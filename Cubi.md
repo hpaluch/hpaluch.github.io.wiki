@@ -10,14 +10,24 @@ Decided to by MSI Cubi 5 12M:
 
 Please note that it is NOT fully passive PC - there is small fan inside.
 
+Some info (but not much) is on Support site:
+- https://www.msi.com/Business-Productivity-PC/Cubi-5-12M/support
+
+WARNING! If you plan to also add SATA drive - insert SATA cable before
+inserting NVMe  (it has to go under NVMe (!) - in other words cable must point
+to center of cube - please see this video https://youtu.be/mD_NoJzvfBU?t=2577
+around 42 minute. It saved my Cube. In my case I have also to lift a bit 2 WiFi
+wires to be able to insert that connector.
+
 I had issues with NVMe detection - because one have to properly insert it in
-that way so *no pins are visible*! Pins must be hidden under connector.  So now I know :-)
+that way so *no pins are visible*! Pins must be hidden under connector.  So now
+I know :-)
 
 I have to buy new monitor, because:
 - I have VGA, 1440x900
 - adapter DP -> VGA supports only up to 1024x768
 - adapter HDMI -> VGA (bought for RPi 1.B) supports up to 1900, but not 1440x900
-- it is cheaper to by monitor thatn more and more adapters...
+- it is cheaper to buy new monitor than more and more adapters...
 
 My first impression is good - so far no problems with hardware - and NVMe boot
 is really fast. Currently testing openSUSE LEAP 15.6 with XFCE (X-Server).
