@@ -4,9 +4,10 @@ To quote: https://buildroot.org/
 
 > Buildroot is a simple, efficient and easy-to-use tool to generate embedded Linux systems through cross-compilation.
 
-In other word - it is one of most popular tool to build target system on powerful PC Host Linux. Output
-is in various formats (rootfs.tar.gz, filesystem images - for example UBI for some embedded system), or
-even bootable ISO (or hybrid).
+In other words - it is one of most popular tool to build target system on
+powerful PC Host Linux. Output is in various formats (rootfs.tar.gz, filesystem
+images - for example UBI for some embedded system), or even bootable ISO (or
+hybrid).
 
 # Buildroot vs Yocto
 
@@ -23,27 +24,38 @@ There exists also [[Yocto]] project with same purpose. Notable points:
   (understandably) only standard cases for upgrades
 * Yocto names Host packages "native-NAME"
 
+One reason to prefer Buildroot is that NXP LayerScape SDK moved from Yocto to
+Buildroot, so if you plan to use NXP LS processors (aarch64) it is better to
+learn Buildroot than Yocto.
+
 # Buildrooot quick start
 
-First we need host system - I will use Debian 12. Install build requirements from
+First we need host system - I will use Debian 12 and openSUSE LEAP 15.6.
+Install build requirements from
 - https://buildroot.org/downloads/manual/manual.html#_getting_started
 
 Install required packages:
 ```shell
 # Debian 12 host system - amd64
-
 # build-essential includes: binutils bzip2 gcc g++ patch perl
 sudo apt-get install build-essential
 sudo apt-get install which sed make binutils \
     diffutils bash gzip tar cpio unzip rsync file \
-    bc findutils 
+    bc findutils
 # package below required for "make menuconfig"
 sudo apt-get install libncurses-dev
+
+# on openSUSE LEAP 15.6:
+sudo zypper in -t pattern devel_C_C++
+sudo zypper in bc cpio tar gzip unzip rsync file findutils
 ```
 
 My recommended packages:
 ```shell
+# on Debian 12:
 sudo apt-get install git-core mc tmux curl ncdu
+# on openSUSE LEAP 15.6:
+sudo zypper in git-core mc tmux curl ncdu
 ```
 
 Now we have to download latest stable release on https://buildroot.org/download.html
@@ -96,6 +108,33 @@ To be able to build bootable ISO you need to enable in menuconfig:
   - ensure that Bootloader is `isolinux`
 - also select `build hybrid image` - `BR2_TARGET_ROOTFS_ISO9660_HYBRID`
 
+NOTE: For dual-stack (IPv4 + IPv6) environment: I encountered serious slowdown while
+downloading files, because some mirrors were not reachable via IPv6 (although they have
+IPv6 DNS records). As workaround I added `-4` to `wget` command with option:
+```make
+BR2_WGET="wget -nd -t 3 -4"
+```
+
+To be able to use QEMU without GUI (just serial console) you need to - create new
+file `~/buildroot-2024.08/fs/iso9660/isolinux2.cfg` with parameter `console=ttyS0`:
+```
+default 1
+label 1
+      kernel __KERNEL_PATH__
+      initrd __INITRD_PATH__
+      append root=/dev/sr0 console=ttyS0
+```
+And ensure that you use that path in:
+```make
+BR2_TARGET_ROOTFS_ISO9660_BOOT_MENU="fs/iso9660/isolinux2.cfg"
+```
+
+NOTE: To just download all sources (to ensure that build will not fail in the middle) you
+can use `source` target:
+```shell
+make source
+```
+
 Now invoke `tmux` (it will take time to build) and run `make` to build image.
 
 NOTE: Although build directory is `/mnt/build/qemu_x86_64` buildroot will store
@@ -109,8 +148,14 @@ Buildroot will first:
   linker `rpath` and other important things)
 - official filesystems are created under `images`
 
-In my case (4 vCPU, 32GB RAM, Azure VM `Standard_E4bds_v5`), build took 2 hours 35 minutes.
-Build directory had around 13 GB, download directory `~/buildroot-2024.08/dl/` around 530MB).
+Build times (I first run `make source` to download everything and then `time make` to measure build time):
+- Azure Debian 12 VM: (4 vCPU, 32GB RAM, `Standard_E4bds_v5`):
+  -  build ("real time") took 51 minutes 38 seconds
+- bare metal openSUSE LEAP 15.6: MSI [[Cubi]], 10 cores (2 of them fast, with 2 threads each),
+  12 threads, 32GB RAM, 500GB NVMe SSD:
+  - build ("real time") took (while playing music and browsing web): 19 minutes 55 seconds
+
+Build directory had around 13 GB under Debian, 9.4 GB on openSUSE, download directory `~/buildroot-2024.08/dl/` around 530MB).
 
 # Break & Resume build
 
@@ -120,7 +165,28 @@ To resume build simply invoke `make` in build directory again.
 
 # Booting image in QEMU
 
-TODO: Follow: https://buildroot.org/downloads/manual/manual.html#_beyond_buildroot
+First install QEMU using:
+```shell
+# Debian 12
+sudo apt-get install qemu-system-x86
+
+# openSUSE LEAP 15.6:
+sudo zypper in qemu-x86
+```
+
+Now you can run QEMU with simple:
+```shell
+qemu-system-x86_64 -nographic -cdrom images/rootfs.iso9660 \
+   -netdev user,id=u1 -device virtio-net,netdev=u1
+```
+Use `root` as login, without password. Press `Ctrl`-`a` followed by just `x` (without `Ctrl`
+to exit QEMU). Or press `Ctrl`-`a` followed by `h` to get list of QEMU console commands.
+
+If you have `/dev/kvm` available you can append `-accel kvm` to speed-up QEMU considerably.
+
+Resources:
+- https://buildroot.org/downloads/manual/manual.html#_boot_the_generated_images
+- https://wiki.qemu.org/Documentation/Networking
 
 # Backing build directory
 
