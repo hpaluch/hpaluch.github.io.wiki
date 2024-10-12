@@ -179,7 +179,7 @@ Now you can run QEMU with simple:
 qemu-system-x86_64 -nographic -cdrom images/rootfs.iso9660 \
    -netdev user,id=u1 -device virtio-net,netdev=u1
 ```
-Use `root` as login, without password. Press `Ctrl`-`a` followed by just `x` (without `Ctrl`
+Use `root` as login, without password. Press `Ctrl`-`a` followed by just `x` (without `Ctrl`)
 to exit QEMU). Or press `Ctrl`-`a` followed by `h` to get list of QEMU console commands.
 
 If you have `/dev/kvm` available you can append `-accel kvm` to speed-up QEMU considerably.
