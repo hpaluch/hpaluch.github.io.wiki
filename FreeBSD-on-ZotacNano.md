@@ -225,6 +225,8 @@ route_ext="-net 0.0.0.0/0 192.168.0.1"
 
 And reboot machine. After reboot verify that your network and DNS is still working (DNS should be left from previous configuration)
 
+## Bhyve: FreeBSD guest
+
 Next I downloaded installation iso:
 ```shell
 mkdir -p /opt/iso
@@ -252,5 +254,78 @@ After installation we can run same VM with just:
 /usr/share/examples/bhyve/vmrun.sh -c 1 -d /opt/images/fbsd1.img -d /opt/images/fbsd1.img -m 1G fbsd1
 ```
 
-TODO: Linux guest
+## Bhyve: Linux guest
+
+I decided to use UEFI, because I have poor experinece with "Xen GRUB
+extractors" (Bhyve GRUB tools work same way - trying to extract kernel,
+initramdisk and parameters from GRUB configuration from guest filesystem - but
+many of them expect Grub 1 which was abandoned years ago).
+
+First install UEFI firmware for bhyve with:
+```shell
+pkg install bhyve-firmware
+```
+
+Now downloaded Alpine Linux ISO, version optimized for Virtualization:
+```shell
+cd /opt/iso/
+curl -fLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/alpine-virt-3.20.3-x86_64.iso
+```
+
+Next prepare disk image and UEFI variables - we will therefore use dedicated directory for image:
+```shell
+vm=alpine1
+mkdir -p /opt/images/$vm
+truncate -s 10G /opt/images/$vm/disk1.img
+cp /usr/local/share/uefi-firmware/BHYVE_UEFI_VARS.fd /opt/images/$vm/
+```
+
+Now create install script called `/opt/images/alpine1/run-install.sh` with contents:
+```shell
+#!/bin/sh
+set -xeu
+vm=alpine1
+disk=/opt/images/$vm/disk1.img
+iso=/opt/iso/alpine-virt-3.20.3-x86_64.iso
+tap=tap0
+
+bhyve -AHP -s 0:0,hostbridge -s 1:0,lpc \
+    -s 2:0,virtio-net,$tap -s 3:0,virtio-blk,$disk \
+    -s 4:0,ahci-cd,$iso -c 1 -m 1024M \
+    -l com1,stdio \
+    -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI.fd,/opt/images/$vm/BHYVE_UEFI_VARS.fd \
+    $vm
+exit 0
+```
+
+And run it - then do this to install Alpine to target disk:
+- login as `root` to Alpine (no password)
+- run `setup-alpine` script
+- confirm `eth0` as Network interface
+- confirm `vda` as target disk
+- select `sys` installation mode
+- at the end of install run `poweroff` to exit Alpine installation
+
+To run installed Alpine Linux from disk, create script `/opt/images/alpine1/run-disk.sh`
+with contents:
+```shell
+#!/bin/sh
+set -xeu
+vm=alpine1
+disk=/opt/images/$vm/disk1.img
+tap=tap0
+
+bhyve -AHP -s 0:0,hostbridge -s 1:0,lpc \
+    -s 2:0,virtio-net,$tap -s 3:0,virtio-blk,$disk \
+    -c 1 -m 1024M \
+	-l com1,stdio \
+    -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI.fd,/opt/images/$vm/BHYVE_UEFI_VARS.fd \
+    $vm
+exit 0
+```
+And run it.
+
+It should work without problems.
+
+
 
