@@ -295,6 +295,7 @@ bhyve -AHP -s 0:0,hostbridge -s 1:0,lpc \
     -l com1,stdio \
     -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI.fd,/opt/images/$vm/BHYVE_UEFI_VARS.fd \
     $vm
+bhyvectl --destroy --vm=$vm
 exit 0
 ```
 
@@ -321,11 +322,26 @@ bhyve -AHP -s 0:0,hostbridge -s 1:0,lpc \
 	-l com1,stdio \
     -l bootrom,/usr/local/share/uefi-firmware/BHYVE_UEFI.fd,/opt/images/$vm/BHYVE_UEFI_VARS.fd \
     $vm
+bhyvectl --destroy --vm=$vm
 exit 0
 ```
 And run it.
 
 It should work without problems.
 
+## Bhyve: installing openSUSE
 
+> Work in Progress
+
+Testing image from: http://ftp.linux.cz/pub/linux/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-NET-x86_64-Build710.3-Media.iso
+- you can use any `run-install.sh` as template
+- but use at least 2GB of memory (`-m 2048M`) - SUSE guest was spinning System CPU at 25% (100% single core)
+  when only 1GB of RAM was reserved
+
+Once boot loader appears you have to:
+- follow: https://doc.opensuse.org/documentation/leap/archive/15.4/autoyast/html/book-autoyast/Invoking.html
+- press `e` on `Installation` entry to edit it
+- append to kernel line `console=ttyS0`
+  - Warning! BackSpace key works like Delete on my terminal (deleting characters from  Right!)
+- press `Ctrl`-`x` to continue boot
 
