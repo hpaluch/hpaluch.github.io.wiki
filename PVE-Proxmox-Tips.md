@@ -1,7 +1,7 @@
 PVE Proxmox is Linux + KVM (or LXC) virtualization. It is freely
 available from: https://www.proxmox.com/en/downloads
 
-Tested version: 
+Tested version:
 ```bash
 pveversion
    pve-manager/5.1-41/0b958203 (running kernel: 4.13.13-2-pve)
@@ -157,8 +157,8 @@ Example using Web UI:
 * logon to your Proxmox Web UI at `https://IP_ADDRESS:8006`
 * click on "Create CT" (blue button at right-top corner of webpage)
 * on "General" tab fill:
-  - "Password" 
-  - "Confirm Password" 
+  - "Password"
+  - "Confirm Password"
 * on "Template" tab fill:
   - "Storage" - keep "local" if possible
   - "Template" - there should be only option - previously downloaded `debian-9.0-standard_9.3-1_amd64.tar.gz`
@@ -308,7 +308,6 @@ exit 0
 
 Script `batch_start_and_wait.sh` to start and wait (till QEMU agent responds) sequence of VMs:
 ```bash
- 
 #!/bin/bash
 t1=`mktemp`
 set -e
@@ -390,7 +389,7 @@ Here is step by step guide:
   grub2-mkconfig -o /boot/grub2/grub.cfg
   ```
 - reboot your computer using `init 6` and
-  watch your SPICE console (using `virt-viewer` associated to `*.vv` extension)  
+  watch your SPICE console (using `virt-viewer` associated to `*.vv` extension)
 
 # Enable os-prober
 
@@ -484,7 +483,7 @@ Tested VM:
   sudo apt-get build-dep mc
   apt-get source mc
   ```
-- full rebuild of package with 
+- full rebuild of package with
   ```bash
   cd ~/src/mc-4.8.26
   time debuild -i -us -uc -b
@@ -725,7 +724,7 @@ Now we will use `dnsmasq` to provide DHCP and DNS server for NAT network
 
   # register static IP for specific MAC address
   #dhcp-host=11:22:33:44:55:66,192.168.0.60
-  # add custom DNS entry 
+  # add custom DNS entry
   #address=/double-click.net/127.0.0.1
   ```
 - if you disabled `resolveconf` you may have to also uncomment in `/etc/default/dnsmasq`
@@ -750,7 +749,7 @@ After reboot:
 
 # Enabling Debug mode in `pvestatd`
 
-The `pvestatd` service does many important housekeeping jobs including VMs balloon management 
+The `pvestatd` service does many important housekeeping jobs including VMs balloon management
 when memory allocation exceeds 80%. To see memory goals (every 10s) and other debug info you
 can enable debug mode with:
 - `systemctl edit pvestatd`
@@ -867,7 +866,7 @@ Under Linux there were 2 ways how to utilitize Huge Pages:
 
 To see if THP are available, try:
 ```shell
-$ cat /sys/kernel/mm/transparent_hugepage/enabled 
+$ cat /sys/kernel/mm/transparent_hugepage/enabled
 
 always [madvise] never
 ```
@@ -933,4 +932,34 @@ On Host System CPU% dropped to half (from 40% when booting VM to 20% when bootin
 Resources
 - https://www.linux-kvm.org/images/9/9e/2010-forum-thp.pdf
 - https://www.percona.com/blog/benchmark-postgresql-with-linux-hugepages/
+
+# Linux guest tips
+
+Running Linux guest under KVM is paradoxically *more* challenging than running
+BSD or Windows guest. Why? Because Linux (including guest) tends to eat all
+free memory for Cache and/or Buffers - which puts significant memory pressure
+on Host (Proxmox).
+
+I have found that _decreasing_ `vm.swappiness` in guest does NOT help.
+What however helped is _increasing_ `vm.vfs_cache_pressure` from default
+100 to 300.
+
+Why? When guest is short on memory (for example running GitLab CI or Artifact
+checks or LFS checks) it will more easily evict cache avoiding very costly
+guest swapping (that kills globally Proxmox host performance - as expected).
+Do more disk from disk to cache is significantly faster that swapping in (or
+even swapping out).
+
+Unfortunately the whole mechanism is poorly documented - there is "shrinker"
+infrastructure in many places (including fs/) called centrally from `mm/vmscan.c`.
+
+Some little information is available here:
+- https://blog.x.com/engineering/en_us/topics/open-source/2021/dropping-cache-didnt-drop-cache
+
+Also found old but useful:
+- https://pdos.csail.mit.edu/~sbw/links/gorman_book.pdf
+
+There also exists `vmstat -m` command to show various caches, but again I did not found
+more details how to use it for tuning...
+
 
