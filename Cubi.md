@@ -95,3 +95,8 @@ Setup & Boot menu:
   - watch your keyboard until Num Lock LED will lit
   - immediately once press DEL or F11
   - Setup should properly react
+
+# Resources
+
+* [[FreeBSD-on-Cubi]]
+

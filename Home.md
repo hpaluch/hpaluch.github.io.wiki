@@ -62,7 +62,7 @@ Here shall be published my tips manuals and tutorials.
     * [Create S3 static website with logging](https://github.com/hpaluch/terraform-examples/tree/master/s3-website-w-logging)
 
 * BSD
-  * [[FreeBSD]] and [[FreeBSD UEFI]] [[FreeBSD remote install]] [[FreeBSD on ZotacNano]]
+  * [[FreeBSD]] and [[FreeBSD UEFI]] [[FreeBSD remote install]] [[FreeBSD on ZotacNano]] [[FreeBSD on Cubi]]
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
     * [[NetBSD GitLab]] - early experiment
