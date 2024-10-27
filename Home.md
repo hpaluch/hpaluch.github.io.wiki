@@ -288,6 +288,7 @@ Here shall be published my tips manuals and tutorials.
   * [[FFmpeg examples]]
 
 * Xilinx projects
+  * [[Xilinx]] - random Xilinx notes
   * [Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro)
   * CoolRunner-II project sandbox on: https://github.com/hpaluch/crii-sandbox
 
