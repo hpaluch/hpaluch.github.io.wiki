@@ -95,6 +95,7 @@ Here shall be published my tips manuals and tutorials.
   * [[Replacing HDD in Zyxel NSA310]]
   * [[EDID]]
   * [[Firefox]]
+  * [[GitHub MFA]] - how to enable MFA on GitHub (openSUSE Linux)
 
 * Projects with `Digilent Analog Discovery 2` scope:
   * [AM Demodulator](https://github.com/hpaluch/digilent-ad2-demodulator)
