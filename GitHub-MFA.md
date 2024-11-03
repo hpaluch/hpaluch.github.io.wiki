@@ -1,7 +1,8 @@
 # GitHub MFA
 
 Recently I "was chosen" to enforce MFA on GitHub.com to still have access to
-GitHub account. I decided to use "pass otp" CLI client for Linux to do so.
+GitHub account. I decided to use "pass otp" CLI client for Linux to do so to
+avoid cluttering my phone with another bloat...
 
 > NOTE: I mostly used https://github.com/tadfisher/pass-otp
 > However it was missing GPG part (how to make first public+private GPG key pair)
@@ -9,7 +10,7 @@ GitHub account. I decided to use "pass otp" CLI client for Linux to do so.
 We have to install at least (tested on openSUSE LEAP 15.6)
 
 ```shell
-sudo zypper in password-store pass-otp gpg2
+sudo zypper in password-store pass-otp gpg2 zbar
 ```
 
 1. you need to Generate GPG key pair with command, you can also use
@@ -23,7 +24,7 @@ gpg --full-generate-key
 Simply accept all cipher defaults, then enter your real name and e-mail (recommended because someday in
 future it may appear in various places).
 
-Last but no least you will be required to enter password to your new keypair.
+Last but not least you will be required to enter password to your new keypair.
 
 2. you have to find you public GPG key ID (will be used by password manager).
    For example:
@@ -53,7 +54,7 @@ pass init MY_PUBLIC_GPG_KEY_ID
 6. Now I used Firefox "Screenshot" feature (from right-click) demo to save QR code as PNG image
    (GitHub uses SVG which is not supported by some tools).
 
-7. Extract secret from QR code, I used:
+7. Extract secret from QR code, I used command from tadfisher's guide:
 
 ```shell
 zbarimg -q --raw Screenshot-TS-Configure-two-factor-authentication.png > secret.txt
