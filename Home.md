@@ -294,6 +294,9 @@ Here shall be published my tips manuals and tutorials.
     version contains project files which is convenient, but may cause issues
   * [TCL generated: Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro-tcl) - project is genreated from TCL script - should be portable
   * CoolRunner-II project sandbox on: https://github.com/hpaluch/crii-sandbox
+  * [Decimal counter on CoolRunner-II](https://github.com/hpaluch/crii-count10-tcl) - 4-digit decimal counter,
+    noteworthy my [BCD counter Verilog module](https://github.com/hpaluch/crii-count10-tcl/blob/master/uptime.v)
+    supports any number of BCD digits (here used 4)
 
 # Resources
 
