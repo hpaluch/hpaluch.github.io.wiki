@@ -8,7 +8,7 @@ Currently discussed 2 boards:
 
 AC701 board (Artix-7 board with PCIe, DDDR RAM, etc) is available on:
 - https://www.xilinx.com/products/boards-and-kits/ek-a7-ac701-g.html
-- (no, I don't own it - it costs around $1'600, but have on at work)
+- (no, I don't own it - it costs around $1'600, but have one at work)
 - uses Artix-7 `XC7A200T-2FBG676C` (project part `xc7a200tfbg676-2`)
 
 Vivado 2015.1 problems:
@@ -75,7 +75,7 @@ Just starting with Digilent Basys 3 board:
   - https://digilent.com/reference/programmable-logic/guides/getting-started-with-vivado
   - (you don't need to install Vitis if you plan to use HDL only - Verilog or VHDL)
 
-Just but accident found that 2 Digilent Basys3 projects have something really interesting:
+Found that 2 Digilent Basys3 projects have nice examples of:
 - convert binary to decimal (requires integer division by 10) - advanced topic!
   - https://github.com/Digilent/Basys-3-XADC/blob/master/src/hdl/bin2dec.v
 - minimalist yet very efficient UART TX (transmit only) at 9600 Baud:
