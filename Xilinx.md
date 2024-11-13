@@ -1,9 +1,15 @@
 # Xilinx notes
 
-# AC701 board
+Currently discussed 2 boards:
+- AC701 (Xilinx/AMD)
+- Basys3 (Digilent)
+
+# AC701 board (Artix-7)
 
 AC701 board (Artix-7 board with PCIe, DDDR RAM, etc) is available on:
 - https://www.xilinx.com/products/boards-and-kits/ek-a7-ac701-g.html
+- (no, I don't own it - it costs around $1'600, but have on at work)
+- uses Artix-7 `XC7A200T-2FBG676C` (project part `xc7a200tfbg676-2`)
 
 Vivado 2015.1 problems:
 - Vivado 2015.1 is last version for which there are sample projects available from above URL
@@ -57,6 +63,26 @@ Vivado 2024.1 problems:
   - I don't know why dnf command did not show it...
 - it fixed my problem.
 - NOTE: I was unable to find `installLibs.sh` script (mentioned in docs) - not sure, what I'm doing wrong.
+
+# Basys 3 (Artix-7)
+
+Just starting with Digilent Basys 3 board:
+- https://digilent.com/reference/programmable-logic/basys-3/start
+- uses Artix-7 `XC7A35T-1CPG236C` (project part `xc7a35tcpg236-1`)
+- one reason I choose it is that at work I use AC701 that has same series FPGA (Artix-7) - so I can 
+  utilize my knowledge on both cards
+- there is very good Quick start in Verilog:
+  - https://digilent.com/reference/programmable-logic/guides/getting-started-with-vivado
+  - (you don't need to install Vitis if you plan to use HDL only - Verilog or VHDL)
+
+Just but accident found that 2 Digilent Basys3 projects have something really interesting:
+- convert binary to decimal (requires integer division by 10) - advanced topic!
+  - https://github.com/Digilent/Basys-3-XADC/blob/master/src/hdl/bin2dec.v
+- minimalist yet very efficient UART TX (transmit only) at 9600 Baud:
+  - https://github.com/Digilent/Basys-3-Keyboard/blob/master/src/hdl/uart_tx.v
+  - how you know transmit rate ?
+  - `clk` is 100 MHz (single ended LVCMOS33 on-board clock)
+  - `parameter CD_MAX=10416` does the trick: 100'000'000 / 10'416 = 9'600.62 (around 9600 Bd)
 
 # Resources
 
