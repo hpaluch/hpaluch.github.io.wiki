@@ -3,6 +3,7 @@
 Currently discussed 2 boards:
 - AC701 (Xilinx/AMD)
 - Basys3 (Digilent)
+  - [MMCM basic 8 MHz clock example](https://github.com/hpaluch/basys3_mmcm_tcl)
 
 # AC701 board (Artix-7)
 

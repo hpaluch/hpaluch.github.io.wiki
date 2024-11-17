@@ -289,16 +289,17 @@ Here shall be published my tips manuals and tutorials.
   * [[FFmpeg examples]]
 
 * Xilinx projects
-  * [[Xilinx]] - random Xilinx notes
-    - for AC701 and Basys3
-  * [Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro) - this
-    version contains project files which is convenient, but may cause issues
-  * [TCL generated: Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro-tcl) - project is genreated from TCL script - should be portable
-  * CoolRunner-II project sandbox on: https://github.com/hpaluch/crii-sandbox
-  * [Decimal counter on CoolRunner-II](https://github.com/hpaluch/crii-count10-tcl) - 4-digit decimal counter,
-    noteworthy my [BCD counter Verilog module](https://github.com/hpaluch/crii-count10-tcl/blob/master/uptime.v)
-    supports any number of BCD digits (here used 4)
-
+  * [[Xilinx]] - random Xilinx notes - for AC701 and Basys3
+  * CoolRunner II projects:
+    * [Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro) - this
+      version contains project files which is convenient, but may cause issues
+    * [TCL generated: Introductory project for CoolRunner-II CPLD Starter Board](https://github.com/hpaluch/crnr-ii-intro-tcl) - project is genreated from TCL script - should be portable
+    * CoolRunner-II project sandbox on: https://github.com/hpaluch/crii-sandbox
+    * [Decimal counter on CoolRunner-II](https://github.com/hpaluch/crii-count10-tcl) - 4-digit decimal counter,
+      noteworthy my [BCD counter Verilog module](https://github.com/hpaluch/crii-count10-tcl/blob/master/uptime.v)
+      supports any number of BCD digits (here used 4)
+  * Basys 3 projects:
+    * [MMCM basic 8 MHz clock example](https://github.com/hpaluch/basys3_mmcm_tcl)
 # Resources
 
 * [Henryk's Development Blog](https://hpaluch.github.io)
