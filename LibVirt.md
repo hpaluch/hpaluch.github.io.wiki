@@ -154,3 +154,184 @@ journalctl -u libvirtd -f
 
 And boot any VM that uses NAT network under LibVirt.
 
+# Create private IPv4 Network
+
+I often use private isolated network in LibVirt to avoid mixing copy of
+production workload (in test VM) with real production (for example, GitLab CE
+with active push mirrors would screw mirror targets!).  To create private IPv4
+network we can mostly follow:
+https://libvirt.org/formatnetwork.html#isolated-network-config
+
+Examples below was tested on:
+- Host: `openSUSE LEAP 15.6`
+- Guest (VM): `Ubuntu 24.04 LTS`
+
+Here is full definition of LibVirt network named `private` stored in
+`net-private.xml` with contents:
+
+```xml
+<network xmlns:dnsmasq='http://libvirt.org/schemas/network/dnsmasq/1.0'>
+  <name>private</name>
+  <bridge name="virbr9"/>
+  <domain name='example.com' localOnly='yes'/>
+  <dns>
+    <host ip='10.99.99.20'>
+      <hostname>vm1</hostname>
+    </host>
+  </dns>
+  <ip address="10.99.99.1" netmask="255.255.255.0">
+    <dhcp>
+      <range start="10.99.99.100" end="10.99.99.200"/>
+      <host mac='10:20:30:40:50:60' name='vm1.example.com' ip='10.99.99.20'/>
+    </dhcp>
+  </ip>
+  <ip family="ipv6" address="fd00:0609:c0a8:0a00::1" prefix="64"/>
+  <dnsmasq:options>
+    <dnsmasq:option value='log-queries'/>
+    <dnsmasq:option value='log-facility=/var/log/dnsmasq-private-net.log'/>
+  </dnsmasq:options>
+</network>
+```
+
+WARNING!
+
+- if you will use above `log-facility` to log to file you have to prepare log file that is
+  compatible with AppArmor policy - in openSUSE it is in `/etc/apparmor.d/usr.sbin.dnsmasq`
+
+  ```
+  /var/log/dnsmasq*.log w,
+  ```
+
+- so we *must* use log name matching `/var/log/dnsmasq*.log`
+- and set proper permissions:
+
+  ```shell
+  sudo chown dnsmasq:nogroup /var/log/dnsmasq-private-net.log
+  sudo touch /var/log/dnsmasq-private-net.log
+  ```
+
+- WARNING! AppArmor will NOT report denied access!
+
+To create, start and autostart this private network at 10.99.99.1/24 you have to run:
+```shell
+xmllint --noout --relaxng /usr/share/libvirt/schemas/network.rng net-private.xml
+virsh net-define net-private.xml
+virsh net-start private
+virsh net-autostart private
+```
+
+To be able to install packages I will also install Proxy under Host (openSUSE LEAP):
+
+```shell
+sudo zypper in tinyproxy
+```
+
+Next I changed its configuration `/etc/tinyproxy/tinyproxy.conf` - diff:
+```diff
+23c23
+< Port 8888
+---
+> Port 3128
+30c30
+< #Listen 192.168.0.1
+---
+> Listen 10.99.99.1
+96c96
+< #LogFile "/var/log/tinyproxy/tinyproxy.log"
+---
+> LogFile "/var/log/tinyproxy/tinyproxy.log"
+120c120,121
+< LogLevel Info
+---
+> #LogLevel Info
+> LogLevel Connect
+190c191
+< MaxClients 100
+---
+> MaxClients 20
+201a203
+> Allow 10.99.99.0/24
+285c287
+< #ConnectPort 443
+---
+> ConnectPort 443
+```
+
+End enabled and started it with:
+```shell
+sudo systemctl enable --now tinyproxy
+# test
+netstat -tln | fgrep 3128
+
+  tcp        0      0 10.99.99.1:3128         0.0.0.0:*               LISTEN
+
+# test proxy access - we must use Private network IP, because tinyproxy listens only there
+curl -fsS -D - -o /dev/null -x 10.99.99.1:3128 http://www.linux.cz
+
+  HTTP/1.1 200 OK
+  Via: 1.1 tinyproxy (tinyproxy/1.11.2)
+  Date: Wed, 04 Dec 2024 09:32:28 GMT
+  Server: Apache
+```
+
+Now we can create sample VM (I will use Ubuntu 24.04 LTS) - remember to
+assign it network  with name "private".
+
+Once VM boot verify its IP address - must start with `10.99.99.` otherwise
+you are using wrong network:
+```shell
+$ ip -br -4 a | fgrep -w UP
+
+eth0             UP             10.99.99.193/24 metric 100
+```
+
+Step specific for openSUSE LEAP 15.6:
+- I have to allow access to port `3128/tcp` to zone `libvirt`  using:
+
+```shell
+firewall-cmd --zone=libvirt --add-port=3128/tcp --permanent
+firewall-cmd --reload
+```
+
+- WARNING! Even when I have set `firewall-cmd --set-log-denied=unicast` there is nothing
+  logged by firewall!
+
+Transparent Proxy access for APT:
+
+- WARNING! Do not set globally proxy variables - there is risk that some system component
+  will misuse it.
+- from https://askubuntu.com/a/257296,
+  to enable just APT proxy access, create file `/etc/apt/apt.conf.d/99zz_proxy.conf` with contents:
+
+  ```perl
+  Acquire::http::Proxy "http://10.99.99.1:3128";
+  ```
+
+Now inside Ubuntu guest you can run `sudo apt-get update` and
+ensure that there is NO single line with `Ign` prefix (Ignored). All
+should be `Get:` or `Hit:`
+
+Now you can try to install some program, for example `sudo apt-get install
+ncdu` (neat tool to show directory usages interactively).
+
+To use proxy (temporarily) with other commands I created script `/usr/local/bin/http_proxy.sh`
+with contents:
+```shell
+#!/bin/bash
+set -euo pipefail
+p=10.99.99.1:3128
+
+[ $# -gt 0 ] || {
+	echo "Usage: $0 command args ..." >&2
+	exit 1
+}
+set -x
+http_proxy=$p https_proxy=$p "$@"
+exit 0
+```
+
+Example usage:
+```shell
+http_proxy.sh curl -fsS -D - -o /dev/null https://www.google.com
+```
+
