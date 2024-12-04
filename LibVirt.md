@@ -257,7 +257,7 @@ Next I changed its configuration `/etc/tinyproxy/tinyproxy.conf` - diff:
 > ConnectPort 443
 ```
 
-End enabled and started it with:
+Enable and start tinyproxy with:
 ```shell
 sudo systemctl enable --now tinyproxy
 # test
@@ -277,7 +277,7 @@ curl -fsS -D - -o /dev/null -x 10.99.99.1:3128 http://www.linux.cz
 Now we can create sample VM (I will use Ubuntu 24.04 LTS) - remember to
 assign it network  with name "private".
 
-Once VM boot verify its IP address - must start with `10.99.99.` otherwise
+Once VM boots verify its IP address - must start with `10.99.99.` otherwise
 you are using wrong network:
 ```shell
 $ ip -br -4 a | fgrep -w UP
