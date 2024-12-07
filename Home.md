@@ -266,6 +266,7 @@ Here shall be published my tips manuals and tutorials.
     * [[OVN]]
     * [[OVS]]
   * [[OpenNebula]]
+  * [[ApacheCloudStack]]
 
 * Webapps
   * [[Ruby on Rails]]
