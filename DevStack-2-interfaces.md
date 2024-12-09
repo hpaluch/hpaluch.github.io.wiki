@@ -29,40 +29,28 @@ network:
     ethernets:
         eth0:
             dhcp4: true
+        eth1:
+            link-local: [ ]
     version: 2
 ```
 
 - 2nd NIC (`eth1`) must be just Enabled Up, but without (!) IP address as described
   on https://docs.openstack.org/devstack/latest/guides/neutron.html
-- Do NOT use Netplan for that (with `eth1: {}`) - it will generate
-  incorrect systemd configuration - that will cause `systemd-networkd-wait-online.service` fail
+- NOTE: using just  `eth1: {}` will not work properly, because networkd will wait
+  for IPv6 link-local address that will be never established
+  that will cause `systemd-networkd-wait-online.service` fail
   and thus even Nova service fail - because systemd will wait until all interfaces have
   assigned IP address (which will never happen).
-- so we have to follow https://askubuntu.com/a/1037551:
-- create file `/etc/systemd/system/manual-iface.service`:
-
-  ```ini
-  [Unit]
-  Description=Service to bring up/down unconfigured nic eth1
-  Before=network.target
-  
-  [Service]
-  Type=oneshot
-  RemainAfterExit=yes
-  ExecStart=/sbin/ip link set eth1 up
-  ExecStop=/sbin/ip link set eth1 down
-  
-  [Install]
-  WantedBy=multi-user.target
-  ```
-
-- NOTE: I changed `After=network.target` to `Before=network.target` - to avoid failure of `network.target`
-- finally we have to reload and enable this new service:
-
+- to generate above netplan configuration run `netplan --debug generate` and reboot system.
+- here is relevant output from  `networkctl`:
   ```shell
-  sudo systemctl daemon-reload
-  sudo systemctl enable --now manual-iface.service
+  # networkctl
+  IDX LINK       TYPE     OPERATIONAL SETUP
+    1 lo         loopback carrier     unmanaged
+    2 eth0       ether    routable    configured
+    3 eth1       ether    carrier     configured
   ```
+
 
 Here are details about devstack version I tested:
 ```shell
