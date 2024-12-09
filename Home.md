@@ -257,7 +257,7 @@ Here shall be published my tips manuals and tutorials.
   * OpenStack
     * please see lot of presentations on:
       * https://docs.openstack.org/infra/publications/
-    * [[DevStack Quick Start]]
+    * [[DevStack Quick Start]] [[DevStack 2 interfaces]]
     * [[PackStack Quick Start]]
     * [[OpenStack from Scratch]]
     * [[OpenStack AIO in Azure]]
