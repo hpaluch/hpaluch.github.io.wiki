@@ -258,6 +258,8 @@ Here shall be published my tips manuals and tutorials.
     * please see lot of presentations on:
       * https://docs.openstack.org/infra/publications/
     * [[DevStack Quick Start]] [[DevStack 2 interfaces]]
+    * [[OpenStack from Scratch]] - single script OpenStack setup including LinuxBridge, ML2/OVS and ML2/OVN
+      variants. Or go to directly to repostiory: https://github.com/hpaluch/osfs  
     * [[PackStack Quick Start]]
     * [[OpenStack from Scratch]]
     * [[OpenStack AIO in Azure]]
