@@ -1,5 +1,10 @@
 # OpenStack AIO in Azure
 
+> [!WARNING]
+>
+> I'm currently using my single-script setup - see https://github.com/hpaluch/osfs for details.
+> And sometimes I use DevStack see [[DevStack 2 interfaces]] for details.
+
 How to deploy experimental OpenStack All-in-One (AIO)
 in Azure.
 

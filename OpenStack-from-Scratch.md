@@ -3,13 +3,18 @@
 Here is brave attempt to install minimalist OpenStack manually
 on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
 
-> Hot News!
+> [!INFO]
 >
-> Finally I was able to to make simplest possible OpenStack setup (with single
-> network interface `eth0` connected to static bridge `br-ex` which is also
-> used for VMs). Please see https://github.com/hpaluch/osfs for details.
+> Update Dec 2024: I switched to 2 interfaces setup (1st management, 2nd provider)
+> and was able to complete all standard setups:
+> 1. LinuxBridge (provider network only)
+> 2. OVS (provider network only)
+> 3. OVS "full" (both provider and self-service networks)
+> 4. OVN (both provider and self-service networks)
+>
+> Please see my OSFS project on https://github.com/hpaluch/osfs for details.
 
-
+> [!WARNING]
 > Text below is kept for reference only. I now put all my OpenStack effort
 > to scripted setup in https://github.com/hpaluch/osfs  project.
 
