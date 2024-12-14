@@ -3,7 +3,7 @@
 Symphony CMS is venerable PHP based CMS using XML and XSLT transformations. I played
 briefly with it around 2012 and find it interesting.
 
-> [!INFO]
+> [!IMPORTANT]
 > Please be aware that XSLT is *functional programming language*. It means that practically
 > every problem is solved using recursion(!). I fought XSLT many years before I 
 > found ways how to solve tasks in XSLT way.
@@ -13,11 +13,6 @@ Homepage: https://www.getsymphony.com
 Default example (project "workspace") includes blog with RSS and other nice features.
 
 Symphony also offers Admin Web interface for Content.
-- note: in the past it was possible to directly edit XSLT templates in web UI
-  (see https://www.getsymphony.com/learn/concepts/view/page-templates/) however
-  in my installation there is longer clickable link. One can still edit these
-  templates on disk under `/var/www/thml/workspace/pages/`.
-
 Below is shown published content - Article on Home:
 
 [[files/symphonycms/Symphony-CMS-Home.png|alt=Symphony Home content]]
@@ -29,18 +24,32 @@ And here coresponding Admin UI:
 
 # Setup with PHP 7.x
 
-> [!WARNING]
+> [!CAUTION]
 > As pointed on https://github.com/symphonycms/symphonycms source - Symphony requires
 > PHP 7.x! It is incompatible with PHP 8.x (for example in Ubuntu 22.04 LTS+).
 >
 > I will use AlmaLinux 8, that provides both PHP 7.x and PHP 8.x
 
-# Setup - AlmaLinux 8
+## Setup - AlmaLinux 8
 
 AlmaLinux < 9 should be used to have PHP 7.x, tested `AlmaLinux 8.10 (Cerulean Leopard)`.
 
 > [!WARNING]
-> Please disable SElinux to avoid issues. TODO: how ...
+> Please disable SElinux to avoid issues. 
+> - edit `/etc/default/grub` and append `selinux=0` to line with `GRUB_CMDLINE_LINUX` variable
+> - regenerate grub.cfg with `sudo grub2-mkconfig -o /boot/grub2/grub.cfg`
+> - also set `SELINUX=disabled` in `/etc/sysconfig/selinux`
+> - reboot system `sudo reboot`
+>
+> [!WARNING]
+> According to:  https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html-single/8.3_release_notes/index#known-issue_security
+>
+> > Disabling SELinux using the `SELINUX=disabled` option in the `/etc/selinux/config` results
+> > in a process in which the kernel boots with SELinux enabled and switches to disabled mode later
+> > in the boot process. *This might cause memory leaks.*
+>
+> So you should always use `selinux=0` boot parameter.
+
 
 Install requirements from https://www.getsymphony.com/learn/tutorials/view/install-symphony/1/
 
@@ -233,9 +242,12 @@ Congratulations! Now you should be able to use Symphony CMS
 - tip: to see pages as end user try: `http://IP_OF_YOUR_WEBSERVER/home/`
 - you can find list of defined pages on admin interface
   under `http://IP_OF_YOUR_WEBSERVER/symphony/blueprints/pages/`
+- note: in the past it was possible to directly edit XSLT templates in web UI
+  (see https://www.getsymphony.com/learn/concepts/view/page-templates/) however
+  in my installation there is longer clickable link. One can still edit these
+  templates on disk under `/var/www/thml/workspace/pages/`.
 
-
-# Setup - Ubuntu 24.04 LTS
+## Setup - Ubuntu 24.04 LTS
 
 > [!WARNING]
 > Abandoned variant - because Symphony is known to be incompatible with PHP 8.x - maybe I will resume
