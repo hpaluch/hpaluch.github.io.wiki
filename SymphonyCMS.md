@@ -153,12 +153,13 @@ We can continue installation following https://www.getsymphony.com/learn/tutoria
   ```
 - already reported here: https://github.com/symphonycms/symphonycms/issues/2909
 - comment out both lines:
-  ```php
-//                $query = preg_replace('/^SELECT\s+/i', 'SELECT SQL_CACHE ', $query);
-            } else {
-//                $query = preg_replace('/^SELECT\s+/i', 'SELECT SQL_NO_CACHE ', $query);
 
+  ```php
+  //                $query = preg_replace('/^SELECT\s+/i', 'SELECT SQL_CACHE ', $query);
+            } else {
+  //                $query = preg_replace('/^SELECT\s+/i', 'SELECT SQL_NO_CACHE ', $query);
   ```
+
   in file  `/var/www/html/symphony/lib/toolkit/class.mysql.php`
 - and reload page
 - this finish installation without other issues
