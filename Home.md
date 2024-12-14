@@ -273,6 +273,7 @@ Here shall be published my tips manuals and tutorials.
 * Webapps
   * [[Ruby on Rails]]
   * [[Vue]]
+  * [[SymphonyCMS]]
 
 * Windows related
   * [[AtlasOS]] - make your Windows 10+ great again!
