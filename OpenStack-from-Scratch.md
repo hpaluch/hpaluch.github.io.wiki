@@ -8,9 +8,10 @@ on Ubuntu 22.04 LTS. I strongly recommend using Ubuntu because:
 > Update Dec 2024: I switched to 2 interfaces setup (1st management, 2nd provider)
 > and was able to complete all standard setups:
 > 1. LinuxBridge (provider network only)
-> 2. OVS (provider network only)
-> 3. OVS "full" (both provider and self-service networks)
-> 4. OVN (both provider and self-service networks)
+> 2. LinuxBridge "full" (both provider and self-service networks)
+> 3. OVS (provider network only)
+> 4. OVS "full" (both provider and self-service networks)
+> 5. OVN (both provider and self-service networks)
 >
 > Please see my OSFS project on https://github.com/hpaluch/osfs for details.
 
