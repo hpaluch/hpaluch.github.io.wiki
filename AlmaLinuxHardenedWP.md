@@ -199,7 +199,7 @@ Note: you will likely need to update last line (AllowUsers) to fit your username
 
 Now validate configuration with: `sudo /usr/sbin/sshd -t`
 
-Restart ssh - be careful to not cat yourself from server!
+Restart ssh - be careful to not cut yourself from server!
 ```shell
 sudo systemctl restart sshd
 ```
@@ -314,7 +314,8 @@ it is:
 > Hosts send router solicitations messages in order to prompt routers
 > to generate router advertisements messages quickly.
 >
-> So it is not essential (typical IPv6 router sends RA anyway every 10s).
+
+So it is not essential (typical IPv6 router sends RA anyway every 10s).
 
 How to temporarily enable and disable *outgoing* http(s) access. Example:
 ```shell
@@ -560,7 +561,7 @@ sudo ./proxy_command.sh dnf install wordpress
 ```
 
 We can partially follow `/usr/share/doc/wordpress/README.fedora` but please
-note that MySQL 8 changed way how user password is defined (caluse `identified by ...`).
+note that MySQL 8 changed way how user password is defined (clause `identified by ...`).
 It can be no longer appended to `grant ...` but only to `create user` command.
 
 Create script `mysql_create_wp_user.sql` with contents:
@@ -582,7 +583,7 @@ mysql -u wp -p -h 127.0.0.1 wp
 mysql> quit
 ```
 
-Now you have edit `/etc/wordpress/wp-config.php` and replace first:
+Now you have to edit `/etc/wordpress/wp-config.php` and replace first:
 ```diff
 diff -u wp-config.php.orig wp-config.php
 --- wp-config.php.orig	2024-12-16 16:23:23.993000000 +0100
