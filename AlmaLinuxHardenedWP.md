@@ -72,10 +72,10 @@ systemd-j 482 root    8u   CHR   1,11      0t0   10 /dev/kmsg
   ReadKMsg=no
   ForwardToKMsg=no
   ```
-- WARNING! `systemd-journald` will still use `/dev/kmsg` for writing - thanks 
+- WARNING! `systemd-journald` will still use `/dev/kmsg` for writing - thanks
   Lenart! https://github.com/systemd/systemd/issues/33975 However it will not cause
   problem (we need only single process to read this device)
-- now ensure that rsyslog can open `/dev/kmsg` 
+- now ensure that rsyslog can open `/dev/kmsg`
 - edit `/etc/rsyslog.conf` and uncomment:
 
   ```
@@ -134,10 +134,11 @@ public (active)
   rich rules: 
 ```
 
-We should remove `cockipt` (Web Admin UI on tcp port 9090) using:
+We should remove `cockipt` (Web Admin UI on tcp port 9090) using and
+also `dhcpv6-client` (unless you use it):
 ```shell
 # Runtime change (applied immediatelly but lost on reload/restart):
-firewall-cmd --zone=public --remove-service=cockpit
+firewall-cmd --zone=public --remove-service=cockpit --remove-service=dhcpv6-client
 # apply all runtime changes permanently:
 firewall-cmd --runtime-to-permanent
 ```
@@ -149,6 +150,7 @@ IP addresses that can connect.
 
 I strongly recommend
 - restrict logins to SSH keys only (no password authentication allowed)
+- disable root login completely
 - restrict logins to known usernames and ip addresses.
 
 Create `/etc/ssh/sshd_config.d/99-local.conf` with contents like:
@@ -199,10 +201,153 @@ firewall-cmd --reload
 
 Notice that we now have 2 active zones (but `public` has higher priority, unless redefined):
 ```shell
-$ sudo firewall-cmd --get-active-zones 
+$ sudo firewall-cmd --get-active-zones
 
 public
   interfaces: eth0
 ssh-in
   sources: 192.168.122.1/32
 ```
+
+# Firewalld (part 3) - restrict *outgoing* connections
+
+One overlooked risk is in allowing all *outgoing* connections to any port
+and/or any IP address (default):
+
+- typical exploit downloads payload from remote server
+- it often connects to remote command center or upload
+  sensitive data to remote server
+
+So we should restrict outgoing connections for most of time,
+unless they are temporarily needed (for example to download
+Updates).
+
+We will follow modified example from: https://access.redhat.com/solutions/7013886
+
+I rather created shell script `restrict_out.sh` with contents:
+```shell
+#!/bin/bash
+set -xeuo pipefail
+# https://access.redhat.com/solutions/7013886
+firewall-cmd --new-policy out --permanent
+firewall-cmd --set-target REJECT --policy out --permanent
+firewall-cmd --policy out --add-egress-zone ANY --permanent
+firewall-cmd --policy out --add-ingress-zone HOST --permanent
+# allow non-recursive outgoing DNS connection
+firewall-cmd --policy=out \
+       	--add-rich-rule='rule family="ipv4" destination address="192.168.122.1" service name="dns" accept' --permanent
+# beware - this will apply pending changes
+firewall-cmd --reload
+exit 0
+```
+
+> [!CAUTION]
+> Create snapshot or any other kind of backup before running this script -
+> there is high risk that you will make system unbootable or unreachable!
+>
+> Also note that above rules expect that DNS on 192.168.122.1 is recursive (it
+> completely answers all DNS requests. There also exists non-recursive DNS,
+> which just points client to parent DNS server - so client will need unlimited
+> access to any DNS - this will not work with above rule.
+
+Only after backup run above script as root.
+
+Now watch via `dmesg` or `tail -f /var/log/firewall.log` messages
+with `filter_OUT_policy_out_REJECT` - packets rejected via our policy.
+
+In my case there were random connections to NTP servers - recognized
+by pairs: `PROTO=UDP DPT=123`.
+
+I "resolved" it by disabling NTP (not recommended for production!):
+```shell
+$ sudo dnf remove chrony
+```
+
+This should get rid of above NTP connections.
+
+Now moment of truth: try reboot - in my case it worked properly even
+with DHCP.
+
+Note: there are rejected some ICMPv6 messages, but I don't use IPv6...
+
+How to temporarily enable and disable *outgoing* http(s) access. Example:
+```shell
+sudo firewall-cmd --policy=out --add-service=https --add-service=http
+# outgoint http(s) is now enabled, try:
+sudo dnf install ncdu
+# again disable outgoine http(s)
+firewall-cmd --policy=out --remove-service=https --remove-service=http
+```
+
+I strongly recommend to create wrapper script `proxy_command.sh` with contents:
+```shell
+#!/bin/bash
+# Temporarily enable outgoing https(s) for provided command.
+set -euo pipefail
+
+function enable_out_conn
+{
+	local cmd="firewall-cmd --policy=out --add-service=https --add-service=http"
+	echo -n "INFO: Enabling output connections: $cmd"
+	$cmd
+}
+
+function disable_out_conn
+{
+	local cmd="firewall-cmd --policy=out --remove-service=https --remove-service=http"
+	echo -n "INFO: Disabling output connections: $cmd"
+	$cmd
+}
+
+function exit_handler
+{
+	disable_out_conn
+	echo "INFO: Policy 'out' on exit:"
+	firewall-cmd --info-policy=out
+}
+
+[ $# -gt 0 ] || {
+	echo "ERROR: Usage: $0 command_to_run args..." >&2
+	exit 1
+}
+
+enable_out_conn
+trap exit_handler EXIT
+echo "INFO: Running '$@' ..."
+"$@"
+echo "INFO: Done with exit code: $?"
+exit 0
+```
+
+Example usage without and with script:
+```shell
+$ curl -fsS www.linux.cz
+
+curl: (7) Failed to connect to www.linux.cz port 80: No route to host
+
+$ sudo ./proxy_command.sh curl -fsS www.linux.cz
+
+INFO: Enabling output connections: firewall-cmd --policy=out --add-service=https --add-service=httpsuccess
+INFO: Running 'curl -fsS www.linux.cz' ...
+...
+output of HTML page
+...
+INFO: Done with exit code: 0
+INFO: Disabling output connections: firewall-cmd --policy=out --remove-service=https --remove-service=httpsuccess
+INFO: Policy 'out' on exit:
+out (active)
+  priority: -1
+  target: REJECT
+  ingress-zones: HOST
+  egress-zones: ANY
+  services: 
+  ports: 
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+	rule family="ipv4" destination address="192.168.122.1" service name="dns" accept
+```
+

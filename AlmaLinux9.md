@@ -6,7 +6,7 @@ Here are my tips on AlmaLinux 9.
 
 Here is list of packages I install:
 ```shell
-# dnf install bash-completion vim-enhanced curl wget tmux lsof
+# dnf install bash-completion vim-enhanced curl wget tmux lsof bind-utils net-tools
 ```
 
 # Rename net interface back to `eth0`
