@@ -11,6 +11,35 @@ Status: work in progress
 
 Optional: rename ethernet interface to `eth0` - follow: [[AlmaLinux9]].
 
+# SELinux should be enabled
+
+Ensure that SELinux is "enabled", "enforcing" and "targeted":
+```shell
+$  sudo sestatus | grep -E '(policy name|Current|SELinux status)'
+
+SELinux status:                 enabled
+Loaded policy name:             targeted
+Current mode:                   enforcing
+```
+
+
+# Enabling EPEL
+
+EPEL is repository that contains many packages from Fedora ported to RHEL (and clones).
+We can enable it following: https://wiki.almalinux.org/repos/Extras
+
+```shell
+dnf install epel-release
+```
+
+Example of package "wordpress" that is only in EPEL (but not in stock RHEL distribution):
+```shell
+$ dnf repoquery --location wordpress
+
+https://ftp.sh.cvut.cz/fedora/epel/9/Everything/x86_64/Packages/w/wordpress-6.7.1-1.el9.noarch.rpm
+```
+Notice `epel` in package URL.
+
 # RSyslog
 
 Note: this chapter is not security measure, but traditional way how to get single
@@ -268,7 +297,16 @@ This should get rid of above NTP connections.
 Now moment of truth: try reboot - in my case it worked properly even
 with DHCP.
 
-Note: there are rejected some ICMPv6 messages, but I don't use IPv6...
+Note: there are rejected some ICMPv6:
+```
+... PROTO=ICMPv6 TYPE=133
+```
+According to https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/22974-icmpv6codes.html
+it is:
+> Hosts send router solicitations messages in order to prompt routers
+> to generate router advertisements messages quickly.
+>
+> So it is not essential (typical IPv6 router sends RA anyway every 10s).
 
 How to temporarily enable and disable *outgoing* http(s) access. Example:
 ```shell
