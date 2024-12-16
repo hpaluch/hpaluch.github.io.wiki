@@ -16,16 +16,20 @@ Optional: rename ethernet interface to `eth0` - follow: [[AlmaLinux9]].
 Note: this chapter is not security measure, but traditional way how to get single
 firewall.log in the age of ~decay~, err,  systemd...
 
-Now systemd-journald logs everything to single binary log that is hard to search and scale.
-As I pointed out on [[AlmaLinux9]], to just read firewall messages you need command like:
+Now `systemd-journald` logs everything to single binary log that is hard to
+search and scale.  As I pointed out on [[AlmaLinux9#firewalld-logging]], to
+just read firewall messages you need command like:
+
 ```shell
 $ sudo SYSTEMD_COLORS=false journalctl -k -p 4 -g 'filter_.* MAC=' --no-pager
 ```
 
-So we will reconfigure it to use `rsyslog` to log firewall messages to `/var/log/firewall.log`
-and all kernel messages (except firewall) to `/var/log/kernel.log`
+So we will reconfigure it to use `rsyslog` to log firewall messages to
+`/var/log/firewall.log` and all kernel messages (except firewall) to
+`/var/log/kernel.log`
 
-NOTE: Default `/etc/rsyslog.conf` requires that all files in `/etc/rsyslog.d/` have extension `.conf`
+NOTE: Default `/etc/rsyslog.conf` requires that all files in `/etc/rsyslog.d/`
+have extension `.conf`
 
 Create `/etc/rsyslog.d/firewall.conf` to log denied packets into `/var/log/firewall`:
 ```
