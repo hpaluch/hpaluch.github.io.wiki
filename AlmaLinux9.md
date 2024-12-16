@@ -6,7 +6,7 @@ Here are my tips on AlmaLinux 9.
 
 Here is list of packages I install:
 ```shell
-# dnf install bash-completion vim-enhanced curl wget tmux
+# dnf install bash-completion vim-enhanced curl wget tmux lsof
 ```
 
 # Rename net interface back to `eth0`
@@ -219,9 +219,12 @@ public (active)
 ## Firewalld: logging
 
 Fist I enable `unicast` logging (unicast means deny messages for single IP address targets:
+
 ```shell
 firewall-cmd --set-log-denied=unicast
 ```
+
+Note: there is no `--permanent` option in above command - it is always applied immediately.
 
 Logs are visible with `dmesg` or this systemd command:
 ```shell

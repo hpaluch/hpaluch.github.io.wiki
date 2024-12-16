@@ -7,7 +7,8 @@ Here shall be published my tips manuals and tutorials.
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
-* [[AlmaLinux8]] [[AlmaLinux9]]
+* [[AlmaLinux8]] [[AlmaLinux9]] [[AlmaLinuxHardenedWP]] - hardening Alma Linux 9 for
+  WordPress
 * [[AppArmor]]
 * [[Arch Linux]] [[Arch Linux NVIDIA GT218]]
 * [[BPF]]
