@@ -32,6 +32,8 @@ We can enable it following: https://wiki.almalinux.org/repos/Extras
 dnf install epel-release
 # and install pwgen - password generator
 sudo dnf install pwgen
+# install manual pages
+sudo dnf install man-pages
 ```
 
 Example of package "wordpress" that is only in EPEL (but not in stock RHEL distribution):
@@ -534,4 +536,234 @@ curl -kfsS https://alma9-wp.example.com
 If you enabled Apache acces on public server you can watch in `/var/log/httpd/`
 directory how long it will take before there will appear exploit attempts...
 
+# Installing WordPress
 
+Ensure that your `public` zone has not enabled `http` os `https` service:
+```shell
+$ sudo firewall-cmd --info-zone=public
+
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: 
+...
+```
+In my case `services:` are empty so it should be OK.
+
+Rationale is that unconfigured WordPress could be vulnerable.
+
+Now we can install WordPress from EPEL using:
+```shell
+sudo ./proxy_command.sh dnf install wordpress
+```
+
+We can partially follow `/usr/share/doc/wordpress/README.fedora` but please
+note that MySQL 8 changed way how user password is defined (caluse `identified by ...`).
+It can be no longer appended to `grant ...` but only to `create user` command.
+
+Create script `mysql_create_wp_user.sql` with contents:
+```sql
+create database wp;
+create user wp identified by 'PASSWORD_OF_USER_WP';
+grant all on wp.* to wp;
+flush privileges;
+```
+
+And run it with prepared .cnf:
+```shell
+mysql --defaults-extra-file=$HOME/.mysql-root.cnf  < mysql_create_wp_user.sql
+```
+
+Verify that user `wp` can connect to database `wp` via `localhost`:
+```shell
+mysql -u wp -p -h 127.0.0.1 wp
+mysql> quit
+```
+
+Now you have edit `/etc/wordpress/wp-config.php` and replace first:
+```diff
+diff -u wp-config.php.orig wp-config.php
+--- wp-config.php.orig	2024-12-16 16:23:23.993000000 +0100
++++ wp-config.php	2024-12-16 16:34:53.588000000 +0100
+@@ -20,16 +20,16 @@
+ 
+ // ** Database settings - You can get this info from your web host ** //
+ /** The name of the database for WordPress */
+-define( 'DB_NAME', 'database_name_here' );
++define( 'DB_NAME', 'wp' );
+ 
+ /** Database username */
+-define( 'DB_USER', 'username_here' );
++define( 'DB_USER', 'wp' );
+ 
+ /** Database password */
+-define( 'DB_PASSWORD', 'password_here' );
++define( 'DB_PASSWORD', 'PASSWORD_OF_USER_WP' );
+ 
+ /** Database hostname */
+-define( 'DB_HOST', 'localhost' );
++define( 'DB_HOST', '127.0.0.1' );
+ 
+ /** Database charset to use in creating database tables. */
+ define( 'DB_CHARSET', 'utf8' );
+```
+
+We must also generate several cookie keys - I created script `generate_keys.sh`
+with contents:
+```shell
+#!/bin/bash
+# Generate unique keys in wp-config.php
+set -euo pipefail
+
+f=/etc/wordpress/wp-config.php
+from='put your unique phrase here'
+
+for i in  'AUTH_KEY' 'SECURE_AUTH_KEY' 'LOGGED_IN_KEY' 'NONCE_KEY' \
+         'AUTH_SALT' 'SECURE_AUTH_SALT' 'LOGGED_IN_SALT' 'NONCE_SALT'
+do
+	pw=`pwgen 64 1`
+	sed -i.bak -e "/'$i'/s@$from@$pw@" $f
+done
+exit 0
+```
+
+And run-it.
+
+After run of script you verify that there is no longer phrase 'put your unique phrase here':
+```shell
+$ sudo fgrep 'put your unique phrase here' /etc/wordpress/wp-config.php
+
+(no output)
+```
+
+Ensure that Apache will be started on boot:
+```shell
+sudo systemctl enable --now httpd
+```
+
+Now we can again follow `/usr/share/doc/wordpress/README.fedora` and
+in your browswer visit: `https://FQDN/wordpress/wp-admin/install.php`
+
+You will *likely* get `403 Forbidden` error - if you are accessing it from
+non-localhost computer (typical setup). 
+
+To fix it I have to replace `require local` in `/etc/httpd/conf.d/wordpress.conf`
+with: `Require ip 192.168.122.1` and restart Apache
+with `sudo systemctl restart httpd`. And reload web page.
+
+You will likely get Database access error. It is expected, because default
+configuration of SELinux (it does not allow Apache to call `connect(2)`.  It is
+no longer in kernel messages (`dmesg` output will show nothing).  However we
+can follow
+https://wiki.gentoo.org/wiki/SELinux/Tutorials/Where_to_find_SELinux_permission_denial_details
+and try:
+
+```shell
+$ sudo ausearch -m avc --start recent
+
+----
+time->Mon Dec 16 16:46:58 2024
+type=PROCTITLE msg=audit(1734364018.457:196): proctitle=7068702D66706D3A20706F6F6C20777777
+type=SYSCALL msg=audit(1734364018.457:196): arch=c000003e syscall=42 success=no exit=-13 a0=5 a1=7f25a876b300 a2=10 a3=7ffdd616cf60 items=0 ppid=1465 pid=1645 auid=4294967295 uid=48 gid=48 euid=48 suid=48 fsuid=48 egid=48 sgid=48 fsgid=48 tty=(none) ses=4294967295 comm="php-fpm" exe="/usr/sbin/php-fpm" subj=system_u:system_r:httpd_t:s0 key=(null)
+type=AVC msg=audit(1734364018.457:196): avc:  denied  { name_connect } for  pid=1645 comm="php-fpm" dest=3306 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:mysqld_port_t:s0 tclass=tcp_socket permissive=0
+```
+
+So we have to change SELinux policy to allow Apache to connect to MySQL:
+- to find ho we have to install:
+  
+  ```shell
+  sudo ./proxy_command.sh dnf install selinux-policy-doc
+  ```
+
+- next search and open right manual page:
+  
+  ```shell
+  $ whatis httpd_selinux
+
+  httpd_selinux (8)    - Security Enhanced Linux Policy for the httpd processes
+
+  $ man httpd_selinux
+  ```
+
+- here is right command to enable DB access from Apache:
+
+  ```shell
+  sudo setsebool -P httpd_can_network_connect_db 1
+  ```
+
+- now again reload WordPress install page (no restart needed). You should
+  be greeted with installation Wizard...
+- just fill them with obvious values and click on `Install WordPress`
+- there should be reported `Success!` and you can click to "Log In"
+  in form `https://FQDN/wordpress/wp-login.php`
+
+Please void tempation to make your WordPress installation public - there
+are too many risky settings...
+
+# Securing WordPress
+
+As Admin go to General Settings:
+- ensure that `Anyone can register` is NOT checked
+
+In Writing:
+- remove `http://rpc.pingomatic.com/` from `Update Services`
+
+Discussion:
+- uncheck `Attempt to notify any blogs linked to from the post`
+- uncheck `Allow link notifications from other blogs (pingbacks and trackbacks) on new posts`
+- check `Users must be registered and logged in to comment`
+- *always check!!!* `Comment must be manually approved` - it is CRITICAL - otherwise your site
+  will be quickly misused as Content Farm (linking to infamous sites to boost their SEO score).
+- uncheck `Comment author must have a previously approved comment`
+- uncheck `Show Avatars` (even that can be misused)
+
+
+We are still not done. We should limit access to `plugins` and other pontentially dangerous
+URLs...
+
+
+There are still some attempts - where wordpress makes connections to outside:
+```shell
+sudo ausearch -m avc --start recent
+
+type=PROCTITLE msg=audit(1734366395.333:296): proctitle=7068702D66706D3A20706F6F6C20777777
+type=SYSCALL msg=audit(1734366395.333:296): arch=c000003e syscall=42 success=no exit=-13 a0=8 a1=7ffdd616d310 a2=10 a3=7ffdd61bd080 items=0 ppid=1465 pid=1647 auid=4294967295 uid=48 gid=48 euid=48 suid=48 fsuid=48 egid=48 sgid=48 fsgid=48 tty=(none) ses=4294967295 comm="php-fpm" exe="/usr/sbin/php-fpm" subj=system_u:system_r:httpd_t:s0 key=(null)
+type=AVC msg=audit(1734366395.333:296): avc:  denied  { name_connect } for  pid=1647 comm="php-fpm" dest=443 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:http_port_t:s0 tclass=tcp_socket permissive=0
+```
+- we can decode some entries to names using `-i` parameter,
+  e.i., `sudo ausearch -m avc --start recent -i`
+
+```
+type=PROCTITLE msg=audit(12/16/24 17:30:46.005:304) : proctitle=php-fpm: pool www 
+type=SYSCALL msg=audit(12/16/24 17:30:46.005:304) : arch=x86_64 syscall=connect success=no exit=EACCES(Permission denied) a0=0x8 a1=0x7ffdd616d310 a2=0x10 a3=0x7ffdd61bd080 items=0 ppid=1465 pid=1649 auid=unset uid=apache gid=apache euid=apache suid=apache fsuid=apache egid=apache sgid=apache fsgid=apache tty=(none) ses=unset comm=php-fpm exe=/usr/sbin/php-fpm subj=system_u:system_r:httpd_t:s0 key=(null) 
+type=AVC msg=audit(12/16/24 17:30:46.005:304) : avc:  denied  { name_connect } for  pid=1649 comm=php-fpm dest=443 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:http_port_t:s0 tclass=tcp_socket permissive=0 
+```
+- we can see `syscall=connect success=no exit=EACCES(Permission denied) a0=0x8 a1=0x7ffdd616d310 a2=0x10 a3=0x7ffdd61bd080`
+- the `aX` are syscall arguments (in this case `connect(2)` arguments.
+- infortunately target IP address is not passed as argument, but as pointer to `struct sockaddr`
+- as trick we can install `tcpdump` and try:
+
+  ```shell
+  sudo tcpdump -n -p -i eth0 -v port 53
+  ```
+
+- now we know what is likely target:
+
+  ```
+  17:39:53.493737 IP (tos 0x0, ttl 64, id 35624, offset 0, flags [DF], proto UDP (17), length 63)
+    192.168.122.138.52050 > 192.168.122.1.domain: 14479+ A? api.wordpress.org. (35)
+  ```
+
+- however this command reveals far too many possible cdalls to `api.wordpress.org`:
+
+  ```
+  $ fgrep -ri api.wordpress.org /usr/share/wordpress/
+
+  ... lot of results ...
+  ```
+
+
+
+TODO: ...
