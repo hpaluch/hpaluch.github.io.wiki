@@ -30,6 +30,8 @@ We can enable it following: https://wiki.almalinux.org/repos/Extras
 
 ```shell
 dnf install epel-release
+# and install pwgen - password generator
+sudo dnf install pwgen
 ```
 
 Example of package "wordpress" that is only in EPEL (but not in stock RHEL distribution):
@@ -219,9 +221,9 @@ just to source address 192.168.1.122:
 ```shell
 # run all commands below as 'root':
 # Zone creation must be always "permanent":
-firewall-cmd --new-zone=ssh-in --permanent
-firewall-cmd --permanent --zone=ssh-in --permanent --add-source=192.168.122.1/32
-firewall-cmd --permanent --zone=ssh-in --permanent --add-service=ssh
+firewall-cmd --new-zone=trusted-in --permanent
+firewall-cmd --permanent --zone=trusted-in --permanent --add-source=192.168.122.1/32
+firewall-cmd --permanent --zone=trusted-in --permanent --add-service=ssh
 # must remove ssh service from public zone:
 firewall-cmd --permanent --zone=public --permanent --remove-service ssh
 # double-check above rules and apply them:
@@ -234,7 +236,7 @@ $ sudo firewall-cmd --get-active-zones
 
 public
   interfaces: eth0
-ssh-in
+trusted-in
   sources: 192.168.122.1/32
 ```
 
@@ -265,6 +267,10 @@ firewall-cmd --policy out --add-ingress-zone HOST --permanent
 # allow non-recursive outgoing DNS connection
 firewall-cmd --policy=out \
        	--add-rich-rule='rule family="ipv4" destination address="192.168.122.1" service name="dns" accept' --permanent
+# if you are running DHCPv4 client you should allow also this rule for Renewal (non-broadcast IP):
+firewall-cmd --policy=out \
+       	--add-rich-rule='rule family="ipv4" destination address="192.168.122.1" service name="dhcp" accept' --permanent
+
 # beware - this will apply pending changes
 firewall-cmd --reload
 exit 0
@@ -388,4 +394,144 @@ out (active)
   rich rules: 
 	rule family="ipv4" destination address="192.168.122.1" service name="dns" accept
 ```
+
+# Installing MySQL server
+
+WordPress requires backend database - most popular is MySQL so we will stick with it:
+```shell
+sudo ./proxy_command.sh dnf install mysql-server
+# enable and start MySQL in one step:
+sudo systemctl enable --now mysqld
+```
+
+First generate safe password for MySQL root and store it somewhere:
+```shell
+pwgen 16 1 | tee ~/.mysql-root-pw.txt
+chmod 600 ~/.mysql-root-pw.txt
+```
+
+But we are not yet done - we should secure mysql installation:
+```shell
+$ sudo mysql_secure_installation
+
+Securing the MySQL server deployment.
+
+Connecting to MySQL using a blank password.
+
+VALIDATE PASSWORD COMPONENT can be used to test passwords
+and improve security. It checks the strength of password
+and allows the users to set only those passwords which are
+secure enough. Would you like to setup VALIDATE PASSWORD component?
+
+Press y|Y for Yes, any other key for No: n # I answered No for sake of simplicity
+Please set the password for root here.
+
+New password:
+
+Re-enter new password:
+By default, a MySQL installation has an anonymous user,
+allowing anyone to log into MySQL without having to have
+a user account created for them. This is intended only for
+testing, and to make the installation go a bit smoother.
+You should remove them before moving into a production
+environment.
+
+Remove anonymous users? (Press y|Y for Yes, any other key for No) : y
+Success.
+
+
+Normally, root should only be allowed to connect from
+'localhost'. This ensures that someone cannot guess at
+the root password from the network.
+
+Disallow root login remotely? (Press y|Y for Yes, any other key for No) : y
+Success.
+
+By default, MySQL comes with a database named 'test' that
+anyone can access. This is also intended only for testing,
+and should be removed before moving into a production
+environment.
+
+
+Remove test database and access to it? (Press y|Y for Yes, any other key for No) : y
+ - Dropping test database...
+Success.
+```
+
+You can try root login from `localhost` using:
+
+```shell
+mysql -u root -h 127.0.0.1 -p mysql
+mysql> quit
+```
+Last word `mysql` on command line is name of database.
+
+You can also create file with password, for example `~/.mysql-root.cnf`
+with contents:
+```ini
+[mysql]
+user=root
+password=YOUR_MYSL_ROOT_PASSWORD
+```
+
+And invoke client as: `mysql --defaults-extra-file=$HOME/.mysql-root.cnf`
+
+
+# Installing Apache Web Server
+
+We will install Apache (`httpd` package) with https support (`mod_ssl` package).
+```shell
+sudo ./proxy_command.sh dnf install httpd mod_ssl
+```
+
+Create simple `index.html` to avoid default vendor page:
+```shell
+echo "<h1>Welcome"'!'"</h1>" | sudo tee /var/www/html/index.html
+```
+
+Note that exclamation mark (`!`) has to be in single quotes!
+
+There is prepared one-time service `httpd-init.service` that will generate
+self-signed certificate unless both `/etc/pki/tls/certs/localhost.crt`
+and `/etc/pki/tls/private/localhost.key` exists.
+
+> Before running Apache ensure that output of your `hostname` command is
+> correct and is FQDN (fully qualified domain name)! For example:
+> 
+> ```shell
+> $ hostname
+> 
+> alma9-wp.example.com
+> ```
+
+Only when your `hostname` output is correct (FQDN) start Apache:
+```shell
+sudo systemctl start httpd
+```
+
+Now permanentnly enable http(s) connection from Trusted IP address using:
+```shell
+sudo firewall-cmd --permanent --zone=trusted-in --add-service=http --add-service=https
+sudo firewall-cmd --reload
+```
+
+There should be not much risk form running simple Apache  configuration. So we
+temporarily enable unlimited http and https access (rule below applies to all
+source addresses, except from addresses listed in `trusted-in` zone):
+
+```shell
+sudo firewall-cmd --zone=public --add-service=http --add-service=https
+```
+
+Now you can try both http and https access:
+```shell
+$ curl -fsS alma9-wp.example.com
+<h1>Welcome!</h1>
+
+curl -kfsS https://alma9-wp.example.com
+```
+
+If you enabled Apache acces on public server you can watch in `/var/log/httpd/`
+directory how long it will take before there will appear exploit attempts...
+
 
