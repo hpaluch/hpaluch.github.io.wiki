@@ -1,6 +1,13 @@
 # Tips on AlmaLinux 9
 
-Here are my random tips on AlmaLinux 9
+Here are my tips on AlmaLinux 9.
+
+# Favorite packages
+
+Here is list of packages I install:
+```shell
+# dnf install bash-completion vim-enhanced curl wget tmux
+```
 
 # Rename net interface back to `eth0`
 
@@ -9,7 +16,7 @@ append `net.ifnames=0` to variable `GRUB_CMDLINE_LINUX` and
 regenerate `grub2-mkconfig -o /boot/grub2/grub.cfg`.
 
 But now there is `grubby` wrapper (or `sdgrubby` wrapper for UEFI machines) -
-however I simply appended `net.ifnames=0` to all files
+I simply appended `net.ifnames=0` to all files
 `/boot/loader/entries/*.conf` on line `options ...`
 
 After reboot there is little cosmetic problem - new `eth0` connection is
@@ -35,6 +42,7 @@ lo      3b231043-38cc-46d2-9d73-ef8fa3f2551d  loopback  lo
 enp1s0  989c6717-f865-3198-9f80-0e71d8ec0374  ethernet  --     
 ```
 
+> [!NOTE]
 > Notice that "ID" is actually called "NAME" on `nmcli c` output...
 
 Finally we can delete now obsolete `enp1s0` connection:
