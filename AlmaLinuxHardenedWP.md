@@ -688,7 +688,7 @@ So we have to change SELinux policy to allow Apache to connect to MySQL:
   $ man httpd_selinux
   ```
 
-- here is right command to enable DB access from Apache:
+- there is right command to enable DB access from Apache:
 
   ```shell
   sudo setsebool -P httpd_can_network_connect_db 1
@@ -757,14 +757,15 @@ type=AVC msg=audit(12/16/24 17:30:46.005:304) : avc:  denied  { name_connect } f
     192.168.122.138.52050 > 192.168.122.1.domain: 14479+ A? api.wordpress.org. (35)
   ```
 
-- however this command reveals far too many possible cdalls to `api.wordpress.org`:
+- however this command reveals far too many possible calls to `api.wordpress.org`:
 
   ```
   $ fgrep -ri api.wordpress.org /usr/share/wordpress/
 
   ... lot of results ...
   ```
-
+- please note that if WordPress connects directly to target IP address it will be not
+  visible in above `tcpdump` session...
 
 
 TODO: ...
