@@ -16,7 +16,7 @@ Here shall be published my tips manuals and tutorials.
 * [[DebianDebugSymbols]]
 * [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
 * [[VoidLinux]]
-* [[GNOME]]
+* [[GNOME]] [[DBus]]
 * [[MicroOS]]
 * [[CoreOS]]
 * [[TcpDump]]
