@@ -63,4 +63,12 @@ dnsmasq that provides both DHCP and DNS server).
 
 Finally you can try `apt-get update` to see if it works...
 
+# Limitations
+
+Firewalld in Debian does not support packet/bytes counters when using nftables backend (while
+iptables automatically count it for every rules and can be seen with `-v` option).
+
+Fortunately there is PR on GitHub: https://github.com/firewalld/firewalld/pull/1134
+that wes merged on Jun 2, 2023. However it is not yet included in Debian 12 (Dec 2024)
+
 

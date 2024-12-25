@@ -572,3 +572,21 @@ $ vgchange -a y pveiron
 ```
 Now my PV `/dev/sda3` with VG `pveiron` is visible!
 
+# Disable resolved stub DNS
+
+As shown on k8s page
+https://docs.fedoraproject.org/en-US/quick-docs/using-kubernetes-kubeadm/
+Default systemd-resolved stub DNS does more harm than good. Fortunately it can
+be disabled using above guide:
+
+```shell
+sudo mkdir -p /etc/systemd/resolved.conf.d/
+sudo cat <<EOF | sudo tee /etc/systemd/resolved.conf.d/stub-listener.conf
+[Resolve]
+DNSStubListener=no
+EOF
+sudo systemctl restart systemd-resolved
+```
+After restart you should look into your `/etc/resolv.conf` - it should again contain normal
+DNS entry `nameserver x.x.x.x` instead of pointer to resolved stub dns at 127.0.0.1:53
+

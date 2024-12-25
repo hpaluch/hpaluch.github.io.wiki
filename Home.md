@@ -31,7 +31,7 @@ Here shall be published my tips manuals and tutorials.
 * [[VanillaOS]]
 * [[Yocto]] - Yocto project (alternative to Buildroot)
 * [[XFCE]]
-* [[Fedora]] [[Fedora I3]]
+* [[Fedora]] [[Fedora I3]] [[Fedora k8s]]
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
