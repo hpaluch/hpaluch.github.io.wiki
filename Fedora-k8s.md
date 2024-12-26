@@ -114,7 +114,10 @@ E1225 14:21:08.871515       1 scraper.go:149] "Failed to scrape node" \
                             err="request failed, status: \"403 Forbidden\"" node="fed-k8s.example.com"
 ```
 
-# Auditing API Server
+# Auditing API Server (dit not help)
+
+> It was "red hering" - because 403 Forbidden was returned by Kubelet instead of API Server(!).
+> Please skip to next section for fix...
 
 > [!CAUTION]
 > You can easily crash API server and make your whole k8s totally unusable!
@@ -232,6 +235,8 @@ tcp        0      0 10.244.0.1:54188        10.244.0.212:10250      TIME_WAIT   
 tcp6       0      0 :::10250                :::*                    LISTEN      824/kubelet
 tcp6       0      0 192.168.122.92:10250    10.244.0.212:54492      ESTABLISHED 824/kubelet
 ```
+
+# Fix for metrics 403 Forbidden
 
 Kubelet is standalone process that manages containers:
 ```
