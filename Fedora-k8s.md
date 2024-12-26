@@ -2,8 +2,16 @@
 
 Single node k8s on Fedora 41.
 
+[[files/Kubernetes-Dashboard-1024.png|alt=K8s Web Dashboard]]
+
 Generally I followed official guide on: https://docs.fedoraproject.org/en-US/quick-docs/using-kubernetes-kubeadm/
 with following exceptions.
+
+> [!WARNING]
+> I recommend using "short" hostname in system - without domain! RedHat in the past
+> used FQDN in hostname which causes sometimes problems - some components are too smart and
+> strip everything after `.` in hostname but some not - it typically creates problem that
+> something matching hostname does not work properly.
 
 Added metrics server from: https://devopscube.com/setup-kubernetes-cluster-kubeadm/
 using:
@@ -90,10 +98,8 @@ $ kubectl describe po nginx-deployment-7c79c4bf97-2h4bs
 ```
 
 Googling revealed page: https://devops.stackexchange.com/questions/14891/cni0-already-has-an-ip-address
-Tried:
-```shell
-sudo ip link delete cni0 type bridge
-```
+There is tip to use `sudo ip link delete cni0 type bridge` but I rather recommend rebooting system
+(deleteing bridge will cause other issues when creating containers)...
 
 And that helped - hoping that it was only transient bug.
 
@@ -227,13 +233,13 @@ tcp6       0      0 :::10250                :::*                    LISTEN      
 tcp6       0      0 192.168.122.92:10250    10.244.0.212:54492      ESTABLISHED 824/kubelet
 ```
 
-Kubelet is standalone process:
+Kubelet is standalone process that manages containers:
 ```
 /usr/bin/kubelet --bootstrap-kubeconfig=/etc/kubernetes/bootstrap-kubelet.conf --kubeconfig=/etc/kubernetes/kubelet.conf --fail-swap-on=false --pod-manifest-path=/etc/kubernetes/manifests --cluster-dns=10.96.0.10 --cluster-domain=cluster.local --authorization-mode=Webhook --client-ca-file=/etc/kubernetes/pki/ca.crt --cgroup-driver=systemd --container-runtime-endpoint=unix:///var/run/crio/crio.sock --pod-infra-container-image=registry.k8s.io/pause:3.9
 ```
 
 And that's exactly difference between Ubuntu (where it works) and Fedora - the
-`--authorization-mode=Webhook` (Ubuntu is simply omitting this argument)...  On
+`--authorization-mode=Webhook` (Ubuntu is simply omitting this argument switching to default `AlwaysAllow`)...  On
 https://serverfault.com/a/1166711 there is recommendation to replace
 `--authorization-mode=Webhook` with `-authorization-mode=AlwaysAllow`, but it
 is strongly discouraged for production (not my case :-)
@@ -244,6 +250,168 @@ Resulting change in `/etc/systemd/system/kubelet.service.d/override.conf`
 Environment="KUBELET_AUTHZ_ARGS=--authorization-mode=AlwaysAllow --client-ca-file=/etc/kubernetes/pki/ca.crt"
 ```
 
-And `sudo systemctl restart kubelet` - and rather restart whole system...
+And `sudo systemctl daemon-reload && sudo systemctl restart kubelet` - or rather restart whole system...
 
+Once metrics works you can use for example these commands (it make take several minutes before
+1st metrics data come):
+
+```shell
+$ kubectl top nodes
+
+NAME       CPU(cores)   CPU%   MEMORY(bytes)   MEMORY%   
+fed-k8s2   137m         6%     1087Mi          27%  
+
+$ kubectl top pods -A 
+
+NAMESPACE      NAME                               CPU(cores)   MEMORY(bytes)   
+kube-flannel   kube-flannel-ds-j9ksd              8m           43Mi            
+kube-system    coredns-76f75df574-k4tbs           2m           12Mi            
+kube-system    coredns-76f75df574-zsdwh           2m           56Mi            
+kube-system    etcd-fed-k8s2                      15m          65Mi       
+...
+```
+
+# Installing web dashboard
+
+K8s includes "Dashboard UI" - we will more or less follow:
+https://kubernetes.io/docs/tasks/access-application-cluster/web-ui-dashboard/
+to install it:
+
+```shell
+sudo dnf install helm
+helm repo add kubernetes-dashboard https://kubernetes.github.io/dashboard/
+helm upgrade --install kubernetes-dashboard \
+    kubernetes-dashboard/kubernetes-dashboard \
+    --create-namespace --namespace kubernetes-dashboard
+# poll command below until all PODs are "Running"
+kubectl get pod -n kubernetes-dashboar
+```
+
+To access Dashboard you have to create temporary proxy using:
+```shell
+kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard-kong-proxy 8443:443
+```
+
+However it will forward only from `localhost`. You have to choices to connect:
+
+1. create SSH tunnel - Adding to appropriate entry in  `~/.ssh/config`
+   line: `LocalForward 127.0.0.1:8443 127.0.0.1:8443`,
+   then logged to my K8s node and run above command
+2. or install on your Workstation K8s `kubectl` that has Proxy capability
+
+To test later option I did:
+- query on your k8s server `kubectl` version:
+  ```shell
+  # run on k8s server:
+
+  $ kubectl version
+
+  Client Version: v1.29.11
+  Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
+  Server Version: v1.29.12
+  ```
+
+- now install on your Workstation kubectl following
+  https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/#install-kubectl-binary-with-curl-on-linux
+- but remember to replace `v1.29.0`  in URL below with version matching your k8s deployment.
+
+  ```shell
+  # run on Workstation
+
+  mkdir -p ~/bin
+  curl -fL -o ~/bin/kubectl  https://dl.k8s.io/release/v1.29.0/bin/linux/amd64/kubectl
+  ~/bin/kubectl version
+
+  Client Version: v1.29.0
+  Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
+  The connection to the server localhost:8080 was refused - did you specify the right host or port?
+  ```
+- to be able to access our K8s server we need to copy `~/.kube/config` from k8s server
+  to Workstation using:
+  ```shell
+  # run on Workstation
+  mkdir -p ~/.kube
+  scp IP_OF_YOUR_K8S_SERVER:.kube/config ~/.kube/
+  ```
+- when you run again `kubectl` on your workstation it should also report server version,
+  for example:
+  ```shell
+  # run on Workstation
+
+  $ kubectl version
+
+  Client Version: v1.29.0
+  Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
+  Server Version: v1.29.12
+  ```
+- now run on your Workstation tunnel command:
+  ```shell
+  # run on Workstation
+  kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard-kong-proxy 8443:443
+  ```
+- and run browser on your Workstation with URL:  https://127.0.0.1:8443/
+- you should get advice how to generate token
+  ```shell
+  # run on any Node: workstation or k8s server:
+  kubectl -n NAMESPACE create token SERVICE_ACCOUNT
+  ```
+- we know namespace but not `SERVICE_ACCOUNT`
+- we have to follow https://github.com/kubernetes/dashboard/blob/master/docs/user/access-control/creating-sample-user.md
+  to create `admin-user` with `cluster-admin` role:
+
+Create `ui-admin-user.yaml` with contents:
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: admin-user
+  namespace: kubernetes-dashboard
+```
+
+And apply it with: `kubectl apply -f ui-admin-user.yaml`
+
+Now verify that ClusterRole named `cluster-admin` exists:
+```shell
+$ kubectl get clusterrole -A cluster-admin
+
+NAME            CREATED AT
+cluster-admin   2024-12-26T07:30:51Z
+```
+
+Create file `ui-admin-binding.yaml` with contents:
+```yaml
+piVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: admin-user
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+- kind: ServiceAccount
+  name: admin-user
+  namespace: kubernetes-dashboard
+```
+And apply it with `kubectl apply -f ui-admin-binding.yaml`
+
+Finally we can generate token:
+
+```shell
+kubectl -n kubernetes-dashboard create token admin-user
+```
+
+On your browser paste this very looong token to textbox line `Bearer token *`
+(it is easy to overlook it - it does not look like textbox - but like
+horizontal line!).
+
+Now you will be greeted with Web-UI - but please note that you have to select
+proper Namespace on left-top corner or `All namespaces` to list objects in all
+namespaces.
+
+Now you should see similar view as on top of this page:
+
+[[files/Kubernetes-Dashboard-1024.png|alt=K8s Web Dashboard]]
+
+And that's it!
 
