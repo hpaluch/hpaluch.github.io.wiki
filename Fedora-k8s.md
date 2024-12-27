@@ -297,9 +297,9 @@ To access Dashboard you have to create temporary proxy using:
 kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard-kong-proxy 8443:443
 ```
 
-However it will forward only from `localhost`. You have to choices to connect:
+However it will forward only from `localhost`. You have two choices to connect:
 
-1. create SSH tunnel - Adding to appropriate entry in  `~/.ssh/config`
+1. create SSH tunnel from Workstation to K8s server - adding to appropriate entry in  `~/.ssh/config`
    line: `LocalForward 127.0.0.1:8443 127.0.0.1:8443`,
    then logged to my K8s node and run above command
 2. or install on your Workstation K8s `kubectl` that has Proxy capability
