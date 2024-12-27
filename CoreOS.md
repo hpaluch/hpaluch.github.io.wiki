@@ -48,7 +48,7 @@ Similar to [[MicroOS]] - minimal distribution for containers.
 > - there are issues to making firewall work properly with containers so both teams simply
 >   say that firewall is not needed (which is rubbish excuse)
 > For MicroOS see:
-> - https://forums.opensuse.org/t/no-firewall-in-aeon-microos/168791/5 
+> - https://forums.opensuse.org/t/no-firewall-in-aeon-microos/168791/5
 > - https://bugzilla.opensuse.org/show_bug.cgi?id=1213627).
 > For FCOS see:
 > - https://github.com/coreos/fedora-coreos-tracker/issues/467
@@ -63,7 +63,7 @@ Trying under Proxmox:
 ```shell
 curl -fLOJ https://builds.coreos.fedoraproject.org/prod/streams/stable/builds/39.20240309.3.0/x86_64/fedora-coreos-39.20240309.3.0-qemu.x86_64.qcow2.xz
 xz -d fedora-coreos-39.20240309.3.0-qemu.x86_64.qcow2.xz
-qemu-img info fedora-coreos-39.20240309.3.0-qemu.x86_64.qcow2 
+qemu-img info fedora-coreos-39.20240309.3.0-qemu.x86_64.qcow2
 
 
 image: fedora-coreos-39.20240309.3.0-qemu.x86_64.qcow2
@@ -145,7 +145,7 @@ To create "Ignition" configuration we have to:
   ```
 - next note public ssh key (in .pub) file, in my case:
   ```
-  cat ~/.ssh/id_ed25519_coreos.pub 
+  cat ~/.ssh/id_ed25519_coreos.pub
 
   ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKBZD2p///I6TSpWPz5GZd+RFSqC6T5+81cdo5S7LhA4 hpaluch@zotac
   ```
@@ -367,6 +367,10 @@ Deployments:
 
 To apply changes you have to run `sudo systemctl reboot` (same as in [[MicroOS]]).
 
+Appending GRUB parameters:
+- I want to add `nomedest` so console will stay in sane (low) resolution
+- can be done with command: `rpm-ostree kargs --append=nomodeset`, while
+  you can use `rpm-ostree kargs` to see current kernel argumentes.
 
 ## Run normally containers
 
@@ -377,6 +381,23 @@ TODO:
 - github source (asciidoc): https://github.com/coreos/fedora-coreos-docs/
 - interesting problem and solution: https://github.com/coreos/bugs/issues/2068
 - again firewall
+- WordPress example on:
+  - https://major.io/p/quadlets-replace-docker-compose/
+  - https://github.com/major/quadlets-wordpress
+  - but see Bugs section below (project is OK, but FCOS has bug...)
+  - I submitted PR to fix bugs on FCOS 41: https://github.com/major/quadlets-wordpress/pull/2
+  - merged :-)
+
+# Bugs
+
+While trying https://github.com/major/quadlets-wordpress found that user
+services did not start, because `systemctl is-active network-online.target`
+returned `inactive`.  Fixed with `sudo systemctl enable --now iscsi`.
+
+Reported as bug on: https://github.com/coreos/fedora-coreos-tracker/issues/1855
+
+But it is strange (`is-active` means "is running" which may have several
+meanings).
 
 # Resources
 
