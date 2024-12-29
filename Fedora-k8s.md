@@ -13,8 +13,15 @@ with following exceptions.
 > strip everything after `.` in hostname but some not - it typically creates problem that
 > something matching hostname does not work properly.
 
-Added metrics server from: https://devopscube.com/setup-kubernetes-cluster-kubeadm/
-using:
+Added metrics server, variant 1 using workaround from https://github.com/kubernetes-sigs/metrics-server/issues/1221:
+```shell
+# tested on k8s v1.32
+sudo dnf install helm
+helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+helm install metrics-server metrics-server/metrics-server --set args="{--kubelet-insecure-tls}" -n kube-system
+```
+
+Variant 2 - troublesome: Added metrics server from: https://devopscube.com/setup-kubernetes-cluster-kubeadm/ using:
 ```shell
 curl -fLO https://raw.githubusercontent.com/techiescamp/kubeadm-scripts/main/manifests/metrics-server.yaml
 kubectl apply -f metrics-server.yaml 
@@ -38,19 +45,19 @@ spec:
         app: nginx
     spec:
       containers:
-      - name: nginx
-        image: nginx:latest
-        ports:
-        - containerPort: 80
+        - name: nginx
+          image: nginx:latest
+          ports:
+          - containerPort: 80
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: nginx-service
 spec:
-  selector: 
+  selector:
     app: nginx
-  type: NodePort  
+  type: NodePort
   ports:
     - port: 80
       targetPort: 80
@@ -419,4 +426,8 @@ Now you should see similar view as on top of this page:
 [[files/Kubernetes-Dashboard-1024.png|alt=K8s Web Dashboard]]
 
 And that's it!
+
+# Monitoring with Prometheus + Grafana
+
+I just followed guide on https://medium.com/@muppedaanvesh/a-hands-on-guide-to-kubernetes-monitoring-using-prometheus-grafana-%EF%B8%8F-b0e00b1ae039
 
