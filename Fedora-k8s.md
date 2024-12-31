@@ -5,7 +5,8 @@ Single node k8s on Fedora 41.
 [[files/Kubernetes-Dashboard-1024.png|alt=K8s Web Dashboard]]
 
 Generally I followed official guide on: https://docs.fedoraproject.org/en-US/quick-docs/using-kubernetes-kubeadm/
-with following exceptions.
+with few exceptions. Please read detailed setup guide
+on: https://github.com/hpaluch/k8s-wordpress/blob/master/README.md#setup-k8s-with-kubeadm-on-fedora-41
 
 > [!WARNING]
 > I recommend using "short" hostname in system - without domain! RedHat in the past
