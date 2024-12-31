@@ -78,24 +78,27 @@ To quickly test your k8s cluster we will combine these resources:
 - first create Deployment (Pod with containers) with:
 
   ```shell
-kubectl create deployment hello-deploy \
+  kubectl create deployment hello-deploy \
      --image=registry.k8s.io/e2e-test-images/agnhost:2.39 \
      -- /agnhost netexec --http-port=8080
   ```
 
 - we can query status with:
+
   ```shell
-$ kubectl get deployment
-
-NAME               READY   UP-TO-DATE   AVAILABLE   AGE
-hello-deploy       1/1     1            1           24s
-
-$ kubectl get pod
-NAME                              READY   STATUS    RESTARTS   AGE
-hello-deploy-594d4494b5-kdf2c     1/1     Running   0          89s
+  $ kubectl get deployment
+  
+  NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+  hello-deploy       1/1     1            1           24s
+  
+  $ kubectl get pod
+  NAME                              READY   STATUS    RESTARTS   AGE
+  hello-deploy-594d4494b5-kdf2c     1/1     Running   0          89s
   ```
+
 - status must be `Running`
 - now we have to expose our Pod with containers using `NodePort` Service:
+
   ```shell
   kubectl expose deployment hello-deploy --type=NodePort --name=hello-svc --port 8080
   ```
@@ -111,14 +114,16 @@ To access our Pod we need 2 pieces:
 
 For IP address of any node
 - we can use this command:
+
   ```shell
-  kubectl get nodes -o wide
+  $ kubectl get nodes -o wide
   NAME                 STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION           CONTAINER-RUNTIME
   kind-control-plane   Ready    control-plane   63m   v1.32.0   172.18.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.12.6-200.fc41.x86_64   containerd://1.7.24
   kind-worker          Ready    <none>          63m   v1.32.0   172.18.0.4    <none>        Debian GNU/Linux 12 (bookworm)   6.12.6-200.fc41.x86_64   containerd://1.7.24
   kind-worker2         Ready    <none>          63m   v1.32.0   172.18.0.3    <none>        Debian GNU/Linux 12 (bookworm)   6.12.6-200.fc41.x86_64   containerd://1.7.24
   kind-worker3         Ready    <none>          63m   v1.32.0   172.18.0.5    <none>        Debian GNU/Linux 12 (bookworm)   6.12.6-200.fc41.x86_64   containerd://1.7.24
   ```
+
 - we can use any address from `INTERNAL_IP` column - but preferably avoid one with `control-plane`
   role (in `ROLES`) column.
 - so I will use `172.18.0.4`
@@ -196,6 +201,26 @@ Top-level containers are available via `docker`
 - note that `crictl` is abstract CLI above any container runtime (compatible with standard CRI).
   In above example it uses `containerd` "runtime" to run containers.
 
+# Optional: metrics server
+
+To have working commands `kubectl top nodes` and `kubectl top pods` we have to install
+metrics-server - tested my guide [[Fedora k8s]] - helm variant:
+
+```shell
+sudo dnf install helm
+helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+helm install metrics-server metrics-server/metrics-server --set args="{--kubelet-insecure-tls}" -n kube-system
+```
+Poll `kubectl get pod -n kube-system` until Pod `metrics-server-xxxxxx`
+has status `Running` and READY `1/1`.
+
+After around 15 seconds these commands should work:
+```shell
+kubectl top nodes
+kubectl top pods
+```
+
+In case of pods you can append `-A` for all namespaces or `-n NAME` for specific namespace of NAME.
 
 # Optional: Using Cilium
 
