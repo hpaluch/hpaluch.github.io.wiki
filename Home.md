@@ -274,6 +274,7 @@ Here shall be published my tips manuals and tutorials.
   * [[ApacheCloudStack]]
 
 * Webapps
+  * [[NextJS]] comments on React and Next.js tutorial from Vercel (how to run local PostgreSQL db on Fedora)
   * [[Ruby on Rails]]
   * [[Vue]]
   * [[SymphonyCMS]]
