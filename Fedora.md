@@ -70,7 +70,7 @@ Have to install these RPMs:
 dnf install git-lfs java-17-openjdk-headless \
     make libxslt tidy docbook5-schemas \
     docbook5-style-xsl xml-common \
-    docbook-dtds docbook-style-xsl docbook5-style-xsl 
+    docbook-dtds docbook-style-xsl docbook5-style-xsl
 ```
 
 Controversial:
@@ -86,7 +86,7 @@ cd ~/projects
 git clone https://git.linuxfromscratch.org/lfs.git lfs-git
 cd lfs-git/
 make book
-# TODO: warning: 
+# TODO: warning:
 # stylesheets/lfs-xsl/lfs-l10n.xml:2: warning: failed to load external entity "http://cdn.docbook.org/release/xsl-nons/current/common/l10n.dtd"
 # l:i18n SYSTEM "http://cdn.docbook.org/release/xsl-nons/current/common/l10n.dtd"
 # above is include in: docbook-style-xsl
@@ -254,6 +254,17 @@ bar {
     swaybar_command waybar
 }
 ```
+
+To use Windows fonts with hinting I have to set:
+```shell
+gsettings set org.gnome.desktop.interface font-name  'Verdana 11'
+gsettings set org.gnome.desktop.interface font-rendering 'manual'
+gsettings set org.gnome.desktop.interface font-antialiasing 'none'
+gsettings set org.gnome.desktop.interface document-font-name 'Verdana 11'
+```
+
+Most of these settings can be set with `gnome-tweaks`, but it will install lot
+of dependencies under Sway which I want to avoid.
 
 # SELinux - recovery
 
@@ -426,7 +437,7 @@ Quick-example - execsnoop:
 
 ```
 7.251   0     sshd             20692   790       0 /usr/sbin/sshd -D -R
-7.418   0     unix_chkpwd      20694   20692     0  fadmin 
+7.418   0     unix_chkpwd      20694   20692     0  fadmin
 7.525   1000  bash             20696   20695     0 /bin/bash
 7.529   1000  id               20697   20696     0 /usr/bin/id -un
 7.533   1000  hostnamectl      20699   20698     0 /usr/bin/hostnamectl --transient
@@ -440,7 +451,7 @@ Quick-example - execsnoop:
 7.757   1000  grepconf.sh      20708   20696     0 /usr/libexec/grepconf.sh -c
 7.760   1000  grep             20709   20708     0 /usr/bin/grep -qsi ^COLOR.*none /etc/GREP_COLORS
 7.766   1000  cat              20711   20710     0 /usr/bin/cat /dev/null /etc/debuginfod/elfutils.urls
-7.766   1000  tr               20712   20710     0 /usr/bin/tr \n  
+7.766   1000  tr               20712   20710     0 /usr/bin/tr \n
 7.771   1000  locale           20714   20713     0 /usr/bin/locale
 7.774   1000  sed              20715   20696     0 /usr/bin/sed -r -e s/^[[:blank:]]*([[:upper:]_]+)=([[:print:][:digit:]\._-]+|"[[:print:][:digit:]\._-]+")/export \1=\2/;t;d /etc/locale.conf
 7.781   1000  readlink         20717   20716     0 /usr/bin/readlink /proc/20696/exe
@@ -457,7 +468,7 @@ from `/etc/profile.d/color*.sh`
 
 Or DNS request latencies (latencies of calls like `gethostbyname` and similar)
 ```shell
-sudo /usr/share/bcc/tools/gethostlatency 
+sudo /usr/share/bcc/tools/gethostlatency
 TIME      PID     COMM                  LATms HOST
 19:33:46  21122   lynx                   4.92 www.google.com
 19:33:46  21123   lynx                   2.85 www.google.com
@@ -506,7 +517,7 @@ kernel: nouveau 0000:06:00.0: Direct firmware load for nouveau/nva8_fuc084d fail
 Unfortunately package `nvidia-gpu-firmware-20240410-1.fc40.noarch` does not provide it. I have
 to grab it from Gentoo at least these files:
 ```
-$ ls -l /lib/firmware/nouveau/nva8_fuc084 
+$ ls -l /lib/firmware/nouveau/nva8_fuc084
 
 lrwxrwxrwx. 1 root root 8 May  8 17:09 /lib/firmware/nouveau/nva8_fuc084 -> nva3_bsp
 ```
@@ -539,12 +550,12 @@ other codecs...
 When you insert new disk with LVM (after Fedora install) its PVs/VGs will be not visible:
 ```shell
 # pvs
-  PV         VG     Fmt  Attr PSize    PFree   
+  PV         VG     Fmt  Attr PSize    PFree
   /dev/sdb3  vgs350 lvm2 a--  <296.09g <237.29g
 
 # pvs -A
 
-  PV         VG      Fmt  Attr PSize    PFree   
+  PV         VG      Fmt  Attr PSize    PFree
   /dev/sda3  pveiron lvm2 a--    <2.00t 1005.00g
   /dev/sdb3  vgs350  lvm2 a--  <296.09g <237.29g
 ```
@@ -552,19 +563,19 @@ When you insert new disk with LVM (after Fedora install) its PVs/VGs will be not
 Solution is described here: https://github.com/coreos/fedora-coreos-tracker/issues/1517
 and here: https://serverfault.com/questions/1109273/why-is-pvscan-skipping-my-devices
 ```shell
-$ lvmdevices 
+$ lvmdevices
 
   Device /dev/sdb3 IDTYPE=sys_wwid IDNAME=t10.ATA_ST3320620AS_5QF3SLHZ DEVNAME=/dev/sdb3 PVID=sVTrqaiJNJmu3UfcBxwazy5BX6fAyWqC PART=3
 
 $ lvmdevices --adddev /dev/sda3
 $ pvs
 
-  PV         VG      Fmt  Attr PSize    PFree   
+  PV         VG      Fmt  Attr PSize    PFree
   /dev/sda3  pveiron lvm2 a--    <2.00t 1005.00g
   /dev/sdb3  vgs350  lvm2 a--  <296.09g <237.29g
 $ vgs
 
-  VG      #PV #LV #SN Attr   VSize    VFree   
+  VG      #PV #LV #SN Attr   VSize    VFree
   pveiron   1  55   0 wz--n-   <2.00t 1005.00g
   vgs350    1   2   0 wz--n- <296.09g <237.29g
 
@@ -590,3 +601,23 @@ sudo systemctl restart systemd-resolved
 After restart you should look into your `/etc/resolv.conf` - it should again contain normal
 DNS entry `nameserver x.x.x.x` instead of pointer to resolved stub dns at 127.0.0.1:53
 
+# Budgie desktop
+
+Fedora Spin called "Budgie" includes GNOME applications with familiar Windows-like interface
+(normal taskbar, normal application menu with categories). So Budgie replaces just `gnome-shell`,
+but not GNOME applications.
+
+Here are some notes:
+- tested on Fedora 41 - `Fedora-Budgie-Live-x86_64-41-1.4.iso`
+- Budgie currently uses X11, but they want to make it Wayland only in future,
+  from https://buddiesofbudgie.org/blog/state-of-the-budgie-2024
+
+  >  Budgie 10.10 will be Wayland-only.
+
+- so we have to enjoy short time while Budgie is stable and smooth on X11...
+- do not hide scrollbars:
+  ```shell
+  $ gsettings set org.gnome.desktop.interface overlay-scrolling false
+  $ /usr/bin/gtk-query-settings | fgrep overlay
+              gtk-overlay-scrolling: FALSE
+  ```
