@@ -335,3 +335,18 @@ Example usage:
 http_proxy.sh curl -fsS -D - -o /dev/null https://www.google.com
 ```
 
+# Virtio OpenGL
+
+To enable Virtio GL 3D graphics there is one hidden requirement - service `virtnodedevd.service`
+used to enumerate hardware (including GPU cards) on Host. You have to install it with:
+```shell
+zypper in libvirt-daemon-driver-nodedev
+```
+
+And reboot. After reboot verify that following command returns non-empty list and no error:
+```shell
+virsh nodedev-list
+```
+
+Only then you will be able to select your GPU backend (if fulfills additional requirements).
+
