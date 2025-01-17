@@ -47,6 +47,22 @@ How to stop automount (I have several disks with lot of volumes, so it is really
     ```
   - and then call as root `dconf update`
 
+# Fedora 41 GNOME tweaks
+
+All extensions are disabled by default(!).
+
+You have to enable them with:
+```shell
+gsettins set org.gnome.shell disable-user-extensions false
+```
+
+Also extensions are no longer managed in "Tweaks" app, you need to install:
+```shell
+sudo dnf install gnome-extensions-app
+```
+And run `Extensions` app.
+
+
 # Fedora 39 GNOME tweaks
 
 Always install at least these tools:
@@ -220,4 +236,51 @@ Warning! Also GDM login manager will suspend your computer - even if you are not
   sudo -u gdm dbus-run-session gsettings list-recursively org.gnome.settings-daemon.plugins.power | grep sleep
   ```
 
+
+# How works GDM
+
+GDM *was* Gnome displapy Manager (GUI Login). However if you look into source you will find that it is nearly empty - no GUI, no
+login dialog.
+
+Once you look into process list it will become clear: you will find gnome-session (still no GUI at all) and `gnome-shell`!
+So to summarize:
+- gnome-shell is used to run both GNOME Interface
+- to run Login (or Unlock or other) interface (former task of GDM).
+
+So basically GDM now just run `gnome-shell` in `gdm` mode.
+- most of source is written in GJS (GNOME JavaScript) - see https://gjs.guide/guides/gjs/intro.html
+
+Example:
+- when you run `gnome-shell --list-modes`
+- it will call `resource:///org/gnome/shell/ui/listModes.js`
+- source is under `gnome-shell-47.2/js/ui/sessionMode.js`
+
+Are you curious from where come `Not listed?` (text on GDM User list)
+- it is in `gnome-shell-47.2/js/gdm/loginDialog.js`
+
+BTW its GUI does NOT use GTK (or other library) directly, but there is so called "St Widgets" library,
+and that uses Clutter which is more or less OpenGL rendering (!)  library:
+- clutter - "An OpenGL based 'interactive canvas' library"
+- Mutter which is "Mutter is a Wayland display server and X11 window manager and compositor library"
+- Cogl (also under Mutter) - "hardware acceleration abstraction library used to simplify usage of OpenGL pipelines"
+
+If you want to find more here is nice picture:
+- https://gjs.guide/extensions/overview/architecture.html
+
+Quote:
+
+> Unlike most GNOME applications, Mutter and GNOME Shell are both built on the Clutter toolkit which is more abstract than GTK.
+> 
+> Clutter widgets are called Actors and have all the basic properties and signals you would expect from a base widget. Actors can contain other actors using several layout managers and have built-in support for animations and other effects.
+> 
+> St builds on Clutter to provide more complex widgets like buttons, icons, text entries and scrollable areas. It also adds support for CSS so the style of widgets can be changed programmatically or from a stylesheet.
+
+To understand Wayland you also need to touch Mutter
+- https://gitlab.gnome.org/GNOME/mutter
+
+> When used as a Wayland display server, it runs on top of KMS and libinput. It implements the compositor side of the Wayland core protocol as well as various protocol extensions. It also has functionality related to running X11 applications using Xwayland.
+>
+> It contains functionality related to, among other things, window management, window compositing, focus tracking, workspace management, keybindings and monitor configuration.
+>
+> Internally it uses a fork of Cogl, a hardware acceleration abstraction library used to simplify usage of OpenGL pipelines, as well as a fork of Clutter, a scene graph and user interface toolkit.
 
