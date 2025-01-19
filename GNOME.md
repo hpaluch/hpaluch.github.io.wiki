@@ -1,11 +1,56 @@
 # GNOME
 
-GNOME 3+ is most psychopatic GUI ever seen.
+GNOME 3 (or later) is most controversial GUI ever seen. GNOME developers have their own
+view how people should use UI denying any customizations (only possible with Extensions).
 
-Why? Because you have exactly ONE way how to do things. Any different opinion
-is strictly forbidden, humiliated and punished to all available extent.  You
-have to resort to 3rd party extensions or tweaks to have freedom of choice - if
-such extension exists.
+If you plan to use plain GNOME you need to understand several important shortcuts:
+- NOTE: Win key is often referenced as "Super" key in docs.
+
+Running new application
+- Win+A - will open application search - you have type something (for example `term`) and than
+  click on Terminal app to run it.
+- if you know command name (for example `terminator`) you can press Alt-F2 and type command name
+  to run (this shortcut is one of few from very old GNOME versions).
+
+Running application from dash (dash does NOT need to be visible)
+  - Win+1 - will run 1st application on Dash - if it is Firefox, it will run Firefox
+  - Win+2 - will run 2nd application from Dash, etc...
+
+Creating new Window:  If application is already running it will only focus you to existing application!
+- if you want to create new Window it is application specific:
+- File manager "File" - Ctrl-N
+- ptyxis (Default terminal in Fedora 41+)
+  - Ctrl-Shift-N - new Window
+  - Ctrl-Shift-T - new Tab
+
+Workspaces you can use:
+- you will see workspaces at left-top corner:
+- long dash is active workspace
+- circle is inactive workspace
+- there is always one empty last workspace. There is no shortcut to create new workspace (!)
+  Group of empty workspace is automatically reduced to single empty workspace.
+- Win+PageUp/Down to switch to next/previous
+- if you accidentally created application in wrong workspace you
+  can move it with additional Shift key, so:
+  - Shift+Win+PageUp/Down
+
+Cycling application windows:
+- Alt-Tab (from MS Windows) will cycle all applications (across all workspaces)
+   but NOT multiple Windows of same application(!)
+- to cycle Windows of *current* application you can use Alt-\` (but NOT other applications)
+- to cycle across all Applications and Windows in *current* workspace  Alt-Esc
+
+Bonus - screencast (Video screen recording)
+- press Ctrl-Alt-Shift-R - small dialog will appear (region or whole Screen).
+  WARNING! On Fedora 42 Rawhide `Window` option was not available
+- you will see recording status at right-top screen.
+- to stop recording click on Red recording icon on top-right (it should be possible
+  to stop it also with pressing Ctrl-Alt-Shift-R again, but it did not work in my case).
+- video will be stored under `~/Videos/Screencasts`
+
+See
+- https://wiki.gnome.org/Design/OS/KeyboardShortcuts
+- https://help.gnome.org/users/gnome-help/stable/shell-keyboard-shortcuts.html.en
 
 # Common GNOME tweaks
 
