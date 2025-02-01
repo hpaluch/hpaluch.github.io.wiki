@@ -30,6 +30,7 @@ Workspaces you can use:
 - there is always one empty last workspace. There is no shortcut to create new workspace (!)
   Group of empty workspace is automatically reduced to single empty workspace.
 - Win+PageUp/Down to switch to next/previous
+- Win+Wheel - cycle next/previous workspaces
 - if you accidentally created application in wrong workspace you
   can move it with additional Shift key, so:
   - Shift+Win+PageUp/Down
