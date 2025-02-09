@@ -60,3 +60,27 @@ To fix it
   ```
 - now you can safely reboot
 
+Here is output from `inxi -Gxxx` on graphics:
+```
+Graphics:
+  Device-1: NVIDIA GT218 [GeForce 210] vendor: ZOTAC driver: nouveau v: kernel
+    arch: Tesla pcie: speed: 2.5 GT/s lanes: 16 ports: active: HDMI-A-1
+    empty: DVI-I-1,VGA-1 bus-ID: 06:00.0 chip-ID: 10de:0a65 class-ID: 0300
+    temp: 43.0 C
+  Display: wayland server: Xwayland v: 24.1.4 compositor: gnome-shell
+    v: 48.alpha driver: gpu: nouveau display-ID: 0
+  Monitor-1: HDMI-A-1 model: VG249Q3A serial: R8LMTF128348 res: 1920x1080
+    dpi: 93 size: 527x296mm (20.75x11.65") diag: 604mm (23.8") modes:
+    max: 1920x1080 min: 720x400
+  API: EGL v: 1.5 hw: drv: nvidia nouveau platforms: device: 0 drv: nouveau
+    device: 1 drv: swrast gbm: drv: nouveau surfaceless: drv: nouveau wayland:
+    drv: nouveau x11: drv: nouveau
+  API: OpenGL v: 4.5 compat-v: 3.3 vendor: mesa v: 24.3.3 glx-v: 1.4
+    direct-render: yes renderer: NVA8 device-ID: 10de:0a65 display-ID: :0.0
+  Info: Tools: api: eglinfo,glxinfo x11: xdriinfo, xdpyinfo, xprop, xrandr
+```
+
+> [!WARNING]
+> Performance is poor, but it is expected (nouvau driver will never match
+> old binary drivers from NVIDIA). It is miracle that it still works.
+
