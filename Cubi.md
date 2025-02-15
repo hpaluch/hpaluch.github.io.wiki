@@ -96,6 +96,16 @@ Setup & Boot menu:
   - immediately once press DEL or F11
   - Setup should properly react
 
+# Issues
+
+PicKit3 programmer does not work in USB 3 HUBs:
+- when PicKit3 programmer is connected through USB 3 Hub (tested two hubs) it will not work.
+  Attempt to access it from MPLAB X will throw `Connection error.`
+- These 2 HUBs exhibits same problem:
+  - (bought in 2024) https://www.alza.cz/EN/alzapower-alucore-usb-a-m-to-4-usb-a-f-space-grey-d6964384.htm?o=1&setlang=en-GB
+  - (bought in 2017) https://www.alza.cz/EN/axagon-hue-s1b-usb-3-0-quattro-hub-d4953772.htm?o=1
+- Workaround: connect PicKit 3 directly to USB 3 port (tested top port on front panel).
+
 # Resources
 
 * [[FreeBSD-on-Cubi]]
