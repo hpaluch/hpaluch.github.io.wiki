@@ -99,18 +99,20 @@ Setup & Boot menu:
 # Issues
 
 PicKit3 programmer does not work:
--  Attempt to access it from MPLAB X will throw `Connection error.`
+- Attempt to access it from MPLAB X will throw `Connection error.`
 - These 2 HUBs exhibits same problem:
   - (bought in 2024) https://www.alza.cz/EN/alzapower-alucore-usb-a-m-to-4-usb-a-f-space-grey-d6964384.htm?o=1&setlang=en-GB
   - (bought in 2017) https://www.alza.cz/EN/axagon-hue-s1b-usb-3-0-quattro-hub-d4953772.htm?o=1
 - However it occurs also when connected directly to USB port if "USB Redirector" is used under KVM.
 
 There seems to be mixed causes
-- one is using "USB Redirector" under KVM.
+- USB hub is unable to provide necessary current (unless it has its own Power supply)
+- using "USB Redirector" under KVM.
 - once it happens you have to disconnect and reconnect PicKit 3 to USB port (!)
 
 If it happens you need:
-- if there is red Status LED lit permanently on PicKit3, disconnect it from USB port and reconnect.
+- if there is red Status LED lit permanently on PicKit3, disconnect it from USB port
+- reconnect PicKit3 directly to USB port on PC (do not use HUB)
 - after reconnect Status LED must be green and stay green (unless programming is in progress).
 - If you use KVM VM you have to define `USB Host passtrhough` for "Microchip" Device. So it must
   be connected to USB port, before you start VM with MPLAB
