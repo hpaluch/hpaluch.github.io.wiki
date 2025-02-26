@@ -22,7 +22,7 @@ Download:
 Installation:
 - please follow Author's Video [Installing T2 SDE Linux, 5 minutes](https://www.youtube.com/watch?v=dQee4IDoUow)
 
-> [!WARNING!]
+> [!WARNING]
 >
 > I encountered error when installing GRUB - it looks for weird target
 > `i368-ieee1275` while correct is `i386-pc`. To fix it I did:
