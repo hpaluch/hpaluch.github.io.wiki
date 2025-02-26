@@ -25,7 +25,7 @@ Installation:
 > [!WARNING]
 >
 > I encountered error when installing GRUB - it looks for weird target
-> `i368-ieee1275` while correct is `i386-pc`. To fix it I did:
+> `i386-ieee1275` while correct is `i386-pc`. To fix it I did:
 > - press Ctrl-Alt-F2 to switch to free console
 > - enter proper command to install grub: `chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda`
 > - switch back with Alt-F1 to installation
