@@ -82,3 +82,95 @@ Editing run-levels: example for `acpid` service:
 stone runlevel edit_srv acpid
 ```
 
+# Installing on BTRFS sub-volume
+
+Defult installer handles propelry only BTRFS root target, but not subvolume (I use one big BTRFS partition where
+each OS is installed into subvolume - in my example T2 Linux is installed into `T2-ROOT` subvolume).
+
+First you need to properly create and remount BTRFS *before* install (use shell on other terminal of installation CD):
+```shell
+mkfs.btrfs /dev/vdaX
+mount /dev/vdaX /mnt
+cd /mnt
+btrfs su cr T2-ROOT
+cd /
+umount /mnt
+mount -o subvol=T2-ROOT /dev/vdaX /mnt
+```
+
+Now run `install` and simply skip fdisk part (it will detect that `/mnt` is
+mounted and will proceed with installation).
+
+At grub stage you have to use above workaround to install it:
+```shell
+chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda
+```
+
+After reboot, initrd will drop into shell, because it will mount Top of BTRFS
+(not subvolume).  To continue boot you need to this in initrd shell:
+
+```shell
+umount /mnt
+mount -o subvol=T2-ROOT -t btrfs /dev/vdaX /mnt
+mount -t none -o move {,/mnt}/dev
+mount -t none -o move {,/mnt}/sys
+mount -t none -o move {,/mnt}/proc
+exec switch_root /mnt /sbin/init
+```
+
+System should continue boot - but we need to fix ramdisk and grub config:
+To fix ramdisk do this:
+- unpack ramdisk:
+  ```shell
+  cd /root
+  mkdir u
+  cd u
+  zstdcat /boot/initrd | cpio -ivm
+  ```
+- now apply this patch to `/root/u/init`:
+
+```diff
+--- init.orig	2025-02-26 16:38:07.259999994 +0100
++++ init	2025-02-26 17:32:55.000459997 +0100
+@@ -48,6 +48,7 @@
+ 
+ # get the root device, init, early swap
+ [ -e /proc/cmdline ] && cmdline="$(< /proc/cmdline)"
++rootflags="rootflags= $cmdline" rootflags=${rootflags##*rootflags=} rootflags=${rootflags%% *}
+ root="root= $cmdline" root=${root##*root=} root=${root%% *}
+ init="init= $cmdline" init=${init##*init=} init=${init%% *}
+ swap="swap= $cmdline" swap=${swap##*swap=} swap=${swap%% *}
+@@ -62,6 +63,8 @@
+     esac
+ done
+ 
++[ -n "$rootflags" ] && mountopt="$rootflags"
++
+ # diskless network root?
+ addr="${root%:*}"
+ if [ "$addr" != "$root" -o "${addr%%,*}" = "/dev/nfs" ]; then
+```
+
+Basically we will allow passing `rootflags` as mount options.
+
+Now create new ramdisk:
+```shell
+cd /root/u
+find . | cpio -ov -H crc > ../initrd2
+cd ..
+zstdmt initrd2
+cp initrd2.zst /boot
+```
+
+Finally you have to edit your `/boot/grub/grub.cfg` and in `menuentry` add subvolume name (in my case `T2-ROOT`)
+in 3 places:
+```
+# ... grub header omitted ...
+menuentry "T2/Linux" {
+	linux /T2-ROOT/boot/vmlinuz root=/dev/disk/by-uuid/KEEP_YOUR_ORIGINAL_DISK_UUID ro rootflags=subvol=T2-ROOT
+	initrd /T2-ROOT/boot/initrd2.zst
+}
+```
+
+And finally reboot - it should work.
+
