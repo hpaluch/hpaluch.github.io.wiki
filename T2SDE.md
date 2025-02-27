@@ -16,7 +16,7 @@ Download:
   ```shell
   curl -fLO https://dl.t2sde.org/binary/2025/t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.sha256
   curl -fLO https://dl.t2sde.org/binary/2025/t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.iso
-  sha256sum -c t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.sha256 
+  sha256sum -c t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.sha256
   ```
 
 Installation:
@@ -26,6 +26,8 @@ Installation:
 >
 > I encountered error when installing GRUB - it looks for weird target
 > `i386-ieee1275` while correct is `i386-pc`. To fix it I did:
+> - should be fixed in SVN revision `svn diff -c r7384` on 2025-02-09,
+>   GitHub URL: https://github.com/rxrbln/t2sde/commit/64af6b8a18f817d087c43a902ac1a6ea2adfa0b3
 > - press Ctrl-Alt-F2 to switch to free console
 > - enter proper command to install grub: `chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda`
 > - switch back with Alt-F1 to installation
