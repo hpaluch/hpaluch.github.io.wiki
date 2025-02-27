@@ -120,6 +120,37 @@ exec switch_root /mnt /sbin/init
 
 System should continue boot - but we need to fix ramdisk and grub config:
 To fix ramdisk do this:
+
+# Installing on BTRFS sub-volume: fix variant A
+
+We can now (since 2024-02-26) use latest SVN repository with enhancement -
+support for `rootflags=` parameter:
+
+- see PR for details: https://github.com/rxrbln/t2sde/pull/209
+
+```shell
+cd /root
+svn co https://svn.exactcode.de/t2/trunk t2-trunk
+cd t2-trunk/
+svn diff -c r74424 # show fix
+./t2 install -force mkinitrd
+./t2 install ipconfig # Oops! missing required dependency
+/sbin/mkinitrd
+```
+
+Example `/boot/grub/grub.cfg` entry:
+```
+# ... grub header omitted ...
+menuentry "T2/Linux" {
+	linux /T2-ROOT/boot/vmlinuz root=/dev/disk/by-uuid/KEEP_YOUR_ORIGINAL_DISK_UUID ro rootflags=subvol=T2-ROOT
+	initrd /T2-ROOT/boot/initrd
+}
+```
+
+## Installing on BTRFS sub-volume: fix variant B
+
+Deprecated - without checkout of SVN repo:
+
 - unpack ramdisk:
   ```shell
   cd /root
@@ -171,6 +202,7 @@ menuentry "T2/Linux" {
 	initrd /T2-ROOT/boot/initrd2.zst
 }
 ```
+Notice that I used temporarily different path to `initrd` (ending with `initrd2.zst`).
 
-And finally reboot - it should work.
+Finally reboot - it should work.
 
