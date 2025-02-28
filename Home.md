@@ -18,6 +18,7 @@ Here shall be published my tips manuals and tutorials.
 * [[VoidLinux]]
 * [[KDE]]
 * [[GNOME]] [[DBus]]
+* [[Linux on Desktop]]
 * [[Wayland]]
 * [[MicroOS]]
 * [[CoreOS]]
