@@ -21,17 +21,46 @@ Download:
 
 Installation:
 - please follow Author's Video [Installing T2 SDE Linux, 5 minutes](https://www.youtube.com/watch?v=dQee4IDoUow)
+- or quick install guide on: https://t2sde.org/documentation/installintro.html
 
-> [!WARNING]
->
-> I encountered error when installing GRUB - it looks for weird target
-> `i386-ieee1275` while correct is `i386-pc`. To fix it I did:
-> - should be fixed in SVN revision `svn diff -c r7384` on 2025-02-09,
->   GitHub URL: https://github.com/rxrbln/t2sde/commit/64af6b8a18f817d087c43a902ac1a6ea2adfa0b3
-> - press Ctrl-Alt-F2 to switch to free console
-> - enter proper command to install grub: `chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda`
-> - switch back with Alt-F1 to installation
-> - more to `Continue` and press ENTER
+# Handling i386-ieee1275 error
+
+If you have above old medium you will encounter following error when installing GRUB in BIOS mode:
+```
+grub2-install: error: /usr/lib64/grub/i386-ieee1275/modinfo.sh doesn't exist. Please specify --target or --directory.
+```
+
+There are 2 ways how to fix it:
+
+Option A (short):
+- run this command on console
+  ```shell
+  chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda
+  ```
+Option B - rebuild and reinstall fixed grub:
+  - GRUB was fixed in r73844, copy on: https://github.com/rxrbln/t2sde/commit/64af6b8a18f817d087c43a902ac1a6ea2adfa0b3
+  ```shell
+  chroot /mnt /bin/bash
+  PS1="(chroot) $PS1"
+  dhclient eth0  # setup network
+  # checkout/updated to latest repo
+  cd /usr/src/t2-src/
+  svn up
+  svn diff -c r73844 # verify that GRUB fix is present
+  t2 config # just Exit - required to create config/default/ files
+  ./scripts/Build-Tools  # creates strip_wrapper
+  ./scripts/Emerge-Pkg grub2
+  # Ooops error:
+  # less /var/adm/logs/9-grub2.err
+  #/usr/src/t2-src/build/default-25-svn-generic-x86-64-nocona-linux/TOOLCHAIN/native/wrapper/x86_64-t2-linux-gnu-strip: line 9: exec: x86_64-t2-linux-gnu-strip: not foun
+d
+  # workaround:
+  ( cd /usr/bin/ &&	ln -s strip x86_64-t2-linux-gnu-strip )
+  t2 build grub2
+  ls -l /usr/sbin/grub2-install  # check date - must be today
+  # fixed: command below should finish without error
+  /usr/sbin/grub2-install /dev/vda
+  ```
 
 NOTE: It will reboot using `kexec` (Kernel Exec) mechanism to installed system,
 however `kexec` was never designed for that (`kexec` purpose is to on main
@@ -48,20 +77,21 @@ Building and installing additional packages
 - NOTE: I use latest packages from source - for experienced users only!
 - example (SVN URLs are from page https://t2sde.org/download/continue.html):
 - please see also: https://t2sde.org/kb/8/
+- WARNING! It is time consuming because I update repo to latest trunk
+- note: default config is in `/etc/SDE-CONFIG/config` you can use also `t2 config` to edit it with GUI
 
 ```shell
-# I start as non-privileged user 'user'
-mkdir -p ~/projects
-cd ~/projects
-svn co https://svn.exactcode.de/t2/trunk t2-trunk
-cd t2-trunk/
-su # enter root's password
+# run all commands as root
+# seed prepared repo - this make also keep system wide link "t2" functional:
+cd /usr/src/t2-src
+svn up
+# Upgrade strongly recommended otherwise there could be toolchain inconsistency after repo update to trunk(!):
+t2 upgrade
+# this will take lot of time and disk space!
 
-# now run these commands as root:
-./t2 config  # you can keep defaults and exit
+# eample to install btop package:
 ./t2 find btop
 ./t2 install btop
-
 # finally try to run 'btop' command...
 ```
 
