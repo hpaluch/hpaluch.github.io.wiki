@@ -93,7 +93,7 @@ t2 upgrade
 
 # eample to install btop package:
 ./t2 find btop
-./t2 install btop
+./t2 inst btop
 # finally try to run 'btop' command...
 ```
 
@@ -239,4 +239,120 @@ menuentry "T2/Linux" {
 Notice that I used temporarily different path to `initrd` (ending with `initrd2.zst`).
 
 Finally reboot - it should work.
+
+# NCDU issues
+
+> [!WARNING]
+> Work in progress (some build errors are still unresolved
+> - see https://github.com/hpaluch/t2sde/tree/hp-fix-ncdu-build
+
+NCDU is handy full-screen disk usage utility. But it is not easy to build:
+```shell
+t2 inst zig
+t2 inst ncdu # errors
+```
+
+Error is (from `/var/adm/logs/9-ncdu.err`):
+
+```
+/usr/src/t2-src/src.ncdu.250302.093025.5394/ncdu-2.0.1/build.zig:6:21: error: root source file struct 'std' has no member named 'build'
+/usr/lib/zig/std/std.zig:1:1: note: struct declared here
+Due to previous errors, no 9-ncdu.log file!
+```
+
+- similar https://github.com/hexops/mach/issues/743
+- recommended: update Zig version
+- in our case opposite problem: too old NCDU
+
+Trying:
+
+```shell
+t2 update ncdu 2.7
+t2 build ncdu
+```
+
+Hmm:
+- https://github.com/ziglang/zig/issues/5177
+
+```
+src/main.zig:66:5: error: invalid builtin function: '@setCold'
+src/ui.zig:40:5: error: invalid builtin function: '@setCold'
+src/bin_reader.zig:66:5: error: invalid builtin function: '@setCold'
+src/json_export.zig:76:9: error: invalid builtin function: '@setCold'
+src/json_import.zig:86:9: error: invalid builtin function: '@setCold'
+src/json_import.zig:136:9: error: invalid builtin function: '@setCold'
+src/bin_export.zig:121:9: error: invalid builtin function: '@setCold'
+```
+
+- https://github.com/ziglang/zig/issues/21148
+- https://github.com/ziglang/zig/issues/5177
+
+Trying:
+
+```shell
+cd src.ncdu.250302.094804.13662/ncdu-2.7/
+sed -e '/@setCold/d'
+
+for i in `fgrep -rl '@setCold' src/`;do sed -i -e '/@setCold/d' $i;done
+make
+```
+
+Another error:
+
+```
+/usr/lib/zig/std/atomic.zig:13:27: error: @fence is deprecated, use other atomics to establish ordering
+        pub const fence = @compileError("@fence is deprecated, use other atomics to establish ordering");
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/bin_export.zig:54:50: error: no field named 'Enum' in union 'builtin.Type'
+const MAX_ITEM_LEN = 2 + 11 * @typeInfo(ItemKey).Enum.fields.len;
+```
+
+Another hellish inovation:
+- https://ziggit.dev/t/typeinfo-error/5841
+
+```shell
+( cd /usr/src && svn co https://svn.exactcode.de/t2/trunk t2-cleanest )
+```
+
+next fix:
+- from https://stackoverflow.com/questions/77604505/in-zig-what-is-the-right-way-to-iterate-over-the-fields-of-an-enum
+
+  > we need to change `.Enum.` to `.@"enum"`
+
+Another innovation:
+- https://github.com/ziglang/zig/issues/11650
+
+Or here:
+- https://github.com/ziglang/zig/pull/21440
+
+# Creating install ISO
+
+> [!WARNING]
+> Work in progress - finally I resolved weird 0-glibc issue (forget to install
+> python and other mandatory packages to Host system).
+
+I plan to create `minimal` version of installation ISO from latest SVN source.
+- there are basic instructions on: https://t2sde.org/kb/3/
+- and also on handbook, page 20:  https://t2sde.org/documentation/
+
+First testing same version as installed system (25.1):
+
+```shell
+svn list https://svn.exactcode.de/t2/tags/
+cat /etc/os-release  # 25.1 in my case
+cd /usr/src
+svn co https://svn.exactcode.de/t2/tags/25.1 t2-src-25-1
+cd t2-src-25-1
+rm -rf build/
+./t2 config
+# preview list of  required packages:
+grep '^X' config/default/packages
+# NOTE: I don't know why just "./t2 install -f" does not work
+# WARNING! meson is broken and is commented out in: target/generic/pkgsel/10-bootstrap.in
+./t2 download perl perl-xml-parser python pip setuptools ninja libtool libxml autoconf
+./t2 build perl perl-xml-parser python pip setuptools ninja libtool libxml autoconf
+# only then we may call:
+./t2 build-target
+./t2 create-iso PLACEHOLDER
+````
 
