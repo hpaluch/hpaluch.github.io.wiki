@@ -33,30 +33,32 @@ grub2-install: error: /usr/lib64/grub/i386-ieee1275/modinfo.sh doesn't exist. Pl
 There are 2 ways how to fix it:
 
 Option A (short):
-- run this command on console
+- once error message appears, use Alt-F2 to switch to free console (it has advantage that while installation
+  program is running there is mounted target under `/mnt` with required `/mnt{/dev,/proc,/sys}` filesystem
+- and run this command:
   ```shell
   chroot /mnt /usr/sbin/grub2-install --target i386-pc /dev/vda
   ```
 Option B - rebuild and reinstall fixed grub:
-  - GRUB was fixed in r73844, copy on: https://github.com/rxrbln/t2sde/commit/64af6b8a18f817d087c43a902ac1a6ea2adfa0b3
+- GRUB was fixed in r73844, also in git: https://github.com/rxrbln/t2sde/commit/64af6b8a18f817d087c43a902ac1a6ea2adfa0b3
+- once error message appears, use Alt-F2 to switch to free console
   ```shell
-  chroot /mnt /bin/bash
+  chroot /mnt
   PS1="(chroot) $PS1"
   dhclient eth0  # setup network
   # checkout/updated to latest repo
-  cd /usr/src/t2-src/
+  cd /usr/src/t2-src
   svn up
   svn diff -c r73844 # verify that GRUB fix is present
   t2 config # just Exit - required to create config/default/ files
-  ./scripts/Build-Tools  # creates strip_wrapper
-  ./scripts/Emerge-Pkg grub2
+  # we have to use "install -force" to also build new deps
+  t2 install -force grub2
   # Ooops error:
   # less /var/adm/logs/9-grub2.err
-  #/usr/src/t2-src/build/default-25-svn-generic-x86-64-nocona-linux/TOOLCHAIN/native/wrapper/x86_64-t2-linux-gnu-strip: line 9: exec: x86_64-t2-linux-gnu-strip: not foun
-d
+  # ...../wrapper/x86_64-t2-linux-gnu-strip: line 9: exec: x86_64-t2-linux-gnu-strip: not found
   # workaround:
-  ( cd /usr/bin/ &&	ln -s strip x86_64-t2-linux-gnu-strip )
-  t2 build grub2
+  ( cd /usr/bin &&	ln -s strip x86_64-t2-linux-gnu-strip )
+  t2 build grub2 # now build will also install
   ls -l /usr/sbin/grub2-install  # check date - must be today
   # fixed: command below should finish without error
   /usr/sbin/grub2-install /dev/vda
