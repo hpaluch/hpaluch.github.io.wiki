@@ -125,7 +125,7 @@ t2 up
 svn info | grep Revision:
 # => Revision: 74586
 
-t2 install perl perl-xml-parser python pip setuptools ninja meson libtool libxml autoconf
+t2 install perl perl-xml-parser python python-installer setuptools pip ninja meson libtool libxml autoconf
 
 #
 # !!! Please backup your system now !!!
@@ -136,26 +136,26 @@ t2 upgrade # listed 65 packages
 
 # there were 26 broken packages
 
-ls -lrt /var/adm/logs/*.err 
+ls -lrt /var/adm/logs/*.err
 # filter out files from yesterday etc...
 
-# Hmm, meson is somehow broken a lot...
+# fix broken packages - setuptools require python-installer
+t2 build python-installer setuptools pip meson
 
-# TODO TODO
-
-# fix broken packages
-t2 install xfce4-dev-tools
-# rsync has broken download (content is some python instead of .tar.gz)
-curl -fLo download/mirror/r/rsync-3.4.1.tar.gz https://www.samba.org/ftp/rsync/src/rsync-3.4.1.tar.gz
-file download/mirror/r/rsync-3.4.1.tar.gz
-rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err
-t2 upgrade # should fix rsync
-# same for ICU
-curl -fLO https://github.com/unicode-org/icu/releases/download/release-75-1/icu4c-75_1-data.zip
-mv icu4c-75_1-data.zip download/mirror/i/
-rm download/mirror/i/icu4c-75_1-data.zip.extck-err
-t2 install zip # required by libreoffice
-t2 upgrade
+# now broken: udev, rustc (and deps)
+# udev: requires jinja2
+t2 download jinja2
+t2 build jinja2
+t2 install udev
+# now this beast:
+t2 install rustc
+# or quick:
+cd src.rustc.250303.195516.24768/rustc-1.85.0-src
+make -j1 VERBOSE=1
+rm -rf build
+make -j1
+#   Compiling libc v0.2.169
+# error[E0463]: can't find crate for `core`
 ```
 
 
