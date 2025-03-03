@@ -149,15 +149,15 @@ t2 build jinja2
 t2 install udev
 # now this beast:
 t2 install rustc
-# or quick:
-cd src.rustc.250303.195516.24768/rustc-1.85.0-src
-make -j1 VERBOSE=1
-rm -rf build
-make -j1
 #   Compiling libc v0.2.169
 # error[E0463]: can't find crate for `core`
-```
 
+# solution found on: https://stackoverflow.com/a/77852953
+# - must remove existing rust to force download of proper binary for bootstrap
+rm -rf /opt/rust
+t2 clean
+t2 build rustc
+```
 
 # Notes
 
