@@ -64,10 +64,11 @@ Option B - rebuild and reinstall fixed grub:
   /usr/sbin/grub2-install /dev/vda
   ```
 
-NOTE: It will reboot using `kexec` (Kernel Exec) mechanism to installed system,
-however `kexec` was never designed for that (`kexec` purpose is to on main
-kernel crash just boot another "safe" kernel to dump crashed kernel and halt).
-So I recommend to do full reboot later.
+NOTE: Installer will offer reboot using `kexec` (Kernel Exec) mechanism to
+installed system, however `kexec` was never designed for that (`kexec` purpose
+is to on main kernel crash just boot another "safe" kernel to dump crashed
+kernel and halt).  So I recommend to answer "No" and reboot via `shutdown -r`
+or `reboot` or halt system with `poweroff`.
 
 Example creating user `user`:
 ```shell
@@ -104,6 +105,59 @@ Just type `sway`. Most important commands:
 - Win+Arrows - focus to other Window in arrow direction
 - Win+S Win+W Win+E - will switch differnet Windows layouts
 - Win+Shift+E - Exit (must confirm Yellow mesage at the top to exit)
+
+# Upgrade T2 Linux to latest development version
+
+Here is how I'm performing upgrade, in my case:
+- installed version: 25.1 from `t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.iso` (default install - desktop)
+- wanted upgrade to latest SVN revision: 74586 (2025-03-03)
+
+I did as root:
+```shell
+( . /etc/SDE-CONFIG/config && echo $SDECFG_PKGSEL_TMPL )
+# => base-wayland   # used template
+
+( . /etc/os-release && echo $VERSION )
+# => 25.1 (2025-02-02)
+
+cd /usr/src/t2-src/
+t2 up
+svn info | grep Revision:
+# => Revision: 74586
+
+t2 install perl perl-xml-parser python pip setuptools ninja meson libtool libxml autoconf
+
+#
+# !!! Please backup your system now !!!
+#
+
+t2 upgrade # listed 65 packages
+# on 8 cores: build took 1h and 45minutes
+
+# there were 26 broken packages
+
+ls -lrt /var/adm/logs/*.err 
+# filter out files from yesterday etc...
+
+# Hmm, meson is somehow broken a lot...
+
+# TODO TODO
+
+# fix broken packages
+t2 install xfce4-dev-tools
+# rsync has broken download (content is some python instead of .tar.gz)
+curl -fLo download/mirror/r/rsync-3.4.1.tar.gz https://www.samba.org/ftp/rsync/src/rsync-3.4.1.tar.gz
+file download/mirror/r/rsync-3.4.1.tar.gz
+rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err
+t2 upgrade # should fix rsync
+# same for ICU
+curl -fLO https://github.com/unicode-org/icu/releases/download/release-75-1/icu4c-75_1-data.zip
+mv icu4c-75_1-data.zip download/mirror/i/
+rm download/mirror/i/icu4c-75_1-data.zip.extck-err
+t2 install zip # required by libreoffice
+t2 upgrade
+```
+
 
 # Notes
 
@@ -345,6 +399,8 @@ svn co https://svn.exactcode.de/t2/tags/25.1 t2-src-25-1
 cd t2-src-25-1
 rm -rf build/
 ./t2 config
+# just changed: "base" -> "Base package selection" and "Print Build-Output to terminal while building"
+
 # preview list of  required packages:
 grep '^X' config/default/packages
 # NOTE: I don't know why just "./t2 install -f" does not work
