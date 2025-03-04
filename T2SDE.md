@@ -1,13 +1,22 @@
 # T2 SDE Linux
 
 By chance - finding YT video about Wayland issues with VirGL [TESTED: Qemu VirGL - what could possibly go wrong? OpenSource Mesa 3D](https://www.youtube.com/watch?v=6VqsATmqgso)
-I found T2 Linux.
+I found "T2 SDE" Linux (which means "T2 System Development Environment".
 
 Personally I see it as something between Arch (binary packages) and Gentoo
 (build from source) and Buildroot (custom build system based on Bash). There
 are some unique features (cross-building on other system etc...)
 
 Homepage: https://t2sde.org/ - please read T2 description there.
+
+What I like on T2 SDE:
+- restoring back useful features (kernel console scrollback - see https://t2sde.org/#news-2024-12-19)
+- sensible defaults (big readable console font)
+- easy to follow source updates, single SVN repo on: https://svn.exactcode.de/t2/trunk
+- straightforward build system (Bash based)
+- lot of Linux related videos on https://www.youtube.com/@MoreReneRebe/videos
+  that resonate with my worldview (do not innovate (screw)
+  things that work well, do not remove features calling that innovation, etc...)
 
 Download:
 - go to: https://dl.t2sde.org/binary/2025/
@@ -89,6 +98,7 @@ Building and installing additional packages
 cd /usr/src/t2-src
 svn up
 # Upgrade strongly recommended otherwise there could be toolchain inconsistency after repo update to trunk(!):
+# To just quickly install few packages you can sometimes skip command below:
 t2 upgrade
 # this will take lot of time and disk space!
 
@@ -110,53 +120,91 @@ Just type `sway`. Most important commands:
 
 Here is how I'm performing upgrade, in my case:
 - installed version: 25.1 from `t2-25.1-x86-64-base-wayland-glibc-gcc-nocona.iso` (default install - desktop)
-- wanted upgrade to latest SVN revision: 74586 (2025-03-03)
+- wanted upgrade to latest SVN revision: 74596 (Tue, 04 Mar 2025)
 
 I did as root:
 ```shell
 ( . /etc/SDE-CONFIG/config && echo $SDECFG_PKGSEL_TMPL )
-# => base-wayland   # used template
+# => base-wayland   # template used for install, but do NOT use for build
 
 ( . /etc/os-release && echo $VERSION )
 # => 25.1 (2025-02-02)
 
-cd /usr/src/t2-src/
+cd /usr/src/t2-src
 t2 up
 svn info | grep Revision:
-# => Revision: 74586
+# => Revision: 74596
+
+# creates config files:
+t2 config # ensure that Target Distribution stays "(none)" and exit
+# WARNING! Selecting any other Template will mask many packages required for proper builds!
 
 t2 install perl perl-xml-parser python python-installer setuptools pip ninja meson libtool libxml autoconf
+# above command should finish without error
+ls -lrt /var/adm/logs/ # there should be no .err files
 
 #
 # !!! Please backup your system now !!!
 #
 
-t2 upgrade # listed 65 packages
-# on 8 cores: build took 1h and 45minutes
+# command below will take lot of time!
+# run from local console or using tmux
+t2 upgrade # listed 66 packages
+# on VM with: 8 cores, 16GB RAM, 48GB BTRFS on NVMe: build took 1h and 45minutes
 
 # there were 26 broken packages
-
 ls -lrt /var/adm/logs/*.err
-# filter out files from yesterday etc...
-
-# fix broken packages - setuptools require python-installer
-t2 build python-installer setuptools pip meson
-
-# now broken: udev, rustc (and deps)
-# udev: requires jinja2
-t2 download jinja2
-t2 build jinja2
+  -rw-r--r-- 1 root root   598 Mar  4 16:35 /var/adm/logs/9-rsync.err
+  -rw-r--r-- 1 root root 17176 Mar  4 16:39 /var/adm/logs/9-udev.err
+  -rw-r--r-- 1 root root 17937 Mar  4 16:43 /var/adm/logs/9-rustc.err
+  -rw-r--r-- 1 root root  4195 Mar  4 16:47 /var/adm/logs/9-mesa.err
+  -rw-r--r-- 1 root root 21049 Mar  4 17:00 /var/adm/logs/9-thunderbird.err
+  -rw-r--r-- 1 root root 22021 Mar  4 17:01 /var/adm/logs/9-firefox.err
+  -rw-r--r-- 1 root root 12656 Mar  4 17:01 /var/adm/logs/9-vte.err
+  -rw-r--r-- 1 root root 18842 Mar  4 17:03 /var/adm/logs/9-xfsprogs.err
+  -rw-r--r-- 1 root root 18333 Mar  4 17:05 /var/adm/logs/9-libxfce4windowing.err
+  -rw-r--r-- 1 root root 16687 Mar  4 17:05 /var/adm/logs/9-xfce4-panel.err
+  -rw-r--r-- 1 root root  1824 Mar  4 17:06 /var/adm/logs/9-qemu.err
+  -rw-r--r-- 1 root root  9921 Mar  4 17:07 /var/adm/logs/9-libreoffice.err
+# let's find what'is missing:
+t2 install rsync
+# problem with download - corrupted file:
+file download/mirror/r/rsync-3.4.1.tar.gz.extck-err
+# => download/mirror/r/rsync-3.4.1.tar.gz.extck-err: data
+# should return gzip
+# fixed with: found link on: https://www.linuxfromscratch.org/blfs/view/svn/basicnet/rsync.html
+curl -fLo download/mirror/r/rsync-3.4.1.tar.gz  https://www.samba.org/ftp/rsync/src/rsync-3.4.1.tar.gz
+file download/mirror/r/rsync-3.4.1.tar.gz
+rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err 
+# again try build it:
+t2 install rsync
+# ok
+# next one:
+less /var/adm/logs/9-udev.err
+# meson.build:1771:15: ERROR: python3 is missing modules: jinja2
+t2 install jinja2
 t2 install udev
-# now this beast:
-t2 install rustc
-#   Compiling libc v0.2.169
+# ok
+# next one:
+less /var/adm/logs/9-rustc.err
 # error[E0463]: can't find crate for `core`
+# Huh, this does the trick :-)
+rm -rf /opt/rust/ # force downloading up-to-date binary for bootstrap
+t2 install rustc
+# Notice important message that fixes above bug:
+# =>  No compatible rustc, Rust will download binaries to bootstrap
+# Hmm now some symbol errors:
+#  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+#  = note: /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `crc32'
+#          /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `compressBound'
+#          /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `compress2'
+#          /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `uncompress'
+# trying:
+t2 install -f zlib
+t2 upgrade # did not help
 
-# solution found on: https://stackoverflow.com/a/77852953
-# - must remove existing rust to force download of proper binary for bootstrap
-rm -rf /opt/rust
-t2 clean
-t2 build rustc
+TODO...
+
 ```
 
 # Notes
@@ -300,6 +348,10 @@ Finally reboot - it should work.
 > Work in progress (some build errors are still unresolved
 > - see https://github.com/hpaluch/t2sde/tree/hp-fix-ncdu-build
 
+> [!INFO]
+> Last minute note: found original source with Zig 0.14 fixes:
+> - https://code.blicky.net/yorhel/ncdu/pulls/254/files
+
 NCDU is handy full-screen disk usage utility. But it is not easy to build:
 ```shell
 t2 inst zig
@@ -398,17 +450,14 @@ cd /usr/src
 svn co https://svn.exactcode.de/t2/tags/25.1 t2-src-25-1
 cd t2-src-25-1
 rm -rf build/
-./t2 config
+# WARNING! Do not mess up Host's "default" config - we will create new one called "isomin"
+./t2 config -cfg isomin
 # just changed: "base" -> "Base package selection" and "Print Build-Output to terminal while building"
 
 # preview list of  required packages:
-grep '^X' config/default/packages
-# NOTE: I don't know why just "./t2 install -f" does not work
-# WARNING! meson is broken and is commented out in: target/generic/pkgsel/10-bootstrap.in
-./t2 download perl perl-xml-parser python pip setuptools ninja libtool libxml autoconf
-./t2 build perl perl-xml-parser python pip setuptools ninja libtool libxml autoconf
+grep '^X' config/isomin/packages
 # only then we may call:
-./t2 build-target
-./t2 create-iso PLACEHOLDER
+./t2 build-target -cfg isomin
+./t2 create-iso isomin
 ````
 
