@@ -139,7 +139,8 @@ svn info | grep Revision:
 t2 config # ensure that Target Distribution stays "(none)" and exit
 # WARNING! Selecting any other Template will mask many packages required for proper builds!
 
-t2 install perl perl-xml-parser python python-installer setuptools pip ninja meson libtool libxml autoconf
+# jinja2: required by udev
+t2 install perl perl-xml-parser python python-installer setuptools pip jinja2 ninja meson libtool libxml autoconf
 # above command should finish without error
 ls -lrt /var/adm/logs/ # there should be no .err files
 
@@ -155,7 +156,6 @@ t2 upgrade # listed 66 packages
 # there were 26 broken packages
 ls -lrt /var/adm/logs/*.err
   -rw-r--r-- 1 root root   598 Mar  4 16:35 /var/adm/logs/9-rsync.err
-  -rw-r--r-- 1 root root 17176 Mar  4 16:39 /var/adm/logs/9-udev.err
   -rw-r--r-- 1 root root 17937 Mar  4 16:43 /var/adm/logs/9-rustc.err
   -rw-r--r-- 1 root root  4195 Mar  4 16:47 /var/adm/logs/9-mesa.err
   -rw-r--r-- 1 root root 21049 Mar  4 17:00 /var/adm/logs/9-thunderbird.err
@@ -180,16 +180,10 @@ rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err
 t2 install rsync
 # ok
 # next one:
-less /var/adm/logs/9-udev.err
-# meson.build:1771:15: ERROR: python3 is missing modules: jinja2
-t2 install jinja2
-t2 install udev
-# ok
-# next one:
 less /var/adm/logs/9-rustc.err
 # error[E0463]: can't find crate for `core`
-# Huh, this does the trick :-)
-rm -rf /opt/rust/ # force downloading up-to-date binary for bootstrap
+# Huh, this does nealry the trick
+mine -r rustc # removes /opt/rust, forces downloading it
 t2 install rustc
 # Notice important message that fixes above bug:
 # =>  No compatible rustc, Rust will download binaries to bootstrap
@@ -200,12 +194,95 @@ t2 install rustc
 #          /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `compress2'
 #          /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: /usr/src/t2-src/src.rustc.250304.182136.25251/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-58d7a7d82b3d1507.so: undefined reference to `uncompress'
 # trying:
-t2 install -f zlib
-t2 upgrade # did not help
-
-TODO...
-
 ```
+
+
+What is wrong:
+```shell
+readelf -d /usr/src/t2-src/src.rustc.250307.074659.19382/rustc-1.85.0-src/build/x86_64-unknown-linux-gnu/stage1-rustc/x86_64-t2-linux-gnu/release/deps/librustc_driver-21c1949fb3d9c236.so | fgrep NEEDED
+
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+```
+
+Problem: `librustc_driver` is clearly missing dependency on libz
+
+Fix here: https://github.com/rxrbln/t2sde/commit/f7723465adb44e43e6e8e8c4ff45a227abd3171e
+```diff
+--- /dev/null
++++ b/package/rust/rustc/rustdriver-libz-fix.patch
+@@ -0,0 +1,6 @@
++--- rustc-1.85.0-src/compiler/rustc_driver_impl/build.rs.orig  2025-03-07 08:23:55.930000000 +0100
+++++ rustc-1.85.0-src/compiler/rustc_driver_impl/build.rs       2025-03-07 08:22:18.863368826 +0100
++@@ -0,0 +1,3 @@
+++fn main() {
+++    println!("cargo:rustc-link-lib=dylib=z");
+++}
+```
+
+Rust error fixed with: https://github.com/rxrbln/t2sde/pull/211
+
+Continuing:
+
+```shell
+t2 upgrade
+# on mesa:
+# meson.build:813:20: ERROR: Program 'bindgen' not found or not executable
+t2 install mesa  # install will trigger installing deps
+t2 upgrade
+# goes well until thunderbird...
+t2 install thunderbird
+```
+
+Some tips:
+```shell
+# restore /opt/rust that I removed
+mine -i PATH_TO_ISO/25.1-generic-x86-64-nocona-cross-linux/pkgs/rustc-1.84.0.tar.zst
+
+$ /opt/rust/bin/rustc --print target-list | fgrep t2
+
+x86_64-t2-linux-gnu
+
+$ /opt/rust/bin/rustc --print target-libdir
+
+/opt/rust/lib64/rustlib/x86_64-t2-linux-gnu/lib
+
+cd /usr/src/t2-src/src.rustc.250305.180720.14475
+./debug.sh
+cd rustc-1.85.0-src/
+./x.py build -v
+# ignoring fingerprint - no such file or directory errors - warnings
+```
+
+# Managing binary packages
+
+You can use `mine` command.
+
+To query installed packages:
+```shell
+mine -q
+```
+
+To remove package `bluez` (no confirmation!):
+```shell
+mine -r bluez
+```
+
+To install package `bluez`:
+- mount installation CD/DVD using `mount -r /dev/cdrom /mnt`
+- and try:
+  ```shell
+  mine -i /mnt/25.1-generic-x86-64-nocona-cross-linux/pkgs/bluez-5.79.tar.zst
+  ```
+- to query package `bluez`:
+  ```shell
+  $ mine -q bluez
+
+  bluez 5.79 25.1
+  ```
 
 # Notes
 
