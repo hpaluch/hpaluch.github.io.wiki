@@ -18,6 +18,14 @@ What I like on T2 SDE:
   that resonate with my worldview (do not innovate (screw)
   things that work well, do not remove features calling that innovation, etc...)
 
+NOTE: T2 is based on Rock Linux (original web https://www.rocklinux.net/) - it
+is reason why you can find "rocknet" and other scripts with "rock" in name (and
+reason why package manager is called "stone"). I strongly suggest to download
+old handbook from: http://dl.exactcode.de/t2-handbook/ps%2Bpdf/t2-handbook.pdf
+where you can find for example Network configuration (see real page 49,
+internal number 37) - these sections are also in latest T2 Handbook, but
+somehow old versions is easer to read for me.
+
 Download:
 - go to: https://dl.t2sde.org/binary/2025/
 - in my case I downloaded:
@@ -282,7 +290,11 @@ t2 install -f gtk+
 t2 install -f gtk+2
 ```
 
-
+On one computer building `linux` will fail because `pahole`
+will not find shared libraries. There is bug in package `dwarves`
+that installs shared libraries into `/usr/usr/lib64` - notice 2 times `/usr`.
+- as quick and dirty workaround I copied shared libraries to correct
+  directory `/usr/lib64`
 
 
 # Package tips
