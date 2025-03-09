@@ -175,7 +175,7 @@ file download/mirror/r/rsync-3.4.1.tar.gz.extck-err
 # fixed with: found link on: https://www.linuxfromscratch.org/blfs/view/svn/basicnet/rsync.html
 curl -fLo download/mirror/r/rsync-3.4.1.tar.gz  https://www.samba.org/ftp/rsync/src/rsync-3.4.1.tar.gz
 file download/mirror/r/rsync-3.4.1.tar.gz
-rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err 
+rm download/mirror/r/rsync-3.4.1.tar.gz.extck-err
 # again try build it:
 t2 install rsync
 # ok
@@ -235,7 +235,57 @@ t2 install mesa  # install will trigger installing deps
 t2 upgrade
 # goes well until thunderbird...
 t2 install thunderbird
+
+# we have to enable introspection and rebuild all packages
+# that wil generate .gir files, following https://t2sde.org/kb/8/
+t2 install -f gobject-introspection glib gdk-pixbuf pango harfbuzz at-spi2-core graphene gtk
+# new addition:
+t2 install -f libxfce4util
+t2 upgrade
+
+# corrupted icu4c mirror:
+curl -fLo download/mirror/i/icu4c-75_1-data.zip https://github.com/unicode-org/icu/releases/download/release-75-1/icu4c-75_1-data.zip
+file download/mirror/i/icu4c-75_1-data.zip
+rm -f download/mirror/i/icu4c-75_1-data.zip.extck-err
+# force installation of build deps:
+t2 install libreoffice
 ```
+
+## New gtk-update-icon-cache conflict:
+
+There is rename hook in `package/gnome/gtk+/gtk+.conf`
+```shell
+var_append INSTALL_WRAPPER_FILTER '|' \
+        'sed s/gtk-update-icon-cache/gtk3-update-icon-cache/'
+```
+
+But it seems to not work for `meson` builds. So trying this patch `package/gnome/gtk+/fix-icon-cache-conflict.patch`:
+
+```diff
+--- gtk-3.24.49/gtk/meson.build.vanilla	2025-03-09 18:08:57.589000000 +0100
++++ gtk-3.24.49/gtk/meson.build	2025-03-09 18:09:15.729431152 +0100
+@@ -1138,7 +1138,7 @@
+ endif
+ 
+ gtk_update_icon_cache = executable(
+-  'gtk-update-icon-cache',
++  'gtk3-update-icon-cache',
+   'updateiconcache.c',
+   extra_update_icon_cache_objs,
+   c_args: gtk_cargs,
+```
+
+And then:
+```shell
+mine -r gtk+ gtk+2
+t2 install -f gtk+
+t2 install -f gtk+2
+```
+
+
+
+
+# Package tips
 
 Some tips:
 ```shell
