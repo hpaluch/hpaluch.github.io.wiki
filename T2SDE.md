@@ -600,3 +600,24 @@ grep '^X' config/isomin/packages
 ./t2 create-iso isomin
 ````
 
+# Random tips
+
+Coloured diff in SVN
+- adapted from https://forums.fedoraforum.org/showthread.php?321421-how-to-get-back-svn-diff-with-color
+- uncomment and/or edit in your `~/.subversion/config`
+  ```ini
+  [helpers]
+  diff-cmd = diff
+  diff-extensions = -u -p --color=auto
+  ```
+- and try some `svn diff ...` command
+
+
+# Resources
+
+My GitHub projects related to T2SDE Linux
+
+- my configuration files from typical T2SDE installation  https://github.com/hpaluch/t2sde-files
+- ad-hoc patches for latest builds and cross-builds:  https://github.com/hpaluch-pil/t2sde-patches
+
+
