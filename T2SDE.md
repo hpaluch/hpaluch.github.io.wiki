@@ -490,6 +490,8 @@ Finally reboot - it should work.
 > [!INFO]
 > Last minute note: found original source with Zig 0.14 fixes:
 > - https://code.blicky.net/yorhel/ncdu/pulls/254/files
+> - good news: Ncdu 2.8 contains above fixes from PR254
+> - bad news: Zig 0.14 Dev requires LLVM 19.x, but lastest T2SDE contains 20.1.0
 
 NCDU is handy full-screen disk usage utility. But it is not easy to build:
 ```shell
