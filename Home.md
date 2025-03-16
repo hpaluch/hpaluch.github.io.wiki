@@ -2,6 +2,10 @@ Welcome to the Henryk's Wiki Knowledge Base (KB)!
 
 Here shall be published my tips manuals and tutorials.
 
+## My Gists
+
+- [.tmux.conf](https://gist.github.com/hpaluch/cf0634ae1a9e4d9f69e9c88771dafb09)
+
 ## My KB Wiki Pages and projects
 
 * Android
@@ -14,7 +18,7 @@ Here shall be published my tips manuals and tutorials.
 * [[BPF]]
 * [[Clonezilla]]
 * [[DebianDebugSymbols]]
-* [[Gentoo]] (Linux) and [[Gentoo setup]] and alternative - [[Funtoo]]
+* [[Gentoo]] (Linux) [[Gentoo setup]] [[Gentoo rpi]] and alternative - [[Funtoo]]
 * [[VoidLinux]]
 * [[KDE]]
 * [[GNOME]] [[DBus]]
