@@ -614,6 +614,25 @@ Coloured diff in SVN
   ```
 - and try some `svn diff ...` command
 
+# Vertical system dock
+
+If you look on older video there is fancy vertical dock with CPU disk network and other statistics.
+It is called "gkrellm", homepage on http://www.muhri.net/gkrellm/
+
+To build it under T2 (using `t2 install gkrellm`) there are following problems:
+
+1. URL not found, resolved with:
+   ```shell
+   curl -flo download/mirror/g/gkrellm-2.3.4.tar.bz2 \
+      http://ftp.iij.ad.jp/pub/linux/momonga/7/Everything/source/SOURCES/gkrellm-2.3.4.tar.bz2
+   ```
+2. Build error:
+   ```
+   /usr/lib64/gcc/x86_64-t2-linux-gnu/14.2.0/../../../../x86_64-t2-linux-gnu/bin/ld: plugins.o: undefined reference to symbol 'g_module_close'
+   ```
+
+All issues resolved here:
+- https://github.com/rxrbln/t2sde/pull/227
 
 # Resources
 
