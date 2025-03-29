@@ -20,11 +20,14 @@ Even Emacs has so called "Modes" where different hot-keys. Current  mode
 name is shown  as last expression in standard brackets, for example:
 
 * `(Info Narrow)` - Info viewer mode
-* `(C/*l Abbrev)` - when editing `*.c` file
+* `(C/*l Abbrev)` - when editing `*.c` file,
+   commands can be found on https://www.gnu.org/software/emacs/manual/html_mono/ccmode.html#Commands
 * `(Fundamental)` - plain text
 * `(nXML Valid Fill)` - when editing `*.xml` file
 
-However such mode is rather tied to specific buffer (or say file format).
+These are "Major modes" specific to some file format.
+
+Note many modes are described on: https://www.gnu.org/software/emacs/manual/
 
 ## Info mode commands
 
@@ -85,3 +88,9 @@ Keys:
   from https://stackoverflow.com/a/17961482
 
 Note: some functions will happily open another window without asking.
+
+# More resources
+
+You may find also helpful Emacs Reference cards on:
+- https://www.gnu.org/software/emacs/refcards/index.html
+
