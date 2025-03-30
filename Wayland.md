@@ -20,6 +20,15 @@ There already exists honest and sad story regarding these issues on YouTube:
 - https://www.youtube.com/watch?v=6VqsATmqgso
 - called `TESTED: Qemu VirGL - what could possibly go wrong? OpenSource Mesa 3D`
 
+Found workaround for VirGL + 3D:
+- GTK4 applications (ptyxis, etc.) shows many rendering artifacts
+- here is workaround that works for me (tested under Fedora 42 Beta + GNOME):
+  ```shell
+  # GDK_DEBUG is optional - the fix is in GDK_GL_DISABLE
+  GDK_DEBUG=opengl GDK_GL_DISABLE=base-instance ptyxis
+  ```
+
+
 ## virt-viewer does not release mouse
 
 Hit with that on Fedora 41 GNOME (Wayland) + virt-viewer (VM running on remote Proxmox VE host)
