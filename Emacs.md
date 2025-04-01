@@ -86,8 +86,88 @@ Keys:
   from https://ftp.gnu.org/old-gnu/Manuals/emacs-20.7/html_node/emacs_162.html
 - `C-x 0` (number zero) - closes current Window
   from https://stackoverflow.com/a/17961482
+- `C-x 1` (number one) - close all Windows but keep active Window only.
 
 Note: some functions will happily open another window without asking.
+
+# Working with etags
+
+`etags` command is use to create database of keywords "tags" and their position in files
+(headers or source modules)...
+
+Main idea based on: https://condor.depaul.edu/glancast/443class/docs/etags.html
+
+Let's have simple C program `hello.c`:
+```c
+#include<stdlib.h>
+#include<stdio.h>
+
+int main(int argc, char **argv)
+{
+  printf("Hello, world!\n");
+  return EXIT_SUCCESS;
+}
+```
+
+And `Makefile`:
+```make
+CFLAGS := -Wall
+hello: hello.c
+```
+
+
+To find system functions (for example `printf`) I did:
+```shell
+# -a is for "append to existing tags"
+find /usr/include/ -name '*.h' -exec etags -a {} \;
+```
+
+Now you open `hello.c` simply with:
+```shell
+emacs hello.c
+```
+
+You can close Tutorial Window with `C-x 1` (buffer with
+`hello.c` should be active if not - change active Window using `C-x o`).
+
+To find where is `printf`:
+- move cursor to `printf`
+- press `M-.` (Alt + Dot)
+- you may be asked, what Tag file should be used - press ENTER for detail `TAGS`
+- if there is question "File TAGS is large"  - confirm `y`
+- you should see `XREF` mode with header `/usr/include/bits/stdio2.h` and line
+  with `# define printf`
+- to close XREF (active) Window, press `C-x 0` (zero)
+- similarly you can move cursor to `EXIT_SUCCESS` and again press `M-.` to see location
+  of its definition.
+- issue: when I tried `puts(3)` it was not found....
+
+Compiling program:
+- press `M-x` and type `compile` and ENTER
+- remove `-k` from arguments (`-k` means - do not abort build on error) and
+  again press ENTER
+- you should see build results.
+
+Simple way to run program:
+- pres `M-x` and type `shell` ENTER
+- press `M-!` - you need to actually press Alt-Shift+1 (in my case exactly in this order)
+- type name of program `./hello` to run and ENTER
+
+# Gotchas!
+
+I'm used to just press `C-s` for Save (from GUI applications), but it is forward search in Emacs!
+- so if you accidentally press just `C-s` you can specify forward search (for example  `printf`) - press
+  enter to move cursor to it and Copy it. Or press `C-g` to abort search.
+- I have to remember to press `C-x C-s` to really save file.
+
+Text Emacs (no GUI)
+- to get menu use Alt-backtick (top-left key)
+- to open Emacs info manual: `C-h r`
+
+# Rescue
+
+- when stuck in prompt try `C-g` as Escape
+- when editing text use `C-/` as Undo
 
 # More resources
 
