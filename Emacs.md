@@ -130,14 +130,29 @@ emacs hello.c
 You can close Tutorial Window with `C-x 1` (buffer with
 `hello.c` should be active if not - change active Window using `C-x o`).
 
+Special navigation keys (see `C` menu on X11 compatible Emacs):
+- `M-e` move to next command
+- `M-a` move to previous command
+- above commands are a bit primitive (thinking that `;` inside `for()` is also command separator)
+
 To find where is `printf`:
 - move cursor to `printf`
 - press `M-.` (Alt + Dot)
 - you may be asked, what Tag file should be used - press ENTER for detail `TAGS`
 - if there is question "File TAGS is large"  - confirm `y`
-- you should see `XREF` mode with header `/usr/include/bits/stdio2.h` and line
-  with `# define printf`
-- to close XREF (active) Window, press `C-x 0` (zero)
+
+Now there are two options:
+1. More than one location found - you will see `XREF` Window. In such case you can
+   - move cursor to any line and press ENTER to open that file
+2. you will directly jump to target file with only occurence
+
+In both case you can then use:
+- if there is more than 1 Window use `C-x 0` (zero) to close active Window (Window
+  with file containing tag or XREF buffer)
+- if there is only one Window  you have to press `C-x k` to kill current buffer and return
+  to main source Window.
+
+Other try:
 - similarly you can move cursor to `EXIT_SUCCESS` and again press `M-.` to see location
   of its definition.
 - issue: when I tried `puts(3)` it was not found....
