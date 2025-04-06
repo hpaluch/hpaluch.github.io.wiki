@@ -184,6 +184,65 @@ Text Emacs (no GUI)
 - when stuck in prompt try `C-g` as Escape
 - when editing text use `C-/` as Undo
 
+# Just studying
+
+Interesting (Org is "outline" mode for big text documents,  may also
+include TODO list, tags and other funnies) activated with `.org` extension of file:
+
+-  `Emacs | How To Create Beautiful HTML Documents With Org Mode`: https://www.youtube.com/watch?v=LS0JMOdQw-s
+- Spelling:
+  - https://www.gnu.org/software/emacs/manual/html_node/emacs/Spelling.html
+  - note "word underlining" is called "flyspell", however you will not see spelling errors
+    until you move cursor over specific location
+  - HTML Mode in Org: manual: https://orgmode.org/manual/HTML-Export.html
+  - Org manual: https://orgmode.org/manual/Link-Format.html
+- HTML Major mode: https://www.gnu.org/software/emacs/manual/html_node/emacs/HTML-Mode.html
+  - I like entering single left quote with: `C-c C-n BACKTICK` (BACKTICK is simple left quote character)
+  - closing current tag: `C-c /`
+- changing case: https://www.gnu.org/software/emacs/manual/html_node/emacs/Case.html
+  - NOTE - there are two different terms:
+    - "all upper case" will do "ALL UPPER CASE" (upper case all selected letters)
+    - "capitalize" will do "Capitalize" (upper case only 1st letter of each word)
+
+Most important inline formatting commands from https://orgmode.org/manual/Emphasis-and-Monospace.html
+```
+You can make words ‘*bold*’, ‘/italic/’, ‘_underlined_’,
+‘=verbatim=’ and ‘~code~’, and, if you must, ‘+strike-through+’.
+```
+
+HTML Metadata are defined as "properties" from https://orgmode.org/manual/Property-Syntax.html.
+Modified Example from video tutorial:
+
+```
+#+TITLE: Beautiful HTML tutorial
+#+AUTHOR: Human
+
+* Basic formatting
+
+Testing /emphasis/, *bold* and _underline_.
+
+* Exporting
+
+  Press ~C-c C-e~ (for Export) and then `h` (to HTML) and `o` (output
+  and open File)
+
+* Structured blocks
+
+Testing C block:
+
+#+begin_src c
+#include<stdlib.h>
+#include <stdio.h>
+
+printf("Hello, world!");
+#+end_src
+
+#+begin_quote
+It is HTML quote
+#+end_quote
+```
+
+
 # More resources
 
 You may find also helpful Emacs Reference cards on:
