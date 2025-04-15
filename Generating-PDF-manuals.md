@@ -38,7 +38,7 @@ sudo apt-get install git make python-sphinx python-pip \
      python-yaml python-pbr python-stevedore python-fasteners \
      python-sphinxcontrib.programoutput latexmk \
      texlive-latex-recommended texlive-fonts-recommended \
-     texlive-latex-extra     
+     texlive-latex-extra
 sudo pip install  jenkins-job-builder
 
 mkdir -p ~/projects
@@ -70,7 +70,7 @@ diff -u Makefile{.orig,}
  PAPER         =
  BUILDDIR      = build
 ```
-  
+ 
 LaTeX reports `LaTeX Error: Too deeply nested.` fatal error.
 To resolve this issue:
 
@@ -129,7 +129,7 @@ Prepare environment using:
 
 ```shell
 sudo apt-get install git make python3-sphinx-rtd-theme \
-     python3-yaml python3-dev python3-pip 
+     python3-yaml python3-dev python3-pip
 
 # DO NOT use this package: (v1.3)
 # sudo apt-get install python3-sphinx-prompt
@@ -293,7 +293,7 @@ Tips:
   https://pandoc.org/installing.html#compiling-from-source how to
   obtain Haskell sources of Pandoc, or under Debian use standard
   command `apt-get source pandoc`.
-  
+ 
 ## Fedora Koji manual
 
 Koji is Fedora build system:
@@ -415,7 +415,7 @@ sudo apt-get install git make python3-sphinx python3-pip \
      python3-sphinxcontrib.programoutput latexmk \
      texlive-latex-recommended texlive-fonts-recommended \
      texlive-latex-extra
-sudo apt-get install git make python3-sphinx-rtd-theme      python3-yaml python3-dev python3-pip 
+sudo apt-get install git make python3-sphinx-rtd-theme      python3-yaml python3-dev python3-pip
 sudo apt-get install tox apt-file libpcre3-dev python3-enchant texlive-xetex
 ```
 
@@ -490,7 +490,7 @@ convert eclass.svg eclass.png
 vim gentoopythonguide.tex
 # finally generate pdf
 make all-pdf
-file gentoopythonguide.pdf 
+file gentoopythonguide.pdf
 
   gentoopythonguide.pdf: PDF document, version 1.5
 ```
@@ -520,7 +520,7 @@ Early Gentoo notes:
    ```
 - please note that I had already installed most sphinx packages (including `dev-python/sphinx-rtd-theme`)
   because `sys-fs/btrfs-progs` with `USE="man"` depends on it - so it is not in world list.
-  
+ 
 - here are other not so obvious required packages:
   ```
   emerge -an dev-tex/latexmk
@@ -547,4 +547,71 @@ ninja doc/html
 ninja doc/portage.html
 lynx doc/portage.html
 ```
+
+# Apache Httpd server
+
+Apache stopped publishing PDF manuals around year 2016 so we have to
+generate it ourself...
+
+Described on https://httpd.apache.org/docs-project/docsformat.html
+
+Tested under Fedora 41 - required packages:
+```shell
+sudo dnf install subversion java-latest-openjdk texlive-latex texlive-dvips
+```
+
+How to build:
+```shell
+mkdir ~/apache-docs
+cd ~/apache-docs
+svn export https://svn.apache.org/repos/asf/httpd/httpd/branches/2.4.x/docs/
+cd docs/manual/
+svn export https://svn.apache.org/repos/asf/httpd/docs-build/trunk build
+cd build/
+./build.sh latex-en
+```
+
+Now look into `../sitemap.tex` - if it is full of
+HTML entities (`&#xxx;`) do this change:
+- edit `../style/latex/latex.xsl`
+- and replace encoding `ISO-8859-1` with `UTF-8` - it is not technically correct
+  but it should help - here is excerpt:
+
+```
+<xsl:output
+  method="text"
+  encoding="UTF-8"
+  indent="no"
+/>
+```
+
+And rerun in `build` directory:
+```shell
+./build.sh clean
+./build.sh latex-en
+```
+
+Go to parent directory and run `pdflatex`:
+```shell
+cd ../
+pdflatex sitemap.tex
+```
+
+You may get fatal error on line like:
+```
+vim mod/mod_proxy_html.tex
+# search for "was originally developed at Web"
+# and remove non-ASCII character
+```
+
+Now run again:
+```shell
+pdflatex sitemap.tex
+```
+
+You should finally get `sitemap.pdf` which is Apache documentations.
+
+Known bugs:
+- some pictures are too big (clipped)
+
 
