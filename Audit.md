@@ -1,0 +1,159 @@
+# Audit basics
+
+Here are few very basic examples on Linux Audit. I used these pages as start:
+- https://www.redhat.com/en/blog/configure-linux-auditing-auditd
+- https://izyknows.medium.com/linux-auditd-for-threat-hunting-part-2-c75500f591e8
+- https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
+
+Tested OS: `Debian 12`
+
+> [!WARNING]
+> This stuff is experimental - wrong audit rules may overload your machine
+> and/or fill-up disk! Use these examples on disposable VM!
+
+Note: all commands below have to be run as `root`.
+
+# Playing with existing rules
+
+One easy way to get overview is  to use `aureport` command:
+- to see Login report (`-l`), interpret (decode) values (`-i`) from last boot (`-ts boot`):
+  ```shell
+  $ aureport -l -i -ts boot
+  
+  Login Report
+  ============================================
+  # date time auid host term exe success event
+  ============================================
+  1. 04/22/2025 16:50:45 lxi 192.168.122.1 /dev/pts/0 /usr/sbin/sshd yes 368
+  2. 04/22/2025 17:01:45 (invalid user) 192.168.122.1 sshd /usr/sbin/sshd no 441
+  ```
+- to see only failed logins - add `--failed`
+  ```shell
+  $ aureport -l -i -ts boot --failed
+  
+  Login Report
+  ============================================
+  # date time auid host term exe success event
+  ============================================
+  1. 04/22/2025 17:01:45 (invalid user) 192.168.122.1 sshd /usr/sbin/sshd no 441
+  ```
+- to see authentication reports (but seeing only failed):
+  ```shell
+  $ aureport -au -i -ts boot 
+  
+  Authentication Report
+  ============================================
+  # date time acct host term exe success event
+  ============================================
+  1. 04/22/2025 17:01:46 hacker 192.168.122.1 ssh /usr/sbin/sshd no 444
+  ```
+  
+# Define own audit rules
+
+- create file `/etc/audit/rules.d/99test.rules` with content:
+  ```
+  # watch connect (socket) syscalls
+  # partially based on https://izyknows.medium.com/linux-auditd-for-threat-hunting-part-2-c75500f591e8
+  -a always,exit -F arch=b64 -S connect
+  -a always,exit -F arch=b32 -S connect
+  # watch (w)rite and (a)ttribute changes
+  # partially based on: https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
+  # watch /etc/ directory write access or attr modification:
+  -w /etc -p wa -k hp_etc3
+  # watch write, exec (meaningful?) or attribute changes on specific files:
+  -w /etc/passwd -k hp_passwd3 -p wxa
+  -w /etc/group -k hp_group3 -p wxa
+  -w /etc/shadow -k hp_shadow3 -p wxa
+  ```
+- regenerate main configuration file `/etc/audit/audit.rules` from `rules.d/*`:
+  ```shell
+  $ augenrules
+  ```
+- finally reload rules:
+  ```shell
+  $ auditctl reload
+  ```
+
+To see `connect` kernel syscalls you can try filter like this:
+- where are these new params `-m` message type `syscall`, `-sc` syscall name is connect
+  ```shell
+  $ ausearch -ts boot -m syscall -sc connect -i 
+  
+  # example of IPv6 socket (saddr_fam=inet6)
+  ----
+  type=PROCTITLE msg=audit(04/22/2025 16:50:42.360:111) : proctitle=(sshd) 
+  type=SOCKADDR msg=audit(04/22/2025 16:50:42.360:111) : saddr={ saddr_fam=inet6 laddr=:: lport=22 } 
+
+  type=SYSCALL msg=audit(04/22/2025 16:50:42.360:111) : arch=x86_64 syscall=connect \
+    success=yes exit=0 a0=0x3 a1=0x556c17b17260 a2=0x1c a3=0x7ffd0dc45710 items=0 \ 
+    ppid=1 pid=540 auid=unset uid=root gid=root euid=root suid=root fsuid=root  \
+    egid=root sgid=root fsgid=root tty=(none) ses=unset \
+     comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
+  
+  # example of Unix (local file) socket:
+  type=PROCTITLE msg=audit(04/22/2025 16:50:42.364:116) : proctitle=(sshd) 
+  type=PATH msg=audit(04/22/2025 16:50:42.364:116) : item=0 name=/var/run/nscd/socket \
+    nametype=UNKNOWN cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+  type=CWD msg=audit(04/22/2025 16:50:42.364:116) : cwd=/ 
+  type=SOCKADDR msg=audit(04/22/2025 16:50:42.364:116) : saddr={ saddr_fam=local path=/var/run/nscd/socket } 
+  type=SYSCALL msg=audit(04/22/2025 16:50:42.364:116) : arch=x86_64 \
+    syscall=connect success=no exit=ENOENT(No such file or directory) a0=0x3 \
+    a1=0x7ffd0dc45e40 a2=0x6e a3=0xffffffff items=1 ppid=1 pid=540 auid=unset \
+    uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root \
+    fsgid=root tty=(none) ses=unset comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
+  ```
+
+Limitations: I don't know how to filter search by `saddr_fam` (socket address family) to get
+only `local` or only IP sockets...
+
+Now we can also nicely filter rules with our keys (defined with `-k key_name` keywords
+in `/etc/audit/rules.d/99test.rules`:
+```shell
+# show keys containing  "hp_"
+ausearch -ts boot -i -k hp_
+----
+type=PROCTITLE msg=audit(04/22/2025 16:50:45.384:317) : \
+  proctitle=rm -f /etc/resolv.conf.dhclient-new.827 
+  type=PATH msg=audit(04/22/2025 16:50:45.384:317) : item=1 \
+  name=/etc/resolv.conf.dhclient-new.827 inode=262172 dev=fe:01 \
+  mode=file,644 ouid=root ogid=root rdev=00:00 nametype=DELETE \
+  cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(04/22/2025 16:50:45.384:317) : item=0 \
+  name=/etc/ inode=261121 dev=fe:01 mode=dir,755 ouid=root \
+  ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(04/22/2025 16:50:45.384:317) : cwd=/ 
+type=SYSCALL msg=audit(04/22/2025 16:50:45.384:317) : arch=x86_64 \
+  syscall=unlinkat success=yes exit=0 a0=AT_FDCWD a1=0x5585c78bf380 \
+  a2=0x0 a3=0x7f4e52c37f80 items=2 ppid=827 pid=838 auid=unset uid=root \
+  gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root \
+  tty=(none) ses=unset comm=rm exe=/usr/bin/rm subj=unconfined key=hp_etc3 
+```
+
+Hmm, really nice - I forgot that DHCP client has to update `/etc/resolv.conf`...
+
+Note: mysterious `a0=... a1=...` are simply arguments to kernel syscalls.
+
+There is even nice output by key from `aureport`:
+```shell
+$ aureport -ts boot -i -k
+
+Key Report
+===============================================
+# date time key success exe auid event
+===============================================
+1. 04/22/2025 16:50:42 hp_etc3 yes /usr/sbin/auditctl unset 22
+2. 04/22/2025 16:50:42 hp_passwd3 yes /usr/sbin/auditctl unset 23
+3. 04/22/2025 16:50:42 hp_group3 yes /usr/sbin/auditctl unset 24
+4. 04/22/2025 16:50:42 hp_shadow3 yes /usr/sbin/auditctl unset 25
+5. 04/22/2025 16:50:42 hp_etc3 no /usr/lib/systemd/systemd-user-sessions unset 106
+6. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/dash unset 305
+7. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/rm unset 306
+8. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/dash unset 307
+9. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/dash unset 308
+10. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/dash unset 309
+11. 04/22/2025 16:50:45 hp_etc3 yes /usr/bin/chown unset 314
+...
+```
+
+Limitations: I don't know how to print also path that was accessed.
+
