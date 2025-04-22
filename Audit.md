@@ -50,6 +50,7 @@ One easy way to get overview is  to use `aureport` command:
   
 # Define own audit rules
 
+- please invoke `man audir.rules`  for details.
 - create file `/etc/audit/rules.d/99test.rules` with content:
   ```
   # watch connect (socket) syscalls
@@ -103,8 +104,21 @@ To see `connect` kernel syscalls you can try filter like this:
     fsgid=root tty=(none) ses=unset comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
   ```
 
-Limitations: I don't know how to filter search by `saddr_fam` (socket address family) to get
-only `local` or only IP sockets...
+Tip: above example logs both Unix (file) sockets (`saddr_fam=local` -
+`PF_LOCAL=1`, see `/usr/include/bits/socket.h` for values) and Internet
+sockets. To exclude Unix sockets from audit change connect rules in
+`/etc/audit/rules.d/99test.rules`
+to (see https://github.com/linux-audit/audit-userspace/issues/93#issuecomment-1116013907):
+
+```
+-a always,exit -F arch=b64 -S connect -F saddr_fam!=1
+-a always,exit -F arch=b32 -S connect -F saddr_fam!=1
+```
+
+Notice added `-F saddr_fam!=1`.
+
+And again do `augenrules` and `auditctl reload`.
+
 
 Now we can also nicely filter rules with our keys (defined with `-k key_name` keywords
 in `/etc/audit/rules.d/99test.rules`:
