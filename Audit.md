@@ -55,8 +55,7 @@ One easy way to get overview is  to use `aureport` command:
   ```
   # watch connect (socket) syscalls
   # partially based on https://izyknows.medium.com/linux-auditd-for-threat-hunting-part-2-c75500f591e8
-  -a always,exit -F arch=b64 -S connect
-  -a always,exit -F arch=b32 -S connect
+  -a always,exit -S connect -k hp_sock1
   # watch (w)rite and (a)ttribute changes
   # partially based on: https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
   # watch /etc/ directory write access or attr modification:
@@ -72,8 +71,25 @@ One easy way to get overview is  to use `aureport` command:
   ```
 - finally reload rules:
   ```shell
-  $ auditctl reload
+  $ auditctl reload  # Debian
+  $ auditctl -D ; augenrules --load # Fedora, to avoid "Rule exists"
+  $ auditctl -s # status, must be "enabled 1"
+  $ auditctl -l # list loaded rules - always check output !
   ```
+
+Note: Debian is smart - containing `-D` (flush all rules) in
+`/etc/audit/rules.d/audit.rules` preventing "Rule exist" error. On Fedora we
+have to call it manually. However we can use same trick as Debian, say creating
+file `/etc/audit/rules.d/00test.rules` with content:
+
+```
+# flush all rules first
+-D
+```
+
+I guess that it is missing in Fedora to avoid unexpected removal of manually
+added rules (outside rule files).
+
 
 To see `connect` kernel syscalls you can try filter like this:
 - where are these new params `-m` message type `syscall`, `-sc` syscall name is connect
@@ -111,8 +127,7 @@ sockets. To exclude Unix sockets from audit change connect rules in
 to (see https://github.com/linux-audit/audit-userspace/issues/93#issuecomment-1116013907):
 
 ```
--a always,exit -F arch=b64 -S connect -F saddr_fam!=1
--a always,exit -F arch=b32 -S connect -F saddr_fam!=1
+-a always,exit -S connect -F saddr_fam!=1 -k hp_sock3
 ```
 
 Notice added `-F saddr_fam!=1`.
@@ -170,4 +185,40 @@ Key Report
 ```
 
 Limitations: I don't know how to print also path that was accessed.
+
+To quickly see, how many syscall were audited try:
+
+```shell
+$ aureport -s -ts boot -i --summary
+
+Syscall Summary Report
+==========================
+total  syscall
+==========================
+45  sendto
+40  openat
+39  unlink
+16  bpf
+16  close
+13  connect
+10  setxattr
+8  chmod
+6  sendmsg
+5  fchown
+5  rename
+5  fchmod
+4  write
+3  fchmodat
+```
+
+Interesting - report of calls by command filtered to just `curl` using regular
+grep with word (-w) filter:
+
+```shell
+$ aureport -ts boot --comm -i | grep -w curl
+
+91. 04/25/2025 19:39:03 curl pts1 91.213.160.188 aa 188
+92. 04/25/2025 19:39:03 curl pts1 2001:67c:68::76 aa 189
+...
+```
 
