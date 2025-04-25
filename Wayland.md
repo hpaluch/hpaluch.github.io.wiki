@@ -2,6 +2,22 @@
 
 Here are my notes on Wayland (mostly issues).
 
+# Misc tips
+
+How te get list of available Wayland sessions (tested under Fedora 42):
+```shell
+$ grep '^Name=' /usr/share/wayland-sessions/*.desktop | \
+    sed 's@.*/@@;s/:Name=/:/' | column -t -s ':' -N File,Name
+
+File                           Name
+gnome-classic.desktop          GNOME Classic
+gnome-classic-wayland.desktop  GNOME Classic on Wayland
+gnome.desktop                  GNOME
+gnome-wayland.desktop          GNOME on Wayland
+hyprland.desktop               Hyprland
+```
+
+
 # Wayland KVM problems
 
 ## virtio-gl acceleration problems
