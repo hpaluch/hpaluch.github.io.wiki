@@ -323,4 +323,6 @@ Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_fil
 - Removing `64bit` was enough to make this system bootable.
 - some sources mentions that even `metadata_csum` is problem, but in my case it works (so far).
 
+# Alpine with XFCE
 
+Should be trivial, just run `setup-desktop` select `xfce` and that's all...
