@@ -46,7 +46,7 @@ One easy way to get overview is  to use `aureport` command:
   ```
 - to see authentication reports (but seeing only failed):
   ```shell
-  $ aureport -au -i -ts boot 
+  $ aureport -au -i -ts boot
   
   Authentication Report
   ============================================
@@ -54,7 +54,7 @@ One easy way to get overview is  to use `aureport` command:
   ============================================
   1. 04/22/2025 17:01:46 hacker 192.168.122.1 ssh /usr/sbin/sshd no 444
   ```
-  
+ 
 # Define own audit rules
 
 - please invoke `man audir.rules`  for details.
@@ -98,30 +98,30 @@ To setup own rules:
 To see `connect` kernel syscalls you can try filter like this:
 - where are these new params `-m` message type `syscall`, `-sc` syscall name is connect
   ```shell
-  $ ausearch -ts boot -m syscall -sc connect -i 
+  $ ausearch -ts boot -m syscall -sc connect -i
   
   # example of IPv6 socket (saddr_fam=inet6)
   ----
-  type=PROCTITLE msg=audit(04/22/2025 16:50:42.360:111) : proctitle=(sshd) 
-  type=SOCKADDR msg=audit(04/22/2025 16:50:42.360:111) : saddr={ saddr_fam=inet6 laddr=:: lport=22 } 
+  type=PROCTITLE msg=audit(04/22/2025 16:50:42.360:111) : proctitle=(sshd)
+  type=SOCKADDR msg=audit(04/22/2025 16:50:42.360:111) : saddr={ saddr_fam=inet6 laddr=:: lport=22 }
 
   type=SYSCALL msg=audit(04/22/2025 16:50:42.360:111) : arch=x86_64 syscall=connect \
-    success=yes exit=0 a0=0x3 a1=0x556c17b17260 a2=0x1c a3=0x7ffd0dc45710 items=0 \ 
+    success=yes exit=0 a0=0x3 a1=0x556c17b17260 a2=0x1c a3=0x7ffd0dc45710 items=0 \
     ppid=1 pid=540 auid=unset uid=root gid=root euid=root suid=root fsuid=root  \
     egid=root sgid=root fsgid=root tty=(none) ses=unset \
-     comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
+     comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null)
   
   # example of Unix (local file) socket:
-  type=PROCTITLE msg=audit(04/22/2025 16:50:42.364:116) : proctitle=(sshd) 
+  type=PROCTITLE msg=audit(04/22/2025 16:50:42.364:116) : proctitle=(sshd)
   type=PATH msg=audit(04/22/2025 16:50:42.364:116) : item=0 name=/var/run/nscd/socket \
-    nametype=UNKNOWN cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
-  type=CWD msg=audit(04/22/2025 16:50:42.364:116) : cwd=/ 
-  type=SOCKADDR msg=audit(04/22/2025 16:50:42.364:116) : saddr={ saddr_fam=local path=/var/run/nscd/socket } 
+    nametype=UNKNOWN cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0
+  type=CWD msg=audit(04/22/2025 16:50:42.364:116) : cwd=/
+  type=SOCKADDR msg=audit(04/22/2025 16:50:42.364:116) : saddr={ saddr_fam=local path=/var/run/nscd/socket }
   type=SYSCALL msg=audit(04/22/2025 16:50:42.364:116) : arch=x86_64 \
     syscall=connect success=no exit=ENOENT(No such file or directory) a0=0x3 \
     a1=0x7ffd0dc45e40 a2=0x6e a3=0xffffffff items=1 ppid=1 pid=540 auid=unset \
     uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root \
-    fsgid=root tty=(none) ses=unset comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
+    fsgid=root tty=(none) ses=unset comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null)
   ```
 - or you can filter by key adding `-k hp_sock` (key can be also substring as in
   this case)
@@ -133,20 +133,20 @@ in `/etc/audit/rules.d/zz_custom.rules`:
 ausearch -ts boot -i -k hp_
 ----
 type=PROCTITLE msg=audit(04/22/2025 16:50:45.384:317) : \
-  proctitle=rm -f /etc/resolv.conf.dhclient-new.827 
+  proctitle=rm -f /etc/resolv.conf.dhclient-new.827
   type=PATH msg=audit(04/22/2025 16:50:45.384:317) : item=1 \
   name=/etc/resolv.conf.dhclient-new.827 inode=262172 dev=fe:01 \
   mode=file,644 ouid=root ogid=root rdev=00:00 nametype=DELETE \
-  cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+  cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0
 type=PATH msg=audit(04/22/2025 16:50:45.384:317) : item=0 \
   name=/etc/ inode=261121 dev=fe:01 mode=dir,755 ouid=root \
-  ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
-type=CWD msg=audit(04/22/2025 16:50:45.384:317) : cwd=/ 
+  ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0
+type=CWD msg=audit(04/22/2025 16:50:45.384:317) : cwd=/
 type=SYSCALL msg=audit(04/22/2025 16:50:45.384:317) : arch=x86_64 \
   syscall=unlinkat success=yes exit=0 a0=AT_FDCWD a1=0x5585c78bf380 \
   a2=0x0 a3=0x7f4e52c37f80 items=2 ppid=827 pid=838 auid=unset uid=root \
   gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root \
-  tty=(none) ses=unset comm=rm exe=/usr/bin/rm subj=unconfined key=hp_etc3 
+  tty=(none) ses=unset comm=rm exe=/usr/bin/rm subj=unconfined key=hp_etc3
 ```
 
 Hmm, really nice - I forgot that DHCP client has to update `/etc/resolv.conf`...
@@ -212,4 +212,25 @@ $ aureport -ts boot --comm -i | grep -w curl
 92. 04/25/2025 19:39:03 curl pts1 2001:67c:68::76 aa 189
 ...
 ```
+
+# Auditing privileged operations
+
+I was thinking how to audit privileged operations for *non-privileged invoker*:
+- running `su` to become root
+- running `sudo` to become root
+- running suid program that will execute as root
+
+I found exactly these rules in `/usr/share/audit/sample-rules/30-pci-dss-v31.rules`:
+```
+# from /usr/share/audit-rules/30-ospp-v42-1-create-failed.rules
+### 10.2.5.b All elevation of privileges is logged
+-a always,exit -F arch=b64 -S setuid -F a0=0 -F exe=/usr/bin/su -F key=10.2.5.b-elevated-privs-session
+-a always,exit -F arch=b32 -S setuid -F a0=0 -F exe=/usr/bin/su -F key=10.2.5.b-elevated-privs-session
+-a always,exit -F arch=b64 -S setresuid -F a0=0 -F exe=/usr/bin/sudo -F key=10.2.5.b-elevated-privs-session
+-a always,exit -F arch=b32 -S setresuid -F a0=0 -F exe=/usr/bin/sudo -F key=10.2.5.b-elevated-privs-session
+-a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -F key=10.2.5.b-elevated-privs-setuid
+-a always,exit -F arch=b32 -S execve -C uid!=euid -F euid=0 -F key=10.2.5.b-elevated-privs-setuid
+```
+
+They do what I want - just load them.
 
