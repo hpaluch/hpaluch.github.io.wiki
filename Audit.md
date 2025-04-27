@@ -5,7 +5,7 @@ Here are few very basic examples on Linux Audit. I used these pages as start:
 - https://izyknows.medium.com/linux-auditd-for-threat-hunting-part-2-c75500f591e8
 - https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
 
-Tested OS: `Debian 12`
+Tested OS: `Debian 12` and `Fedora 42`
 
 > [!WARNING]
 > This stuff is experimental - wrong audit rules may overload your machine
@@ -14,6 +14,13 @@ Tested OS: `Debian 12`
 Note: all commands below have to be run as `root`.
 
 # Playing with existing rules
+
+NOTE: Under Fedora ensure that following package is installed:
+
+```shell
+# creates /etc/audit/rules.d/audit.rules:
+dnf install audit-rules
+```
 
 One easy way to get overview is  to use `aureport` command:
 - to see Login report (`-l`), interpret (decode) values (`-i`) from last boot (`-ts boot`):
@@ -51,45 +58,42 @@ One easy way to get overview is  to use `aureport` command:
 # Define own audit rules
 
 - please invoke `man audir.rules`  for details.
-- create file `/etc/audit/rules.d/99test.rules` with content:
+- WARNING! Under Fedora all audit of all syscalls is *disabled*
+  by default. To enable below syscall rules (those with `-S syscall_name`)
+  you need to comment out this line in `/etc/audit/rules.d/audit.rules`
   ```
-  # watch connect (socket) syscalls
-  # partially based on https://izyknows.medium.com/linux-auditd-for-threat-hunting-part-2-c75500f591e8
-  -a always,exit -S connect -k hp_sock1
+  # must comment out:
+  -a task,never
+  ```
+- rules tip: on Fedora you can find example rules under `/usr/share/audit-rules/`
+
+To setup own rules:
+- create file `/etc/audit/rules.d/zz_custom.rules` with content:
+  ```
+  # audit all connect(2) calls with exception of Unix socket family
+  -a always,exit -F arch=b64 -S connect  -F saddr_fam!=1 -k hp_sock1
+  -a always,exit -F arch=b32 -S connect  -F saddr_fam!=1 -k hp_sock1
   # watch (w)rite and (a)ttribute changes
   # partially based on: https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
   # watch /etc/ directory write access or attr modification:
-  -w /etc -p wa -k hp_etc3
-  # watch write, exec (meaningful?) or attribute changes on specific files:
-  -w /etc/passwd -k hp_passwd3 -p wxa
-  -w /etc/group -k hp_group3 -p wxa
-  -w /etc/shadow -k hp_shadow3 -p wxa
+  # old format: -w /etc -p wa -k hp_etc3
+  -a always,exit -F arch=b64 -F path=/etc -F perm=wa -F key=hp_etc3
+  -a always,exit -F arch=b32 -F path=/etc -F perm=wa -F key=hp_etc3
+  # old format: -w /etc/passwd -k hp_passwd3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wxa -F key=hp_passwd3
+  -a always,exit -F arch=b32 -F path=/etc/passwd -F perm=wxa -F key=hp_passwd3
+  # old format: -w /etc/group -k hp_group3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/group -F perm=wxa -F key=hp_group3
+  -a always,exit -F arch=b32 -F path=/etc/group -F perm=wxa -F key=hp_group3
+  # old format: -w /etc/shadow -k hp_shadow3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wxa -F key=hp_shadow3
+  -a always,exit -F arch=b32 -F path=/etc/shadow -F perm=wxa -F key=hp_shadow3
   ```
-- regenerate main configuration file `/etc/audit/audit.rules` from `rules.d/*`:
+- regenerate and reload main configuration file `/etc/audit/audit.rules` from `rules.d/*`:
   ```shell
-  $ augenrules
+  $ augenrules --load
+  $ auditctl -l  # dump current rules
   ```
-- finally reload rules:
-  ```shell
-  $ auditctl reload  # Debian
-  $ auditctl -D ; augenrules --load # Fedora, to avoid "Rule exists"
-  $ auditctl -s # status, must be "enabled 1"
-  $ auditctl -l # list loaded rules - always check output !
-  ```
-
-Note: Debian is smart - containing `-D` (flush all rules) in
-`/etc/audit/rules.d/audit.rules` preventing "Rule exist" error. On Fedora we
-have to call it manually. However we can use same trick as Debian, say creating
-file `/etc/audit/rules.d/00test.rules` with content:
-
-```
-# flush all rules first
--D
-```
-
-I guess that it is missing in Fedora to avoid unexpected removal of manually
-added rules (outside rule files).
-
 
 To see `connect` kernel syscalls you can try filter like this:
 - where are these new params `-m` message type `syscall`, `-sc` syscall name is connect
@@ -119,24 +123,11 @@ To see `connect` kernel syscalls you can try filter like this:
     uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root \
     fsgid=root tty=(none) ses=unset comm=sshd exe=/usr/sbin/sshd subj=unconfined key=(null) 
   ```
+- or you can filter by key adding `-k hp_sock` (key can be also substring as in
+  this case)
 
-Tip: above example logs both Unix (file) sockets (`saddr_fam=local` -
-`PF_LOCAL=1`, see `/usr/include/bits/socket.h` for values) and Internet
-sockets. To exclude Unix sockets from audit change connect rules in
-`/etc/audit/rules.d/99test.rules`
-to (see https://github.com/linux-audit/audit-userspace/issues/93#issuecomment-1116013907):
-
-```
--a always,exit -S connect -F saddr_fam!=1 -k hp_sock3
-```
-
-Notice added `-F saddr_fam!=1`.
-
-And again do `augenrules` and `auditctl reload`.
-
-
-Now we can also nicely filter rules with our keys (defined with `-k key_name` keywords
-in `/etc/audit/rules.d/99test.rules`:
+We can also nicely filter rules with our keys (defined with `-k key_name` keywords
+in `/etc/audit/rules.d/zz_custom.rules`:
 ```shell
 # show keys containing  "hp_"
 ausearch -ts boot -i -k hp_
