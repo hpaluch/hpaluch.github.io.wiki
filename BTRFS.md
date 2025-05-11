@@ -277,3 +277,81 @@ Last but not least, you need to:
 Then reboot to your main Linux system (in my case LEAP 15.5) and update grub configuration
 (preferably with enabled os-prober - so it will automatically add Tumbleweed to menu).
 
+
+# BTRFS copy over SSH
+
+Scenario:
+- source: having VM `gentoo-xfce`, with single BTRFS volume `/`
+- target: want to send it to target machine (Fedora 42 mounted BTRFS volume on `/mnt/target`)
+
+First I have to ...
+- create new ssh key on Source machine:
+  ```shell
+  gentoo-xfce# ssh-keygen -t ed25519
+  ```
+- now paste content of `~/.ssh/id_ed25519.pub` to Target machine to `/root/.ssh/authorized_keys`
+- remember to revoke possible read/write permissions on Target: 
+  ```shell
+  fed41-gnome# chmod go-rwx authorized_keys
+  ```
+- on Source machine create `~/.ssh/config` entry similar to:
+  ```
+  Host x2-fed-gnome
+	HostName TARGET_IP_ADDRESS
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    HostKeyAlias x2-fed-gnome
+  ```
+- now login to target with `ssh x2-fed-gnome` - accept Host key.
+- login again to ensure that there are no questions - login must work without password.
+
+Now I create and send `xfce-snap` snapshot to Target system that has mounted BTRFS partitions on `/mnt/target`:
+All commands below run on Source machine:
+```shell
+gentoo-xfce# btrfs su sn -r / /xfce-snap
+
+Create readonly snapshot of '/' in '/xfce-snap'
+
+gentoo-xfce# btrfs send --compressed-data  /xfce-snap | ssh x2-fed-gnome btrfs receive /mnt/target
+
+At subvol /xfce-snap
+At subvol xfce-snap
+
+gentoo-xfce# btrfs -v su del -c /xfce-snap
+
+Delete subvolume 256 (commit): '//xfce-snap'
+```
+Source machine is again in clean state and no longer needed.
+
+Now we have to prepare filesystem on Target machine to 
+- create read-write subvolume `GEN2-XFCE` from read-only snapshot `xfce-snap`
+- delete read-only snapshot `xfce-snap`
+
+```shell
+fed41-gnome# btrfs -v su sn /mnt/target/xfce-snap /mnt/target/GEN2-XFCE
+
+Create snapshot of '/mnt/target/xfce-snap' in '/mnt/target/GEN2-XFCE'
+
+fed41-gnome# btrfs -v su del -c /mnt/target/xfce-snap
+
+Delete subvolume 259 (commit): '/mnt/target/xfce-snap'
+```
+
+Now we have exact copy of Source BTRFS subvolume on `/mnt/target/GEN2-XFCE`
+
+Note that to boot such system under `/mnt/target/GEN2-XFCE` I have to:
+- update UUID of filesystem in its `/etc/fstab`
+- update `subvol=` of filesystem in its `/etc/fstab`
+- update both UUIDs and `subvol=` on its `/boot/grub/grub.cfg`
+- in my case I have to add corresponding GRUB entry on main Host Target System (Fedora 42)
+  in `/etc/grub.d/40_custom`
+  ```
+  menuentry 'Gentoo XFCE BTRFS CONFIGFILE' --id 'gen2-xfce-configfile' {
+  	insmod part_gpt
+  	insmod btrfs
+  	search --no-floppy --fs-uuid --set=root ddaf2300-126b-466c-bc57-ef7969c3c835
+  	configfile /GEN2-XFCE/boot/grub/grub.cfg
+  }
+  ```
+
