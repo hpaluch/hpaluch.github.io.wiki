@@ -234,3 +234,50 @@ I found exactly these rules in `/usr/share/audit/sample-rules/30-pci-dss-v31.rul
 
 They do what I want - just load them.
 
+## Using json
+
+Failed with `mmaudit` module - although it is included with rsyslog it is broken
+you can find exact error using:
+- terse error:  `rsyslog -N 1 -f /etc/rsyslog.conf`).
+- detailed error:  `rsyslog -d -N 1 -f /etc/rsyslog.conf`).
+
+```
+modules.c: Requested to load module 'mmaudit'
+modules.c: loading module '/usr/lib64/rsyslog/mmaudit.so'
+modules.c: module mmaudit of type 1 being loaded (keepType=0).
+mmaudit.c: entry point 'setModCnf' not present in module
+mmaudit.c: entry point 'getModCnfName' not present in module
+mmaudit.c: entry point 'beginCnfLoad' not present in module
+mmaudit.c: entry point 'doHUP' not present in module
+mmaudit.c: entry point 'doHUPWrkr' not present in module
+mmaudit.c: entry point 'SetShutdownImmdtPtr' not present in module
+mmaudit.c: entry point 'beginTransaction' not present in module
+mmaudit.c: entry point 'commitTransaction' not present in module
+mmaudit.c: entry point 'endTransaction' not present in module
+mmaudit.c: entry point 'newActInst' not present in module
+```
+
+
+
+Alternative is using `mmfield` - testing:
+```
+# /etc/rsyslog.d/mm_audit.conf - redirect audit to /var/log/test.json
+# Bugs: some fields are still text-based (inside message etc).
+# tested on Fedora 42, requires:  dnf install rsyslog-mmfields
+# based on https://www.rsyslog.com/doc/configuration/modules/mmfields.html
+module(load="mmfields")
+template(name="ftpl"
+         type="string"
+         string="%$!%\n")
+if ( $programname == 'audit' ) then {
+	action(type="mmfields")
+	action(type="omfile"
+	       file="/var/log/test.json"
+	       template="ftpl")
+
+}
+```
+
+There is also long discussion on https://stackoverflow.com/questions/74982676/how-to-convert-auditd-logs-to-json-format-efficiently-using-rsyslog-modules
+(not yet tested)
+
