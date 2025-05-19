@@ -350,3 +350,77 @@ virsh nodedev-list
 
 Only then you will be able to select your GPU backend (if fulfills additional requirements).
 
+# libvirt-nss - resolving VM names
+
+There exist libivrt-nss plugin that allows automatic resolving of running VM names through
+`/etc/nsswitch.conf` so you can ping and/or ssh to VM without any trickery in `/etc/hosts`
+(or in `HostName IP` trick in `~/.ssh/config`).
+
+To install under Fedora you can just follow: https://libvirt.org/nss.html
+```shell
+dnf install libvirt-nss
+authselect enable-feature with-libvirt # this will add "libvirt libvirt_guest" to /etc/nsswitch.conf
+```
+
+## libvirt-nss - openSUSE LEAP 15.x fixes
+
+But under openSUSE LEAP 15.6 it is more tricky. Installation is similar:
+
+```shell
+zypper in libvirt-nss
+```
+But you have to manually modify `/etc/nsswitch.conf` because `authselect` package is incomplete in
+openSUSE case. So you final line in `/etc/nsswitch.conf` should look like:
+```
+hosts:  	files libvirt libvirt_guest dns
+```
+
+But it is still NOT all. If you now try `ssh VM_NAME` or `ping VM_NAME` it will not work:
+```
+ssh: Could not resolve hostname VM_NAME: Name or service not known
+```
+
+> [!WARNING]
+>
+> Guide below expects that your are running `nscd` service - verify with `systemctl status nscd`.
+
+
+Audit search will reveal problem:
+```shell
+ausearch -ts boot -m avc -sv no -i -x /usr/sbin/nsc
+
+...
+type=PROCTITLE msg=audit(05/19/25 16:31:02.784:3523) : proctitle=/usr/sbin/nscd
+type=PATH msg=audit(05/19/25 16:31:02.784:3523) : item=0 \
+   name=/var/lib/libvirt/dnsmasq//virbr9.macs inode=3409148 \
+   dev=103:02 mode=file,644 ouid=root ogid=root rdev=00:00 \
+   nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 \
+   cap_frootid=0
+type=CWD msg=audit(05/19/25 16:31:02.784:3523) : cwd=/
+type=SYSCALL msg=audit(05/19/25 16:31:02.784:3523) : \
+  arch=x86_64 syscall=openat success=no \
+  exit=EACCES(Permission denied) a0=0xffffff9c \
+  a1=0x7fc9ac000f60 a2=O_RDONLY a3=0x0 items=1 ppid=1 \
+  pid=5970 auid=unset uid=nscd gid=nscd euid=nscd \
+  suid=nscd fsuid=nscd egid=nscd sgid=nscd fsgid=nscd \
+  tty=(none) ses=unset comm=nscd exe=/usr/sbin/nscd \
+  subj=nscd key=(null)
+type=AVC msg=audit(05/19/25 16:31:02.784:3523) : \
+  apparmor=DENIED operation=open class="file" profile=nscd \
+  name=/var/lib/libvirt/dnsmasq/virbr9.macs pid=5970 comm=nscd \
+  requested_mask=r denied_mask=r fsuid=nscd ouid=root
+```
+
+To fix this problem:
+- append to `/etc/apparmor.d/local/usr.sbin.nscd`
+  ```
+  # Site-specific additions and overrides for 'usr.sbin.nscd'
+  /var/lib/libvirt/dnsmasq/*.macs r,
+  ```
+- reload NSCD profile for AppArmor:
+  ```shell
+  apparmor_parser -r /etc/apparmor.d/usr.sbin.nscd
+  ```
+
+Now same command `ssh VM_NAME` or `ping VM_NAME` should work without issues.
+
