@@ -455,6 +455,82 @@ Here is example graph:
 NOTE: GitHub blocks JavaScript in SVG image so it is not interactive - you have to publish it somewhere,
 where is correct ContentType to make it interactive.
 
+# Tracing DNS requests
+
+Work in Progress. Tested on Fedora 42.
+
+My bpftrace program `hpdns.bt`
+```awk
+#!/usr/bin/bpftrace
+
+struct dns_data {
+	unsigned char b[25];
+};
+
+/*
+ args can be find with:
+
+$ bpftrace -l fentry:vmlinux:udp_sendmsg -v
+
+fentry:vmlinux:udp_sendmsg
+    struct sock * sk
+    struct msghdr * msg
+    size_t len
+    int retval
+
+*/
+
+// for 'struct sock' see: https://archive.kernel.org/oldlinux/htmldocs/networking/API-struct-sock.html
+// or kernel-source/include/net/sock.h
+
+// 13568 = swapped Port 53
+fentry:vmlinux:udp_sendmsg
+/ args.sk->__sk_common.skc_dport == 13568/
+{
+	printf("Len: %u Port: %u ", args.len, bswap(args.sk->__sk_common.skc_dport));
+	printf("Family (2=IPv4): %u daddr='%s'\n",
+		 args.sk->__sk_common.skc_family, ntop(args.sk->__sk_common.skc_daddr));
+	printf("Msg iter_base=%u count=%u\n",
+		args.msg->msg_iter.__ubuf_iovec.iov_base,
+	  	args.msg->msg_iter.__ubuf_iovec.iov_len);
+	$udp_data = uptr((struct dns_data*) args.msg->msg_iter.__ubuf_iovec.iov_base);
+	print(*$udp_data);
+	print($udp_data->b);
+	print(buf($udp_data->b));
+}
+```
+
+Here are is very early example:
+```
+$ nslookup www.linux.cz  # QUERY
+Server:		192.168.122.1
+Address:	192.168.122.1#53
+
+Non-authoritative answer:
+Name:	www.linux.cz
+Address: 147.251.58.75
+Name:	www.linux.cz
+Address: 2001:718:801:23a::4b
+
+# BPFTRACE otput:
+Len: 30 Port: 53 Family (2=IPv4): 2 daddr='192.168.122.1'
+Msg iter_base=1140868416 count=30
+{ .b = [243,113,1,0,0,1,0,0,0,0,0,0,3,119,119,119,5,108,105,110,117,120,2,99,122] }
+[243,113,1,0,0,1,0,0,0,0,0,0,3,119,119,119,5,108,105,110,117,120,2,99,122]
+\xf3q\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x03www\x05linux\x02cz
+Len: 30 Port: 53 Family (2=IPv4): 2 daddr='192.168.122.1'
+Msg iter_base=1140868416 count=30
+{ .b = [140,237,1,0,0,1,0,0,0,0,0,0,3,119,119,119,5,108,105,110,117,120,2,99,122] }
+[140,237,1,0,0,1,0,0,0,0,0,0,3,119,119,119,5,108,105,110,117,120,2,99,122]
+\x8c\xed\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x03www\x05linux\x02cz
+```
+
+FIXME:
+- proper bounds checking
+- DNS request decoding
+
+
+
 # Resources
 
 * https://lwn.net/Articles/793749/
