@@ -623,6 +623,54 @@ pkg install qmmp-qt5
 ```
 NOTE: It will also install Video player `mplayer` (legend from around 2000 year :-)
 
+# X-Window with i915
+
+Tested on [[ZotacNano]]. We have to follow: https://docs.freebsd.org/en/books/handbook/x11/
+
+Description:
+```
+$ pciconf -lv|grep -B4 VGA
+
+vgapci0@pci0:0:2:0:	class=0x030000 rev=0x0b hdr=0x00 vendor=0x8086 device=0x5a85 subvendor=0x19da subdevice=0xb325
+    vendor     = 'Intel Corporation'
+    device     = 'HD Graphics 500'
+    class      = display
+    subclass   = VGA
+```
+
+Install and load:
+```shell
+pkg install drm-kmod libva-intel-media-driver
+# firmware - watch dmesg if X11 is slow:
+pkg install gpu-firmware-intel-kmod-broxton
+kldload i915kms
+sysrc kld_list+=i915kms
+```
+
+> WARNING! Do NOT install `xf86-video-intel` otherwise it will overtake
+> kernel DRM driver (the only with working acceleration) and everything will
+> be sluggish even while `glxinfo | fgrep -i accel` will tell you that everything is fine and accelerated.
+
+There are following errors in `dmesg` output but followed by success(?):
+```shell
+bxt_dmc_ver1_07.bin: could not load binary firmware /boot/firmware/bxt_dmc_ver1_07.bin either
+i915/bxt_dmc_ver1_07.bin: could not load binary firmware /boot/firmware/i915/bxt_dmc_ver1_07.bin either
+i915_bxt_dmc_ver1_07.bin: could not load binary firmware /boot/firmware/i915_bxt_dmc_ver1_07.bin either
+drmn0: successfully loaded firmware image 'i915/bxt_dmc_ver1_07.bin'
+drmn0: [drm] Finished loading DMC firmware i915/bxt_dmc_ver1_07.bin (v1.7)
+```
+
+To test Video Acceleration we can follow:
+- https://forums.freebsd.org/threads/is-accelerated-graphics-possible-with-i915kms-on-freebsd-13-and-14-32-bit.91258/
+
+```shell
+pkg install mpv
+mpv --hwdec=vaapi some-video.mp4
+```
+
+On Zotac (4-core Celeron) even while playing fullscreen (`F` key) the cores load was just around 20%.
+
+
 # Virtualization
 
 ## Virtualization: bhyve
