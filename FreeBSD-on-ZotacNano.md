@@ -5,6 +5,10 @@ and openSUSE LEAP with Xfce I decided to try bare-metal [[FreeBSD]] on
 Zotac Nano CI327. You can find many hardware details [[ZotacNano]]. Brief
 overview:
 
+> NOTE: You can find various configuration files and notes
+> on: https://github.com/hpaluch/freebsd-files and
+> also on https://github.com/hpaluch/freebsd-files/tree/master/zotac-king
+
 * 4 core `Intel(R) Celeron(R) CPU N3450 @ 1.10GHz (1094.40-MHz K8-class CPU)`
 * integrated GPU: `Intel HD Graphics 500` (Iris)
 * 4GB RAM
@@ -16,7 +20,7 @@ Actually I played with FreeBSD on various machines (including version
 2.x on 386SX, etc. or recent versions on other machine - MSI-7250 with AMD X2
 Opteron), but it is first time when I'm using it on bare-metal Zotac NANO.
 
-I'm curious because Zotac is my only machine that should support `bhyve` Hypervisor
+I'm curious because Zotac is my 2nd machine that should support `bhyve` Hypervisor
 (it is not possible to use Opteron X2, because it has no nested page table support).
 
 Here is list of reasons why I'm considering leaving Linux (after using Linux since 1993):
@@ -256,10 +260,11 @@ After installation we can run same VM with just:
 
 ## Bhyve: Linux guest
 
-I decided to use UEFI, because I have poor experinece with "Xen GRUB
-extractors" (Bhyve GRUB tools work same way - trying to extract kernel,
-initramdisk and parameters from GRUB configuration from guest filesystem - but
-many of them expect Grub 1 which was abandoned years ago).
+> Note: Recently tested `grub-bhyve` -
+> please see https://github.com/hpaluch/freebsd-files/blob/master/zotac-king/opt/images/trac-dr/10-run-grub.sh
+
+Below is example using UEFI - only option when you want graphics adapter
+instead of serial console.
 
 First install UEFI firmware for bhyve with:
 ```shell
