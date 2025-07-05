@@ -257,8 +257,8 @@ partitions devices (we have 1 partition there). We have to create them with:
 kpartx -a /dev/dm-1
 ```
 
-In my case it create additional `/dev/dm-2` for my only fake MBR partition with exFAT filesystem.
-So you can directly test for example:
+In my case it created additional `/dev/dm-2` for my only fake MBR partition
+with exFAT filesystem.  So you can directly test for example:
 
 ```shell
 fsck.exfat -n /dev/dm-2 # decrypted exFAT on faked disk partition
@@ -286,7 +286,7 @@ I used it to examine partition ID and "real" exFAT formatted from Windows OS Vir
 Once such disk is prepared we can:
 
 * shutdown Windows VM (important!)
-* map qcow2 do real block device on  host with:
+* map qcow2 to real block device on host with:
 
 ```shell
 modprobe nbd
