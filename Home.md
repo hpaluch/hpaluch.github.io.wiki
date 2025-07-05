@@ -11,6 +11,12 @@ Here shall be published my tips manuals and tutorials.
 * Android
   * [[Tips for Kindle Fire HD 8.9|Tips for Kindle Fire HD 8 dot 9]]
 
+* Data recovery
+
+  * [[LuksWrapMbrPartition]] - how to wrap partition-less LUKS partition to fake MBR partition table - so Windows
+    VM can access exFAT on LUKS (that is supported on Linux Host only) as apparent partitioned disk.
+    Similar tactics can be used for LV on LVM (that also does not contain nested partition table)
+
 * [[AlmaLinux8]] [[AlmaLinux9]] [[AlmaLinuxHardenedWP]] [[Firewalld in Azure]] - hardening Alma Linux 9 for
   WordPress
 * [[AppArmor]]
