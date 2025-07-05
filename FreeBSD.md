@@ -1054,4 +1054,5 @@ dtrace: failed to compile script \
   - NOTE: Ports seems to be (paradoxically) lagging behind package version and package
     version is recommended by author.
 * https://www.freebsd.org/news/2012-compromise/
+* how to search package by file: https://forums.freebsd.org/threads/how-to-find-which-package-provides-a-specific-file-or-library-in-freebsd-11-3.79983/#post-606661
 
