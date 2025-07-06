@@ -876,7 +876,15 @@ zroot/ROOT/14.1-RELEASE-p4_2024-09-24_162137  type      filesystem  -
 zroot/ROOT/default@2024-09-24-16:21:37-0      type      snapshot    -
 ```
 
+# zpool attach vs zpool add
 
+There is important difference between `zpool attach` and `zpool add`.
+As explained on https://community.spiceworks.com/t/zfs-what-is-the-difference-between-add-and-attach/848199
+
+* `zpool attach` will create or add *mirror member without increasing capacity* (pool capacity will remain unchanged)
+* `zpool add` will add storage - *increasing capacity* - for example adding disk to RAID0.
+
+Both actions will trigger resilver.
 
 # Resources
 
