@@ -303,4 +303,15 @@ When done I can delete mapped disk with:
 qemu-nbd -d /dev/nbd0
 ```
 
+# Resources
+
+Important tip how to concatenate disks in Linux using Device mapper:
+- https://superuser.com/a/1167639
+
+This XHCI problem is strikingly similar to several resources:
+- https://bbs.archlinux.org/viewtopic.php?id=196734
+
+Or maybe?
+- https://bugzilla.kernel.org/show_bug.cgi?id=220069
+
 --hp
