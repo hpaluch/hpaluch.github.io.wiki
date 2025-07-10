@@ -4,11 +4,18 @@ Note: for quick Podman tutorial please look at [[MicroOS]].
 
 # State DB
 
-It seems that Podman stores all data in:
+Unfortunately Podman stores configuration data in binary database (each major
+version using different backend!):
 
-```
-$HOME/.local/share/containers/storage/libpod/bolt_state.db
-```
+1. Podman 4 (`Podman 4.3.1, bbolt 1.3.6` on Debian 12) uses "Ben Johnson's Bolt key/value
+   store" `bolt_state.db`.  Example pathname:
+   `$HOME/.local/share/containers/storage/libpod/bolt_state.db`
+
+2. Podman 5 (`Podman 5.5.2, bbolt 1.40, sqlite3 1.14.28` on Fedora 42) uses SQLite `db.sql`.
+   Example pathname `$HOME/.local/share/containers/storage/db.sql`. However Podman 5 is able
+   to also open existing Bolt DB files.
+
+## Detail on BBolt (Podman 4)
 
 Which is so called "Ben Johnson's Bolt key/value store" used by etcd.
 Official home is on: https://github.com/etcd-io/bbolt
