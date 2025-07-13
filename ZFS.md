@@ -630,6 +630,22 @@ When I try to again remove snapd with `apt-get purge snapd` there were these pro
   rm /etc/systemd/system/var-snap-firefox-common-host\\x2dhunspell.mount
   ```
 
+# ZFS on openSUSE (excluding rootfs)
+
+To just add ZFS to openSUSE we can simply
+follow: https://software.opensuse.org/download.html?project=filesystems&package=zfs
+
+```shell
+# example for openSUSE LEAP 15.6
+zypper addrepo https://download.opensuse.org/repositories/filesystems/15.6/filesystems.repo
+zypper refresh
+zypper install zfs
+```
+
+NOTE: above ZFS packages contains their own UEFI "Secure boot" keys - if your UEFI is smart enough
+it will ask you what to do (enroll that new keys or continue boot - I selected Continue, because
+I don't care about "Secure boot").
+
 # ZFS on openSUSE
 
 Although I followed https://openzfs.github.io/openzfs-docs/Getting%20Started/openSUSE/openSUSE%20Leap%20Root%20on%20ZFS.html
