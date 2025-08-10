@@ -12,7 +12,7 @@ setup.
 
 * BIOS boot mode
 * MBR partitioning
-* each BSD uses single MBR primary partition with nested partition table called 
+* each BSD uses single MBR primary partition with nested partition table called
   "disklabel" and nested partitions called "slices"
 * using UFS (or FFS) filesystem - no ZFS
 
@@ -36,7 +36,7 @@ First we need to mount NFS volume, easy way to find exported volume name is to u
 $ showmount -e 192.168.0.3
 
 Exports list on 192.168.0.3:
-/i-data/0e5cf602/nfs/data          192.168.0.0/24 
+/i-data/0e5cf602/nfs/data          192.168.0.0/24
 ```
 
 So I have following entry in `/etc/fstab`
@@ -63,15 +63,15 @@ gpart show | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt
 gpart backup ada0 | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart-backup-ada0.txt
 
 MBR 4
-1 freebsd        64 136314880   [active] 
-2    !169 136316928 133120812  
-3    !166 269437740 128859348  
+1 freebsd        64 136314880   [active]
+2    !169 136316928 133120812
+3    !166 269437740 128859348
 
 gpart backup ada0s1 | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart-backup-ada0s1.txt
 
 BSD 8
-1  freebsd-ufs         0 121634816  
-2 freebsd-swap 121634816  14680064  
+1  freebsd-ufs         0 121634816
+2 freebsd-swap 121634816  14680064
 ```
 
 Showing shortest output:
@@ -115,7 +115,7 @@ Please use gpart instead.
 8 partitions:
 #          size     offset    fstype   [fsize bsize bps/cpg]
   a:  121634816          0    4.2BSD        0     0     0
-  b:   14680064  121634816      swap                    
+  b:   14680064  121634816      swap
   c:  136314880          0    unused        0     0     # "raw" part, don't edit
 ```
 
@@ -269,7 +269,7 @@ Now I should mount target NFS volume with backup:
 root@:~ # showmount -e 192.168.0.3
 
 Exports list on 192.168.0.3:
-/i-data/0e5cf602/nfs/data          192.168.0.0/24 
+/i-data/0e5cf602/nfs/data          192.168.0.0/24
 
 root@:~ # mkdir /mnt/nfs
 root@:~ # mount -r -t nfs 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
@@ -279,7 +279,7 @@ Now we have to restore MBR partition table from our backup - most
 command were taken from `man gpart`:
 
 ```shell
-root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt
 
 =>       63  398297025  ada0  MBR  (190G)
          63          1        - free -  (512B)
@@ -309,7 +309,7 @@ bootcode written to ada0
 
 Quickly compare primary partition table if it matches:
 ```shell
-root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt
 
 =>       63  398297025  ada0  MBR  (190G)
          63          1        - free -  (512B)
@@ -330,7 +330,7 @@ So primary partition looks OK, now we have to create slices (disklabel):
 - here is list from our NFS server how it should look:
 
 ```
-root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt
 =>       63  398297025  ada0  MBR  (190G)
          63          1        - free -  (512B)
          64  136314880     1  freebsd  [active]  (65G)
@@ -388,7 +388,7 @@ root@:/mnt/target # pwd
 
 /mnt/target
 
-root@:/mnt/target # restore -rf /mnt/nfs/maxtor-200gb-2025-08-10-08/freebsd/dump-root.bin 
+root@:/mnt/target # restore -rf /mnt/nfs/maxtor-200gb-2025-08-10-08/freebsd/dump-root.bin
 
 Lot of weird errors:
 
@@ -419,4 +419,456 @@ And reboot - in my case it worked.
 - to see if restore really restored everything
 - what is interesting that failures from above warnings are harmless - for example
   file `/usr/share/man/man9/VOP_READ.9.gz` really exists and is 3-times hard-link
+
+# NetBSD dump/restore
+
+## NetBSD dump
+
+- Backed-up OS: `NetBSD 10.1 (GENERIC)`
+- Using USB stick with `TODO`
+
+Finding disk to backup:
+```shell
+nbsd-max# sysctl hw.disknames
+
+hw.disknames = fd0 cd0 wd0
+
+nbsd-max# mkdir /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd
+
+nbsd-max# fdisk wd0 | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/fdisk-wd0.txt
+
+...
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: NetBSD (sysid 169)
+    start 136316928, size 133120812 (65000 MB, Cyls 8485/85/49-16771/184/33)
+2: OpenBSD (sysid 166)
+    start 269437740, size 128859348 (62920 MB, Cyls 16771/184/34-24792/215/63)
+3: <UNUSED>
+...
+
+nbsd-max# disklabel wd0 | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/disklabel-wd0.txt
+
+4 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 398297088         0     unused      0     0        # (Cyl.      0 - 395135)
+
+nbsd-max# tunefs -N /dev/wd0a | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/tunefs-N-wd0a.txt
+tunefs: tuning /dev/rwd0a
+tunefs: current settings of /dev/rwd0a
+	maximum contiguous block count 4
+	maximum blocks per file in a cylinder group 2048
+	minimum percentage of free space 5%
+	optimization preference: time
+	average file size: 16384
+	expected number of files per directory: 64
+	journal log file location: in filesystem
+	journal log file size: 54MB (56393728 bytes)
+	journal log flags:
+	quotas disabled
+	POSIX.1e ACLs disabled
+	NFS4 ACLs disabled
+tunefs: no changes made
+```
+
+Now we can start dump using snapshot (note different option for snapshot)
+```shell
+time dump -0uaX -f /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/netbsd-dump-rootfs.bin /
+
+  DUMP: Found /dev/rwd0a on / in /etc/fstab
+  DUMP: Date of this level 0 dump: Sun Aug 10 15:55:32 2025
+  DUMP: Date of last level 0 dump: the epoch
+  DUMP: Dumping a snapshot of /dev/rwd0a (/) to /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/netbsd-dump-rootfs.bin
+  DUMP: Label: none
+  DUMP: mapping (Pass I) [regular files]
+  DUMP: mapping (Pass II) [directories]
+  DUMP: estimated 8289221 tape blocks.
+  DUMP: Volume 1 started at: Sun Aug 10 15:55:41 2025
+  DUMP: dumping (Pass III) [directories]
+  DUMP: dumping (Pass IV) [regular files]
+  DUMP: 42.73% done, finished in 0:06
+  DUMP: 8290904 tape blocks on 1 volume
+  DUMP: Volume 1 completed at: Sun Aug 10 16:05:17 2025
+  DUMP: Volume 1 took 0:09:36
+  DUMP: Volume 1 transfer rate: 14393 KB/s
+  DUMP: Date of this level 0 dump: Sun Aug 10 15:55:32 2025
+  DUMP: Date this dump completed:  Sun Aug 10 16:05:17 2025
+  DUMP: Average transfer rate: 14393 KB/s
+  DUMP: level 0 dump on Sun Aug 10 15:55:32 2025
+  DUMP: Closing /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/netbsd-dump-rootfs.bin
+  DUMP: DUMP IS DONE
+      597.80 real        20.71 user        69.93 sys
+
+```
+
+Peeking into start of slice (same as root filesystem):
+```shell
+nbsd-max# dd if=/dev/rwd0a count=1 msgfmt=quiet | hexdump -C
+00000000  eb 3c 90 4e 65 74 42 53  44 36 30 00 00 00 00 00  |.<.NetBSD60.....|
+00000010  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 00 00 31 c9  |..............1.|
+00000040  8e d1 89 cc 8e c1 66 3d  21 47 50 54 0f 84 0e 01  |......f=!GPT....|
+00000050  8e d9 31 c0 52 cd 13 5a  41 88 ee e8 f7 00 66 31  |..1.R..ZA.....f1|
+00000060  ed 66 8b 07 66 3b 06 00  7c 74 70 66 31 db 66 31  |.f..f;..|tpf1.f1|
+00000070  c9 bf be 11 8a 45 04 66  8b 6d 08 66 03 2e b0 7d  |.....E.f.m.f...}|
+00000080  3c a9 75 0a 66 85 f6 74  54 66 39 ee 74 4f 3c 05  |<.u.f..tTf9.tO<.|
+00000090  74 08 3c 0f 74 04 3c 85  75 04 66 8b 4d 08 83 c7  |t.<.t.<.u.f.M...|
+000000a0  10 81 ff fe 11 75 cd 67  e3 15 66 85 db 75 03 66  |.....u.g..f..u.f|
+000000b0  87 d9 66 01 d9 66 89 0e  b0 7d e8 89 00 eb af 66  |..f..f...}.....f|
+000000c0  85 f6 b8 8f 7d 74 4c 66  31 f6 66 89 36 b0 7d e9  |....}tLf1.f.6.}.|
+000000d0  2e ff 8a 75 01 8b 4d 02  e8 7a 00 eb 4e 66 89 2e  |...u..M..z..Nf..|
+000000e0  b0 7d 66 85 db 75 41 52  b4 08 cd 13 8b 45 02 50  |.}f..uAR.....E.P|
+000000f0  c0 e8 06 86 c4 c1 ea 08  42 f7 e2 8a 55 01 01 d0  |........B...U...|
+00000100  83 e1 3f f7 e1 5a 83 e2  3f 01 d0 48 5a 39 e8 74  |..?..Z..?..HZ9.t|
+00000110  c1 eb 15 50 be 77 7d e8  7e 00 5e e8 7a 00 be 7e  |...P.w}.~.^.z..~|
+00000120  7d e8 74 00 fb f4 eb fc  e8 1b 00 66 81 3e 04 14  |}.t........f.>..|
+00000130  d1 b6 86 78 b8 86 7d 75  da 66 89 ee 66 8b 3e b4  |...x..}u.f..f.>.|
+00000140  7d ea 00 14 00 00 60 be  a8 7d b4 42 cd 13 61 b8  |}.....`..}.B..a.|
+00000150  81 7d 72 bf c3 bb 00 10  60 b8 0f 02 eb ee 66 8b  |.}r.....`.....f.|
+00000160  6c 34 66 8b 7c 38 8e d9  66 89 2e b0 7d 66 89 3e  |l4f.|8..f...}f.>|
+00000170  b4 7d 66 89 ee eb b1 45  72 72 6f 72 20 00 0d 0a  |.}f....Error ...|
+00000180  00 72 65 61 64 00 6e 6f  20 6d 61 67 69 63 00 6e  |.read.no magic.n|
+00000190  6f 20 73 6c 69 63 65 00  60 ac b4 0e bb 01 00 cd  |o slice.`.......|
+000001a0  10 ac 84 c0 75 f4 61 c3  10 00 0f 00 00 10 00 00  |....u.a.........|
+000001b0  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+000001f0  00 00 00 00 00 00 00 00  00 00 00 00 00 00 55 aa  |..............U.|
+```
+
+To later install proper bootblock (see [[NetBSD]]) we need to know what version
+of FFS we use, in my case:
+```shell
+nbsd-max# dumpfs -s wd0a | head -3
+
+file system: /dev/rwd0a
+format	FFSv2
+endian	little-endian
+```
+
+## NetBSD restore
+
+
+I will use `NetBSD-10.1-amd64-install.img` on USB stick for restore.
+- I will prepare remote login nearly same way as in case of FreeBSD:
+- confirm language and default keyboard layout
+- select `Exit Installer`
+- unlike FreeBSD the rootfs is already read-write
+- use `ifconfig` to list network interfaces
+- run `dhcpcd nfe0` to get IP address
+- edit `vi /etc/ssh/sshd_config` and append `PermitRootLogin yes`
+- start sshd with `/etc/rc.d/sshd onestart`
+- set root password with `passwd root`
+- login from remote host to your NetBSD...
+
+We should prepare fdisk partition for NetBSD using:
+
+> WARNING! I will NOT install NetBSD bootblock to MBR, because I want to have existing
+> FreeBSD as boot manager (using `chain DEVICE:` to chain-load NetBSD and OpenBSD).
+
+```shell
+# fdisk wd0
+
+...
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: <UNUSED>
+2: <UNUSED>
+3: <UNUSED>
+
+# fdisk -u wd0
+
+...
+Do you want to change our idea of what BIOS thinks? [n] # <-
+
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: <UNUSED>
+2: <UNUSED>
+3: <UNUSED>
+First active partition: 0
+Drive serial number: 2425393296 (0x90909090)
+
+Which partition do you want to change?: [none] 1 # <-
+
+The data for partition 1 is:
+<UNUSED>
+
+sysid: [0..255 default: 169]  ### ENTER # <-
+start: [0..38913cyl default: 63, 0cyl, 0MB] 136316928  # <-
+size: [0..30428cyl default: 488825520, 30428cyl, 238684MB] 133120812 # <-
+bootmenu: [] (space to clear)
+The bootselect code is not installed, do you want to install it now? [n]  # <-
+
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: NetBSD (sysid 169)
+    start 136316928, size 133120812 (65000 MB, Cyls 8485/85/49-16771/184/33)
+        PBR is not bootable: Bad magic number (0x6d15)
+2: <UNUSED>
+3: <UNUSED>
+
+Which partition do you want to change?: [none]  # <-
+Update the bootcode from /usr/mdec/mbr? [n]  # <-
+
+We haven't written the MBR back to disk yet.  This is your last chance.
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: NetBSD (sysid 169)
+    start 136316928, size 133120812 (65000 MB, Cyls 8485/85/49-16771/184/33)
+        PBR is not bootable: Bad magic number (0x6d15)
+2: <UNUSED>
+3: <UNUSED>
+First active partition: 0
+Drive serial number: 2425393296 (0x90909090)
+
+Should we write new partition table? [n] y # <-
+```
+
+Verify:
+```shell
+# fdisk wd0
+
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: NetBSD (sysid 169)
+    start 136316928, size 133120812 (65000 MB, Cyls 8485/85/49-16771/184/33)
+        PBR is not bootable: Bad magic number (0x6d15)
+2: <UNUSED>
+3: <UNUSED>
+First active partition: 0
+Drive serial number: 2425393296 (0x90909090)
+```
+
+Now we will try to setup disklabel:
+```shell
+# disklabel -i wd0
+Enter '?' for help
+partition>P
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e: 136314880        64     4.2BSD      0     0     0  # (Cyl.      0*- 135233*)
+ f: 133120812 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 267299*)
+partition>a
+Filesystem type [unused]: 4.2BSD
+Start offset ('x' to start after partition 'x') [0c, 0s, 0M]: 136316928
+Partition size ('$' for all remaining) [0c, 0s, 0M]: 116343616
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+partition>b
+Filesystem type [unused]: swap
+Start offset ('x' to start after partition 'x') [0c, 0s, 0M]: 252660544
+Partition size ('$' for all remaining) [0c, 0s, 0M]: 16777196
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+partition>P
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e: 136314880        64     4.2BSD      0     0     0  # (Cyl.      0*- 135233*)
+ f: 133120812 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 267299*)
+partition>W
+Label disk [n]?y
+disklabel: partitions a and f overlap
+disklabel: partitions b and f overlap
+Label written
+partition>Q
+# disklabel wd0
+# /dev/rwd0:
+type: ESDI
+disk: wd0
+label: fictitious
+flags:
+bytes/sector: 512
+sectors/track: 63
+tracks/cylinder: 16
+sectors/cylinder: 1008
+cylinders: 620181
+total sectors: 625142448
+rpm: 3600
+interleave: 1
+trackskew: 0
+cylinderskew: 0
+headswitch: 0		# microseconds
+track-to-track seek: 0	# microseconds
+drivedata: 0
+
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e: 136314880        64     4.2BSD      0     0     0  # (Cyl.      0*- 135233*)
+ f: 133120812 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 267299*)
+disklabel: partitions a and f overlap
+disklabel: partitions b and f overlap
+
+### we have to remove 'e' and 'f' (automatically created for FreeBSD):
+
+# disklabel -i wd0
+Enter '?' for help
+partition>P
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e: 136314880        64     4.2BSD      0     0     0  # (Cyl.      0*- 135233*)
+ f: 133120812 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 267299*)
+partition>e
+Filesystem type [4.2BSD]: unused
+Start offset ('x' to start after partition 'x') [0.063492067158222198486328125c, 64s, 0.03125M]: 64
+Partition size ('$' for all remaining) [135233.015625c, 136314880s, 66560M]: 32
+ e:        32        64     unused      0     0        # (Cyl.      0*-      0*)
+partition>f
+Filesystem type [4.2BSD]: unused
+Start offset ('x' to start after partition 'x') [135235.046875c, 136316928s, 66561M]: 128
+Partition size ('$' for all remaining) [132064.296875c, 133120812s, 65000.3984375M]: 32
+ f:        32       128     unused      0     0        # (Cyl.      0*-      0*)
+partition>P
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e:        32        64     unused      0     0        # (Cyl.      0*-      0*)
+ f:        32       128     unused      0     0        # (Cyl.      0*-      0*)
+partition>W
+Label disk [n]?y
+Label written
+partition>P
+6 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a: 116343616 136316928     4.2BSD      0     0     0  # (Cyl. 135235*- 250655*)
+ b:  16777196 252660544       swap                     # (Cyl. 250655*- 267299*)
+ c: 133120812 136316928     unused      0     0        # (Cyl. 135235*- 267299*)
+ d: 625142448         0     unused      0     0        # (Cyl.      0 - 620180)
+ e:        32        64     unused      0     0        # (Cyl.      0*-      0*)
+ f:        32       128     unused      0     0        # (Cyl.      0*-      0*)
+partition>q
+Unknown command q
+partition>Q
+```
+
+Now we will install bootblock (see [[NetBSD]]):
+```shell
+# installboot -v /dev/rwd0a /usr/mdec/bootxx_ffsv2
+
+File system:         /dev/rwd0a
+Primary bootstrap:   /usr/mdec/bootxx_ffsv2
+Ignoring PBR with invalid magic in sector 0 of `/dev/rwd0a'
+Boot options:        timeout 5, flags 0, speed 9600, ioaddr 0, console pc
+```
+
+Running `fdisk` should no longer throw `PBR invalid` error:
+```shell
+# fdisk wd0
+Disk: /dev/rwd0
+...
+Partition table:
+0: FreeBSD or 386BSD or old NetBSD (sysid 165)
+    start 64, size 136314880 (66560 MB, Cyls 0/1/2-8485/54/17), Active
+1: NetBSD (sysid 169)
+    start 136316928, size 133120812 (65000 MB, Cyls 8485/85/49-16771/184/33)
+2: <UNUSED>
+3: <UNUSED>
+First active partition: 0
+Drive serial number: 2425393296 (0x90909090)
+```
+
+Now create filesystem - MUST specify `-O 2` to create `FFSv2` (default is still `FFSv1`!):
+
+```shell
+# newfs -O 2 /dev/rwd0a
+
+/dev/rwd0a: 56808.4MB (116343616 sectors) block size 16384, fragment size 2048
+	using 308 cylinder groups of 184.45MB, 11805 blks, 22912 inodes.
+super-block backups (for fsck_ffs -b #) at:
+160, 377920, 755680, 1133440, 1511200, 1888960, 2266720, 2644480, 3022240, 3400000, 3777760, 4155520, 4533280, 4911040, 5288800, 5666560, 6044320,
+...................................................................................................................................................
+
+# dumpfs -s wd0a | head -4
+
+file system: /dev/rwd0a
+format	FFSv2
+endian	little-endian
+location 65536	(-b 128)
+```
+
+Mount it:
+```shell
+# mkdir /mnt/target
+# '-o log' speeds up things a lot
+# mount -o log /dev/wd0a /mnt/target
+```
+
+Mount NFS volume with Dump:
+```shell
+showmount -e 192.168.0.3
+mkdir /mnt/nfs
+mount -r -t nfs 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
+```
+
+Now try restore following: https://man.netbsd.org/NetBSD-10.1/restore.8
+
+```shell
+# df -h /mnt/target
+
+Filesystem     Size   Used  Avail %Cap Mounted on
+/dev/wd0a       54G   2.0K    51G   0% /mnt/target
+
+# cd /mnt/target
+# time restore rf /mnt/nfs/maxtor-200gb-2025-08-10-08/netbsd/netbsd-dump-rootfs.bin
+
+(no output)
+
+     1759.16 real        15.24 user        90.44 sys
+# df -h /mnt/target
+
+Filesystem     Size   Used  Avail %Cap Mounted on
+/dev/wd0a       54G   7.5G    44G  14% /mnt/target
+```
+
+Unmount everything and reboot:
+```shell
+cd /
+umount /mnt/target
+umount /mnt/nfs
+
+reboot
+```
+
+On FreeBSD boot loader I do:
+```shell
+ESC to get ? prompt
+lsdev            # list disk devices and partitions
+chain disk0s2:   # notice trailing colon (:) !!!
+```
+
+Yes it boots fine...
+```shell
+sysctl hw.disknames kern.version
+hw.disknames = fd0 cd0 wd0
+kern.version = NetBSD 10.1 (GENERIC) #0: Mon Dec 16 13:08:11 UTC 2024
+	mkrepro@mkrepro.NetBSD.org:/usr/src/sys/arch/amd64/compile/GENERIC
+
+nbsd-max# df -h /
+Filesystem     Size   Used  Avail %Cap Mounted on
+/dev/wd0a       54G   7.5G    44G  14% /
+```
 
