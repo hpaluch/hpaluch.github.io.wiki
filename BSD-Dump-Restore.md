@@ -1,5 +1,9 @@
 # BSD dump/restore
 
+> [!WARNING]
+> All of this text comes WITHOUT ANY WARRANTY! Use it on your own risk and
+> always have reliable backup!
+
 How to clone BSD (tested single disk with FreeBSD, NetBSD and OpenBSD) using
 filesystem `dump(8)` and `restore(8)` commands with "traditional"
 setup.
@@ -10,7 +14,7 @@ setup.
 * MBR partitioning
 * each BSD uses single MBR primary partition with nested partition table called 
   "disklabel" and nested partitions called "slices"
-* using UFS (or FFS) failesystem - no ZFS
+* using UFS (or FFS) filesystem - no ZFS
 
 Backup target: remote NFS server (my good old `Zyxel NSA310`).
 
@@ -18,9 +22,12 @@ Backup target: remote NFS server (my good old `Zyxel NSA310`).
 
 ## FreeBSD dump
 
+- Backed-up OS: `14.2-RELEASE-p1`
+- Using USB stick with `14.3-RELEASE`
+
 Note: normally `dump(8)` requires filesystem to be unmounted or mounted
-read-only. However FreeBSD's `dump(8)` offers backup using snapshots - so we
-can backup live system.
+read-only. However FreeBSD's `dump(8)` offers backup using snapshots with (-L)
+, - so we can backup live system.
 
 First we need to mount NFS volume, easy way to find exported volume name is to use
 `showmount(8)` command in my case:
@@ -92,7 +99,7 @@ gpart show ada0
 
 Where `0xa5` is FreeBSD partition, `0xa9` NetBSD and `0xa6` OpenBSD.
 
-Now we will dump FreeBSD disklabel (so using different targe directory specific
+Now we will dump FreeBSD disklabel (so using different target directory specific
 for FreeBSD):
 
 ```shell
@@ -133,6 +140,7 @@ Output:
 000001d0  ff ff a9 fe ff ff 00 08  20 08 2c 43 ef 07 00 fe  |........ .,C....|
 000001e0  ff ff a6 fe ff ff 2c 4b  0f 10 d4 3c ae 07 00 00  |......,K...<....|
 000001f0  00 00 00 00 00 00 00 00  00 00 00 00 00 00 55 aa  |..............U.|
+...
 ```
 
 Notice 2 important things:
@@ -211,9 +219,204 @@ umount /mnt/nfs
 
 Now we will restore FreeBSD on blank disk.
 
-We nee bootable media, I strongly recommend using USB stick, because
-we are able to remount it read-write and start SSH and other useful tools...
+We need bootable media, I strongly recommend using USB stick, because we are
+able to remount it read-write and start SSH and other useful tools...
 
 - link: https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.3/FreeBSD-14.3-RELEASE-amd64-memstick.img.xz
 
+WARNING! We should use exactly same FreeBSD version on boot media as is on
+backed up system. However in my case it is not that easy (backed up system is
+`14.2-p1`, bootstick is `14.3-RELEASE`). Hopefully it will still work.
+
+Booting from Live media
+- please follow my existing guide in [[FreeBSD remote install]]
+- once you have working network and SSH access resume on this guide...
+
+Now dangerous stuff - destroy partition table on Restore disk:
+```shell
+root@:~ # camcontrol devlist
+
+<HL-DT-ST DVDRAM GSA-H12N UL01>    at scbus0 target 0 lun 0 (pass0,cd0)
+<ST3320620AS 3.AAK>                at scbus9 target 0 lun 0 (pass1,ada0)
+<USB SanDisk 3.2Gen1 1.00>         at scbus28 target 0 lun 0 (pass2,da0)
+
+root@:~ # gpart show ada0
+
+=>       40  625142368  ada0  GPT  (298G)
+         40       4056     1  bios-boot  (2.0M)
+       4096    1048576     2  efi  (512M)
+    1052672  209715200     3  linux-data  (100G)
+  210767872   16777216     4  linux-swap  (8.0G)
+  227545088  397596672     5  linux-data  (190G)
+  625141760        648        - free -  (324K)
+
+root@:~ # gpart destroy -F ada0
+
+ada0 destroyed
+```
+
+Create new partition table of type `mbr`
+```shell
+root@:~ # gpart create -s mbr ada0
+ada0 created
+root@:~ # gpart show ada0
+=>       63  625142385  ada0  MBR  (298G)
+         63  625142385        - free -  (298G)
+```
+
+Now I should mount target NFS volume with backup:
+```shell
+root@:~ # showmount -e 192.168.0.3
+
+Exports list on 192.168.0.3:
+/i-data/0e5cf602/nfs/data          192.168.0.0/24 
+
+root@:~ # mkdir /mnt/nfs
+root@:~ # mount -r -t nfs 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
+```
+
+Now we have to restore MBR partition table from our backup - most
+command were taken from `man gpart`:
+
+```shell
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+
+=>       63  398297025  ada0  MBR  (190G)
+         63          1        - free -  (512B)
+         64  136314880     1  freebsd  [active]  (65G)
+  136314944       1984        - free -  (992K)
+  136316928  133120812     2  !169  (63G)
+  269437740  128859348     3  !166  (61G)
+
+=>        0  136314880  ada0s1  BSD  (65G)
+          0  121634816       1  freebsd-ufs  (58G)
+  121634816   14680064       2  freebsd-swap  (7.0G)
+
+root@:~ # gpart add -t freebsd -b 64 -s 136314880 ada0
+
+ada0s1 added
+
+root@:~ # gpart set -a active -i 1 ada0
+
+# NOTE: must use '/boot/mbr' NOT '/boot/pmbr', because
+# pmbr is "Protected MBR" - for GPT+BIOS mode
+
+root@:~ # gpart bootcode -b /boot/mbr ada0
+
+bootcode written to ada0
+
+```
+
+Quickly compare primary partition table if it matches:
+```shell
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+
+=>       63  398297025  ada0  MBR  (190G)
+         63          1        - free -  (512B)
+         64  136314880     1  freebsd  [active]  (65G)
+  136314944       1984        - free -  (992K)
+  136316928  133120812     2  !169  (63G)
+  269437740  128859348     3  !166  (61G)
+
+root@:~ # gpart show ada0
+
+=>       63  625142385  ada0  MBR  (298G)
+         63          1        - free -  (512B)
+         64  136314880     1  freebsd  [active]  (65G)
+  136314944  488827504        - free -  (233G)
+```
+
+So primary partition looks OK, now we have to create slices (disklabel):
+- here is list from our NFS server how it should look:
+
+```
+root@:~ # cat /mnt/nfs/maxtor-200gb-2025-08-10-08/gpart.txt 
+=>       63  398297025  ada0  MBR  (190G)
+         63          1        - free -  (512B)
+         64  136314880     1  freebsd  [active]  (65G)
+  136314944       1984        - free -  (992K)
+  136316928  133120812     2  !169  (63G)
+  269437740  128859348     3  !166  (61G)
+
+=>        0  136314880  ada0s1  BSD  (65G)
+          0  121634816       1  freebsd-ufs  (58G)
+  121634816   14680064       2  freebsd-swap  (7.0G)
+```
+
+So now we try to recreate it (using `man gpart` as guide)
+```shell
+root@:~ # gpart create -s BSD -n 20 ada0s1
+
+ada0s1 created
+
+root@:~ # gpart add -t freebsd-ufs -s 121634816 ada0s1
+
+ada0s1a added
+
+root@:~ # gpart add -t freebsd-swap -s 14680064 ada0s1
+
+ada0s1b added
+
+root@:~ # gpart show ada0s1
+
+=>        0  136314880  ada0s1  BSD  (65G)
+          0  121634816       1  freebsd-ufs  (58G)
+  121634816   14680064       2  freebsd-swap  (7.0G)
+
+### Here is dirty trick - we use -b but not specifying ada0 (MBR partition), but disklabel
+### Normally 1st sector is boot1 2nd is disklabel and then possibly is ufs/ffs ???
+
+root@:~ # gpart bootcode -b /boot/boot ada0s1
+
+### Please note that cleaner way was using "bsdlabel -B" that will automatically reserve 16 sectors
+### (8KB) for boot loader - which is safer and only then it starts slice 'a'...
+```
+
+Looks good, now we will prepare target root filesystem for restore following `man restore` page:
+```shell
+root@:~ # newfs /dev/ada0s1a
+
+...
+
+root@:~ # mkdir /mnt/target
+
+# async should made recovery faster (but not sure)...
+
+root@:~ # mount -o async /dev/ada0s1 /mnt/target
+root@:~ # cd /mnt/target
+root@:/mnt/target # pwd
+
+/mnt/target
+
+root@:/mnt/target # restore -rf /mnt/nfs/maxtor-200gb-2025-08-10-08/freebsd/dump-root.bin 
+
+Lot of weird errors:
+
+warning: ./.snap: File exists
+expected next file 80145, got 10
+warning: cannot create hard link ./usr/share/man/man4/stdin.4.gz->./usr/share/man/man4/stdout.4.gz: No such file or directory
+warning: cannot create hard link ./usr/share/man/man4/fd.4.gz->./usr/share/man/man4/stdout.4.gz: No such file or directory
+...
+warning: cannot create hard link ./usr/share/man/man9/useracc.9.gz->./usr/share/man/man9/kernacc.9.gz: No such file or directory
+warning: cannot create hard link ./usr/share/man/man9/VOP_ACCESS.9.gz->./usr/share/man/man9/VOP_ACCESSX.9.gz: No such file or directory
+warning: cannot create hard link ./usr/share/man/man9/VOP_RDWR.9.gz->./usr/share/man/man9/VOP_WRITE.9.gz: No such file or directory
+warning: cannot create hard link ./usr/share/man/man9/VOP_READ.9.gz->./usr/share/man/man9/VOP_WRITE.9.gz: No such file or directory
+
+cd /
+umount /mnt/target
+```
+
+And reboot - in my case it worked.
+- right after reboot I tried:
+  ```shell
+  time freebsd-update IDS
+
+  # only obvious mismatches regarding /etc/group /etc/passwd /etc/shells...
+
+  # run on old dual-core Opteron
+  1283.94 real       330.32 user       451.58 sys
+  ```
+- to see if restore really restored everything
+- what is interesting that failures from above warnings are harmless - for example
+  file `/usr/share/man/man9/VOP_READ.9.gz` really exists and is 3-times hard-link
 
