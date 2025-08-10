@@ -115,6 +115,62 @@ I experience several problems with NetBSD 10 RC3:
 
 I will try to collect more information when available...
 
+## Downloading installation sets
+
+On 11 BETA, downloaded ISO:
+```shell
+curl -fL -o netbsd-11-beta-20250801.iso \
+  https://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-11/20250801170555Z/amd64/installation/cdrom/boot.iso
+```
+
+Note: the `boot.iso` does NOT contains sets so you must chooose to download them from Internet (HTTP transport is fine).
+
+Downloading Source sets after install:
+- there is chicken and egg problem
+- no `curl` in system
+- no binary packages for Beta version to download `pkg_in` and/or `curl`
+
+
+Fortunately plain `ftp` command (included in system) is able to download files over http(s).
+
+I used following script `download-all.sh` to download all sources:
+
+```shell
+#!/bin/sh
+set -xeuo pipefail
+for i in gnu share '' sys x; do
+	s="${i}src.tgz"
+	ftp https://nycdn.netbsd.org/pub/NetBSD-daily/netbsd-11/20250801170555Z/source/sets/$s
+done
+exit 0
+```
+
+Unpacking all `.tgz` files to root:
+```shell
+echo *.tgz | xargs -n 1 -I %  tar xpf % -C /
+```
+
+Building "ports" from sources:
+- NetBSD uses "pkgsrc" instead of "ports" (known from FreeBSD)
+- basic guide is on https://www.netbsd.org/docs/pkgsrc/using.html#how-to-build-and-install
+- first prepagin source tree:
+
+  ```shell
+  cd
+  ftp https://ftp.netbsd.org/pub/pkgsrc/current/pkgsrc.tar.gz
+  tar xvf pkgsrc.tar.gz
+  ```
+
+- trying to build curl:
+  ```shell
+  cd pkgsrc/www/curl
+  make build-depends-list
+  make run-depends-list
+  make
+  make install
+  ```
+
+
 ## Verifying installation sets
 
 I don't know why but there is no handy command to verify integrity of installed files
