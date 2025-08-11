@@ -872,3 +872,230 @@ Filesystem     Size   Used  Avail %Cap Mounted on
 /dev/wd0a       54G   7.5G    44G  14% /
 ```
 
+# OpenBSD dump/restore
+
+## OpenBSD dump
+
+I will first do regular boot (not dump yet) to collect system information:
+
+OS: (`uname -a`): `OpenBSD obsd-max.my.domain 7.5 GENERIC.MP#82 amd64`
+```shell
+# sysctl hw.model hw.ncpu hw.disknames kern.version
+
+hw.model=AMD Athlon(tm) 64 X2 Dual Core Processor 3800+
+hw.ncpu=2
+hw.disknames=cd0:,sd0:354c9e1858af078f,fd0:
+kern.version=OpenBSD 7.5 (GENERIC.MP) #82: Wed Mar 20 15:48:40 MDT 2024
+    deraadt@amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/GENERIC.MP
+```
+
+OpenBSD fdisk (primary MBR partitions):
+```shell
+# fdisk sd0
+
+Disk: sd0	geometry: 24792/255/63 [398297088 Sectors]
+Offset: 0	Signature: 0xAA55
+            Starting         Ending         LBA Info:
+ #: id      C   H   S -      C   H   S [       start:        size ]
+-------------------------------------------------------------------------------
+*0: A5      0   1   2 -   8485  54  17 [          64:   136314880 ] FreeBSD
+ 1: A9   8485  85  49 -  16771 184  33 [   136316928:   133120812 ] NetBSD
+ 2: A6  16771 184  34 -  24792 215  63 [   269437740:   128859348 ] OpenBSD
+ 3: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+```
+
+Parition number 2 with id=0xA6 is OpenBSD
+
+Now disklabel:
+```shell
+# disklabel sd0
+
+...
+# /dev/rsd0c:
+...
+16 partitions:
+#                size           offset  fstype [fsize bsize   cpg]
+  a:        112859348        269437740  4.2BSD   2048 16384 12960 # /
+  b:         16000000        382297088    swap                    # none
+  c:        398297088                0  unused
+  i:        136314880               64 unknown
+  j:        133120812        136316928 unknown
+```
+
+I mounted target NFS to just dump above information to it...
+```shell
+showmount -e 192.168.0.3
+mkdir /mnt/nfs
+mount 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
+t=/mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd
+mkdir $t
+sysctl hw.model hw.ncpu hw.disknames kern.version | tee $t/sysctl.txt
+
+(same output as above)
+
+fdisk sd0 | tee $t/fdisk-sd0.txt
+
+(same output as above)
+
+disklabel sd0 | tee $t/disklabel-sd0.txt
+```
+
+New output:
+```shell
+# dumpfs /dev/rsd0a | head | tee $t/dumpfs-rsd0a.txt
+
+magic	19540119 (FFS2)	time	Mon Aug 11 16:36:14 2025
+superblock location	65536	id	[ 66647e2f de568f9d ]
+ncg	273	size	28214837	blocks	27325906
+bsize	16384	shift	14	mask	0xffffc000
+fsize	2048	shift	11	mask	0xfffff800
+frag	8	shift	3	fsbtodb	2
+minfree	5%	optim	time	symlinklen 120
+maxbsize 0	maxbpg	2048	maxcontig 1	contigsumsize 0
+nbfree	3294311	ndir	1138	nifree	7050154	nffree	971
+bpg	12960	fpg	103680	ipg	25920
+
+# cat /etc/fstab | tee $t/fstab
+
+354c9e1858af078f.b none swap sw
+354c9e1858af078f.a / ffs rw,wxallowed 1 1
+```
+
+Problem:
+- there is no SSH server i RAMdisk image
+- but maybe we can try dropbear (having it ready on read-only image):
+
+- but first we have to replace PKG repository path:
+- edit `/etc/installurl`
+- replace `https://cdn.openbsd.org/pub/OpenBSD` (no longer serves 7.5 or older release)
+- with `https://mirror.leaseweb.com/pub/OpenBSD`
+- and then install:
+
+```shell
+pkg_add dropbear
+pkg_info -L dropbear
+
+Information for inst:dropbear-2022.83
+
+Files:
+/etc/rc.d/dropbear
+/usr/local/bin/dbclient
+/usr/local/bin/dropbearconvert
+/usr/local/bin/dropbearkey
+/usr/local/man/man1/dbclient.1
+/usr/local/man/man1/dropbearconvert.1
+/usr/local/man/man1/dropbearkey.1
+/usr/local/man/man8/dropbear.8
+/usr/local/sbin/dropbear
+
+ldd /usr/local/sbin/dropbear
+/usr/local/sbin/dropbear:
+        Start            End              Type  Open Ref GrpRef Name
+        000000a347083000 000000a3470d2000 exe   1    0   0      /usr/local/sbin/dropbear
+        000000a5b801a000 000000a5b8032000 rlib  0    1   0      /usr/lib/libutil.so.18.0
+        000000a643169000 000000a643187000 rlib  0    1   0      /usr/lib/libz.so.7.0
+        000000a63ea23000 000000a63eb1a000 rlib  0    1   0      /usr/lib/libc.so.99.0
+        000000a592ea5000 000000a592ea5000 ld.so 0    1   0      /usr/libexec/ld.so
+```
+
+Unfortunately it must be statically linked...
+
+You can find list of packages for 7.5 at https://mirror.leaseweb.com/pub/OpenBSD/7.5/packages/amd64/
+
+
+Preapring for boot from RAMdisk:
+- while still on working system - prepare startup script `/root/prepare-backup.sh` with contents:
+
+```shell
+#!/bin/sh
+set -xeuo pipefail
+# we will run these commands from bsd.rd
+ifconfig
+ifconfig nfe0 inet autoconf
+sleep 10  # random timeout to wait for DHCP assigned address
+ifconfig nfe0
+
+mkdir -p /mnt/nfs
+ifconfig nfe0
+mount 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
+
+echo "Run: /mnt/source/sbin/dump -0ua -f /mnt/nfs/.... /mnt/source"
+exit 0
+```
+
+Bootingh RAMdisk system:
+- in `boot` prompt simply type `bsd.rd` (RD= RamDisk) to boot small
+  install/ramdisk image
+- but there is no SSH - so commands below are written in memory...
+
+```shell
+# press S to exit installer to shell
+sysctl hw.disknames # found your disk, sd0 in my case
+mkdir /mnt/source
+cd /dev
+sh ./MAKEDEV sd0
+mount -r /dev/sd0a /mnt/source
+
+# now run prepared script:
+/mnt/source/root/prepare-backup.sh
+# and backup command - in my case:
+/mnt/source/sbin/dump -0ua -f /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump.bin /mnt/source
+
+# after backup unmount everything
+umount /mnt/nfs
+umount /mnt/source
+# reboot or halt -p
+```
+
+
+## OpenBSD restore
+
+TODO ...
+
+WARNING! You need to download same bootable image as your version (OpenBSD does not
+honor backward compatibility - even in case of minor versions).
+
+In my case:
+- https://www.openbsd.org/75.html (no download)
+- https://mirror.leaseweb.com/pub/OpenBSD/7.5/amd64/ (one of mirrors)
+
+```shell
+curl -fLO https://mirror.leaseweb.com/pub/OpenBSD/7.5/amd64/install75.img
+curl -fLO https://mirror.leaseweb.com/pub/OpenBSD/7.5/amd64/install75.iso
+
+# my checksums - unable to find authoritative source
+sha256sum -b install75.img | tee install75.img.sha256
+
+  fe3fccffc6f31fb222bf69c5d30750c264afb20aab6a524bf35a409b27d277fe *install75.img
+
+sha256sum -b install75.iso | tee install75.iso.sha256
+
+  034435c6e27405d5a7fafb058162943c194eb793dafdc412c08d49bb56b3892a *install75.iso
+```
+
+
+Booting with read-only filesystem:
+- when `boot` prompt appears enter `boot bsd -s` - where (-s) will enter single
+  mode with read-only root
+- mount `/tmp` read write using:
+  ```shell
+ mount_mfs -s 256m swap /tmp
+  ```
+- start network with DHCPv4:
+  ```shell
+  cd /tmp
+  ktrace -i ifconfig vio0 inet autoconf
+  kdump
+
+  ```
+
+Expected dump command:
+```shell
+dump -0ua -f /mnt/nfs/.... /mnt/source
+```
+
+
+When booted `bsd.rd` we can use:
+- `ifconfig` to list network interfaces
+- `ifconfig vio0 inet autoconf` - configure `vio0` with DHCPv4 - yes!
+
