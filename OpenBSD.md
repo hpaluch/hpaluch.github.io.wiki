@@ -33,6 +33,31 @@ Here are references:
   - https://marc.info/?l=openbsd-bugs&m=170297691819467&w=2
   - https://marc.info/?l=openbsd-bugs&m=170299306330367&w=2
 
+# Relaxed password
+
+The `passwd` command is hardcoded to require annoying complex passwords - see
+https://0x5d.se/posts/openbsd-enforce-password-complexity.
+
+With little trickery we can use same hack as does installation program in
+`bsd.rd` (it does not use `passwd` command but rather `encrypt` command and creates
+text entry in `/mnt/etc/master.passwd` and then regenerates binary password databases.
+
+I used following simple steps to set simple password for regular user:
+
+- normally create user with `useradd -m -s /bin/sh -G wheel USERNAME`. If you make any mistake
+  you can quickly delete such user with `userdel USERNAME` and try `useradd ...` again
+- generate password with `encrypt -b a -- PASSWORD (store it somewhere)
+- lookup `USERNAME:*:...` in `/etc/master.passwd` and replace '*' with encrypted
+  password from above step
+- finally regenerate binary database for specific USERNAME with: `pwd_mkdb -u USERNAME /etc/master.passwd`
+
+For better code please
+- visit: https://cvsweb.openbsd.org/src/distrib/miniroot/install.sub?rev=1.1278&content-type=text/x-cvsweb-markup
+- and look into these functions: `encr_pwd()` and `do_install()` - in later
+  case lookup lines with:
+  -  `_rootpass` to see how root's password is set
+  -  `_encr` to see how regular user's password is set
+
 # Notes on environment
 
 My `/etc/doas.conf`:
