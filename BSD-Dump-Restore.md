@@ -962,48 +962,11 @@ bpg	12960	fpg	103680	ipg	25920
 ```
 
 Problem:
-- there is no SSH server i RAMdisk image
-- but maybe we can try dropbear (having it ready on read-only image):
+- there is no SSH server on ramdisk image
+- but we can build statically linked version of `nc` NetCat and use it
+  to provide primitive remote shell. See [[NC]] for instructions.
 
-- but first we have to replace PKG repository path:
-- edit `/etc/installurl`
-- replace `https://cdn.openbsd.org/pub/OpenBSD` (no longer serves 7.5 or older release)
-- with `https://mirror.leaseweb.com/pub/OpenBSD`
-- and then install:
-
-```shell
-pkg_add dropbear
-pkg_info -L dropbear
-
-Information for inst:dropbear-2022.83
-
-Files:
-/etc/rc.d/dropbear
-/usr/local/bin/dbclient
-/usr/local/bin/dropbearconvert
-/usr/local/bin/dropbearkey
-/usr/local/man/man1/dbclient.1
-/usr/local/man/man1/dropbearconvert.1
-/usr/local/man/man1/dropbearkey.1
-/usr/local/man/man8/dropbear.8
-/usr/local/sbin/dropbear
-
-ldd /usr/local/sbin/dropbear
-/usr/local/sbin/dropbear:
-        Start            End              Type  Open Ref GrpRef Name
-        000000a347083000 000000a3470d2000 exe   1    0   0      /usr/local/sbin/dropbear
-        000000a5b801a000 000000a5b8032000 rlib  0    1   0      /usr/lib/libutil.so.18.0
-        000000a643169000 000000a643187000 rlib  0    1   0      /usr/lib/libz.so.7.0
-        000000a63ea23000 000000a63eb1a000 rlib  0    1   0      /usr/lib/libc.so.99.0
-        000000a592ea5000 000000a592ea5000 ld.so 0    1   0      /usr/libexec/ld.so
-```
-
-Unfortunately it must be statically linked...
-
-You can find list of packages for 7.5 at https://mirror.leaseweb.com/pub/OpenBSD/7.5/packages/amd64/
-
-
-Preapring for boot from RAMdisk:
+Preparing for boot from ramdisk:
 - while still on working system - prepare startup script `/root/prepare-backup.sh` with contents:
 
 ```shell
@@ -1023,8 +986,8 @@ echo "Run: /mnt/source/sbin/dump -0ua -f /mnt/nfs/.... /mnt/source"
 exit 0
 ```
 
-Bootingh RAMdisk system:
-- in `boot` prompt simply type `bsd.rd` (RD= RamDisk) to boot small
+Booting ramdisk system:
+- in `boot` prompt simply type `bsd.rd` (RD= ramdisk) to boot small
   install/ramdisk image
 - but there is no SSH - so commands below are written in memory...
 
@@ -1073,6 +1036,14 @@ sha256sum -b install75.iso | tee install75.iso.sha256
   034435c6e27405d5a7fafb058162943c194eb793dafdc412c08d49bb56b3892a *install75.iso
 ```
 
+> There is no remote shell support on installation media. However you can prepare statically
+> linked `nc` (NetCat) and run primitive remote shell using it. Please
+> see [[NC]] wiki page how to build static version of `nc` tool.
+
+TODO: ...
+
+
+# Misc info (will be removed)
 
 Booting with read-only filesystem:
 - when `boot` prompt appears enter `boot bsd -s` - where (-s) will enter single
