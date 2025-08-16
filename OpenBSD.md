@@ -85,6 +85,16 @@ ntpd_flags=NO
 smtpd_flags=NO
 sndiod_flags=NO
 slaacd_flags=NO
+# Speedup below is on your own security risk!
+library_aslr=NO
+```
+
+Another insecure speedup: disable KARL (Kernel relocation):
+```shell
+# backup correct checksum
+cp /var/db/kernel.SHA256{,.bak}
+# replace hash with '0' to corrupt checksum and thus disable KARL
+awk '{ print $1,$2,$3,gensub(/./,"0","g",$4) }' /var/db/kernel.SHA256.bak > /var/db/kernel.SHA256
 ```
 
 More challenging package `qemu_ga` under Proxmox VE Host - because it uses latest PCI serial
