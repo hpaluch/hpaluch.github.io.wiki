@@ -938,6 +938,9 @@ fdisk sd0 | tee $t/fdisk-sd0.txt
 (same output as above)
 
 disklabel sd0 | tee $t/disklabel-sd0.txt
+
+# Copy critically important binaries:
+cp /home/ansible/nc.static /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/
 ```
 
 New output:
@@ -986,6 +989,9 @@ echo "Run: /mnt/source/sbin/dump -0ua -f /mnt/nfs/.... /mnt/source"
 exit 0
 ```
 
+Note: you can prepare statically linked `nc` to get crude remote shell.
+See [[NC]] how to prepare such binary on running OpenBSD.
+
 Booting ramdisk system:
 - in `boot` prompt simply type `bsd.rd` (RD= ramdisk) to boot small
   install/ramdisk image
@@ -1001,8 +1007,39 @@ mount -r /dev/sd0a /mnt/source
 
 # now run prepared script:
 /mnt/source/root/prepare-backup.sh
+
 # and backup command - in my case:
-/mnt/source/sbin/dump -0ua -f /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump.bin /mnt/source
+/mnt/source/sbin/dump -0ua -f /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump3.bin \
+   /mnt/source 2>&1 | tee /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/dump-error.log
+
+# example output
+
+  DUMP: Can't open /etc/fstab for dump table information: No such file or directory                                                                        [4/58]
+  DUMP: Date of this level 0 dump: Sat Aug 16 14:45:56 2025
+  DUMP: Date of last level 0 dump: the epoch
+  DUMP: Dumping /dev/rsd0a (/mnt/source) to /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump3.bin
+  DUMP: mapping (Pass I) [regular files]
+  DUMP: mapping (Pass II) [directories]
+  DUMP: estimated 5744160 tape blocks.
+  DUMP: Volume 1 started at: Sat Aug 16 14:46:01 2025
+  DUMP: dumping (Pass III) [directories]
+  DUMP: dumping (Pass IV) [regular files]
+  DUMP: 16.30% done, finished in 0:25
+  DUMP: 32.26% done, finished in 0:20
+  DUMP: 49.72% done, finished in 0:15
+  DUMP: 65.81% done, finished in 0:10
+  DUMP: 80.32% done, finished in 0:06
+  DUMP: 96.31% done, finished in 0:01
+  DUMP: 6084450 tape blocks on 1 volume
+  DUMP: Date of this level 0 dump: Sat Aug 16 14:45:56 2025
+  DUMP: Volume 1 completed at: Sat Aug 16 15:19:13 2025
+  DUMP: Volume 1 took 0:33:12
+  DUMP: Volume 1 transfer rate: 3054 KB/s
+  DUMP: Date this dump completed:  Sat Aug 16 15:19:13 2025
+  DUMP: Average transfer rate: 3054 KB/s
+  DUMP: level 0 dump on Sat Aug 16 14:45:56 2025
+  DUMP: Closing /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump3.bin
+  DUMP: DUMP IS DONE
 
 # after backup unmount everything
 umount /mnt/nfs
@@ -1010,10 +1047,7 @@ umount /mnt/source
 # reboot or halt -p
 ```
 
-
 ## OpenBSD restore
-
-TODO ...
 
 WARNING! You need to download same bootable image as your version (OpenBSD does not
 honor backward compatibility - even in case of minor versions).
@@ -1040,33 +1074,290 @@ sha256sum -b install75.iso | tee install75.iso.sha256
 > linked `nc` (NetCat) and run primitive remote shell using it. Please
 > see [[NC]] wiki page how to build static version of `nc` tool.
 
-TODO: ...
-
-
-# Misc info (will be removed)
-
-Booting with read-only filesystem:
-- when `boot` prompt appears enter `boot bsd -s` - where (-s) will enter single
-  mode with read-only root
-- mount `/tmp` read write using:
+Once you have build `nc.static` as instructed on [[NC]] page you can add it to USB stick:
+- do this on your Source computer (with already running OpenBSD):
+- insert USB stick formatted with `install75.img` to USB port
+- type `dmesg` to see new disk name for USB stick - in my case `sd1`
+- mount USB stick read-write:
   ```shell
- mount_mfs -s 256m swap /tmp
+  mkdir -p /mnt/target
+  mount /dev/sd1a /mnt/target
+  cp SOME_PATH/nc.static /mnt/target
+  umount /mnt/target
   ```
-- start network with DHCPv4:
+- NOTE: to get free space on USB stick you can remove some useless stuff:
   ```shell
-  cd /tmp
-  ktrace -i ifconfig vio0 inet autoconf
-  kdump
+df -h /mnt/target
+Filesystem     Size    Used   Avail Capacity  Mounted on
+/dev/sd1a      663M    660M    3.1M   100%    /mnt/target
 
+rm /mnt/target/7.5/amd64/x*
+
+df -h /mnt/target
+
+Filesystem     Size    Used   Avail Capacity  Mounted on
+/dev/sd1a      663M    558M    106M    85%    /mnt/target
   ```
 
-Expected dump command:
+Now we are ready to restore OpenBSD image somewhere else...
+- boot from USB stick - in my case `install75.img` where
+  you also have prepared `nc.static`
+- select `(S) shell`
+- detect knowns disks with `sysctl hw.disknames` - in my case
+  there are `sd0` and `sd1`
+- create devices (one for USB stick other for target SATA HDD):
+  ```shell
+  cd /dev
+  sh ./MAKDEV sd0
+  sh ./MAKDEV sd1
+  ```
+- next run `fdisk sd0` and `fdisk sd1` and identify which disk is which
+- in my case I found that `sd0` is target HDD (where I will restore OpenBSD
+  and `sd1` is USB stick
+- no mount USB stick with my `nc.static` (read-only is good enough)
+  ```shell
+  mkdir /mnt/source
+  mount -r /dev/sd1a /mnt/source
+  /mnt/source/nc.static --help # show print help
+  ```
+- now configure network:
+  ```shell
+  ifconfig # list ethernet cards
+  ifconfig nfe0 inet autoconf # DHCPv4 client on nfe0
+  # wait several seconds and poll "ifconfig nfe0" until it has assigned IPv4 address
+  ```
+- now we will use `nc` to create crude remote shell:
+  ```shell
+  cd /
+  ln -s /mnt/source/nc.static nc
+  nc -l 1234 | sh -i 2>&1 | nc -l 2345
+  ```
+- now from your client make 2 connections:
+- 1st: `nc REMOTE_IP 2345` - shell output
+- 2nd: `nc REMOTE_IP 1234` - shell input
+- try some command on 2nd terminal, for example `ls /`
+
+Now I will read-only connect to my NFS server:
 ```shell
-dump -0ua -f /mnt/nfs/.... /mnt/source
+mkdir /mnt/nfs
+# mount read-write so we can store somewhere error log...
+mount -t nfs 192.168.0.3:/i-data/0e5cf602/nfs/data /mnt/nfs
+ls -l /mnt/nfs
 ```
 
+Recreate 3rd. primary partition of type `OpenBSD`
+```shell
+$ fdisk sd0 # should dump FeeBSD and NetBSD partitions on target disk:
 
-When booted `bsd.rd` we can use:
-- `ifconfig` to list network interfaces
-- `ifconfig vio0 inet autoconf` - configure `vio0` with DHCPv4 - yes!
+Disk: sd0       geometry: 38913/255/63 [625142448 Sectors]
+Offset: 0       Signature: 0xAA55
+            Starting         Ending         LBA Info:
+ #: id      C   H   S -      C   H   S [       start:        size ]
+-------------------------------------------------------------------------------
+*0: A5      0   1   2 -   8485  54  17 [          64:   136314880 ] FreeBSD
+ 1: A9   8485  85  49 -  16771 184  33 [   136316928:   133120812 ] NetBSD
+ 2: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+ 3: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+```
+
+We want to create this partition entry:
+
+```
+ 2: A6  16771 184  34 -  24792 215  63 [   269437740:   128859348 ] OpenBSD
+```
+
+Do this:
+```shell
+$ fdisk -e sd0
+a6 # ID of OpenBSD
+ENTER # answer 'n' to CHS mode
+269437740 # start
+128859348 # partition size
+print
+```
+You should see correct layout in output terminal:
+```
+Offset: 0       Signature: 0xAA55
+            Starting         Ending         LBA Info:
+ #: id      C   H   S -      C   H   S [       start:        size ]
+-------------------------------------------------------------------------------
+*0: A5      0   1   2 -   8485  54  17 [          64:   136314880 ] FreeBSD
+ 1: A9   8485  85  49 -  16771 184  33 [   136316928:   133120812 ] NetBSD
+ 2: A6  16771 184  34 -  24792 215  63 [   269437740:   128859348 ] OpenBSD
+ 3: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+sd0*: 1>
+```
+Now enter to 2nd terminal:
+```shell
+quit # from fdisk
+fdisk sd0 # verify MBR layout from shell
+```
+
+Now we need to setup disklabel:
+- first showing desired disklabel from backup:
+  ```
+  16 partitions:
+  #                size           offset  fstype [fsize bsize   cpg]
+    a:        112859348        269437740  4.2BSD   2048 16384 12960 # /
+    b:         16000000        382297088    swap                    # none
+  ```
+
+WARNING! I had issues using interactive `disklabel -E` due buffering so I did that track:
+- back on local console I use
+
+```shell
+disklabel -E 0
+p # there could be "auto slices" delete them
+d i
+d j
+a a # add slice a
+ENTER (type 4.2 bsd)
+offset: 269437740 # default
+size: 112859348  # non-default
+
+a b # add slice b - swap
+offset: 382297088 # default
+size: 16000000 #default
+p # print
+q # write & quit
+```
+Now we will again run remote shell
+```shell
+nc -l 1234 | sh -i 2>&1 | nc -l 2345
+```
+
+Veritfy partitions and disklabel:
+```shell
+$ fdisk sd0
+
+# Disk: sd0     geometry: 38913/255/63 [625142448 Sectors]
+Offset: 0       Signature: 0xAA55
+            Starting         Ending         LBA Info:
+ #: id      C   H   S -      C   H   S [       start:        size ]
+-------------------------------------------------------------------------------
+*0: A5      0   1   2 -   8485  54  17 [          64:   136314880 ] FreeBSD
+ 1: A9   8485  85  49 -  16771 184  33 [   136316928:   133120812 ] NetBSD
+ 2: A6  16771 184  34 -  24792 215  63 [   269437740:   128859348 ] OpenBSD
+ 3: 00      0   0   0 -      0   0   0 [           0:           0 ] Unused
+
+$ disklabel sd0
+
+16 partitions:
+#                size           offset  fstype [fsize bsize   cpg]
+  a:        112859348        269437740  4.2BSD   2048 16384     1
+  b:         16000000        382297088    swap
+  c:        625142448                0  unused
+```
+
+WARNING! There is missing mount-point for slice 'a' - will resolve later...
+
+Now create FFSv2 - must be RAW device (r prefix):
+```shell
+newfs -O2 /dev/rsd0a
+
+  273 cylinder groups of 202.50MB, 12960 blocks, 25920 inodes each
+  super-block backups (for fsck -b #) at:
+   160, 414880, 829600, 1244320, 1659040, 2073760, 2488480, 2903200, 3317920,
+   3732640, 4147360, 4562080, 4976800, 5391520, 5806240, 6220960, 6635680,
+  ...
+
+mkdir /mnt/target
+mount /dev/sd0a /mnt/target
+df -h
+
+Filesystem                               Size    Used   Avail Capacity  Mounted on
+/dev/rd0a                                3.5M    3.2M    229K    94%    /
+/dev/sd1a                                663M    660M    3.4M   100%    /mnt/source
+192.168.0.3:/i-data/0e5cf602/nfs/data    1.8T    1.7T   82.5G    96%    /mnt/nfs
+/dev/sd0a                               52.1G    2.0K   49.5G     1%    /mnt/target
+```
+
+Finally restore time:
+```shell
+# test that filesystem is writable (for TMPDIR)
+touch /mnt/source/test
+df -h /mnt/source
+
+  Filesystem     Size    Used   Avail Capacity  Mounted on
+  /dev/sd1a      663M    558M    106M    85%    /mnt/source
+
+# IMPORTANT! restore(8) requires writable space for working temporary
+# files.
+
+TMPDIR=/mnt/source
+export TMPDIR
+echo $TMPDIR
+
+  /mnt/source
+
+df -h /mnt/target
+
+  Filesystem     Size    Used   Avail Capacity  Mounted on
+  /dev/sd0a     52.1G    2.0K   49.5G     1%    /mnt/target
+
+cd /mnt/target
+restore rf /mnt/nfs/maxtor-200gb-2025-08-10-08/openbsd/rootfs-dump3.bin 2>&1 | tee /mnt/nfs/restore-output.log
+
+(there should be no output)
+```
+
+WARNING! If there is any kind of errors like:
+
+```
+disk full
+
+expected next file 7077889, got 6998861
+expected next file 7077889, got 6998862
+```
+
+It may happen if `TMPDIR` or default `/tmp/` is not able to host working files
+required for `restore` to perform recovery, which is normally case of default
+`bsd.rd` (there is barely 300KB of free space but often even less).
+
+That's the reason why I set `TMPDIR` to point to writable USB stick where I
+removed few installation sets (X11) to have enough space for these files...
+
+TODO:
+- if you restore to different disk you should update `/mnt/target/etc/fstab`
+
+```shell
+$ cat /mnt/target/etc/fstab
+
+354c9e1858af078f.b none swap sw
+354c9e1858af078f.a / ffs rw,wxallowed 1 1
+
+$ disklabel sd0 | grep duid: | sed 's/.* //'
+
+846760bb72a77583
+
+# now careful replace:
+# you need to change BOTH duids! (old and new):
+# dry-run: check-output
+sed 's/354c9e1858af078f/846760bb72a77583/' /mnt/target/etc/fstab
+# real update (creates .bak backup file):
+sed -i.bak 's/354c9e1858af078f/846760bb72a77583/' /mnt/target/etc/fstab
+```
+
+- restore boot blocks - be careful!
+
+```shell
+$ installboot -r /mnt/target sd0
+
+installboot: /mnt/target/usr/mdec/biosboot extends beyond sector 268435455. OpenBSD might not boot
+```
+
+You may ignore that warning (hopefully today).
+
+Now cleanups:
+```shell
+umount /mnt/target
+umount /mnt/nfs
+# WARNING! to umount also /mnt/source you need to kill "nc" commands (your remote shell)
+# try 'exit' in 'nc' shell because interactive shell (when run with '-i' ignores most signals.)
+umount /mnt/source
+halt -p
+# remove USB stick and try to boot OpenBSD
+```
+
+Now try to boot from restored disk  yes, it  works! Mission accomplished.
 
