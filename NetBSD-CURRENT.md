@@ -269,9 +269,43 @@ cd /usr/src
 
 # 1. building userland
 time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -U distribution
+
+  (results for 6 cores):
+  4025.41 real     17175.58 user      3810.21 sys
 ```
 
 It will start building toolchain in `/usr/tools` using `/usr/obj` for intermediate build files.
+
+In my case that build took around 1h 10min.
+
+Now we have to build kernel with modules, notice added (-u) to NOT rebuild toolchain (was already build in
+previous stage):
+
+```shell
+time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -u -U kernel=GENERIC modules
+
+  (results for 6 cores):
+  300.03 real      1256.86 user       315.40 sys
+```
+
+WARNING! Before installing kernel we should read `/usr/src/UPDATING` if there is needed any
+special action (for example reinstalling new bootblocks as shown in above text).
+
+TODO: install kernel
+
+TODO: reboot
+
+TODO: install world
+
+TODO: reboot, cleanup
+
+# TODO: Update CURRENT (from existing CURRENT)
+
+TODO: CVS Update
+
+TODO: Clean obj,tools
+
+...
 
 
 # Resources
