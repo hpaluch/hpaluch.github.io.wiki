@@ -84,6 +84,7 @@ Here shall be published my tips manuals and tutorials.
   * [[FreeBSD]] and [[FreeBSD UEFI]] [[FreeBSD remote install]] [[FreeBSD on ZotacNano]] [[FreeBSD on Cubi]]
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
+    * [[NetBSD CURRENT]]
     * [[NetBSD GitLab]] - early experiment
   * [[OpenBSD]]
     * [[OpenBSD i8254 trap]]
