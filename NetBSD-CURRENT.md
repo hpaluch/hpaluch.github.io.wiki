@@ -36,7 +36,6 @@ After setting password do at least
 - `Enable sshd`
 - `Add a user`
 
-
 Install at least following sets (these will be overwritten with SNAPSHOT):
 - base
 - comp
@@ -59,6 +58,16 @@ to upgrade to SNAPSHOT:
 
 - start here: https://nycdn.netbsd.org/pub/NetBSD-daily/HEAD/
 - get to `latest` in my case: https://nycdn.netbsd.org/pub/NetBSD-daily/HEAD/20250817020456Z/amd64/
+
+WARNING! Safer way to upgrade is to:
+- download SNAPSHOT ISO or IMG
+  - example of ISO URL: https://nycdn.netbsd.org/pub/NetBSD-daily/HEAD/TIMESTAMP/amd64/installation/cdrom/boot.iso
+  - example of IMG
+- boot it
+- select "Upgrade system"
+- it eliminates risk that some critical component (sshd, tmux, shell) will crash in the middle of upgrade.
+  For example PAM modules cause troubles, because they are lazy-loaded on login (and
+  their installed version will be more recent and sometimes incompatible with old running binaries)
 
 Become root and download required files (so we can use path from guide):
 
@@ -291,13 +300,144 @@ time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -u -U kerne
 WARNING! Before installing kernel we should read `/usr/src/UPDATING` if there is needed any
 special action (for example reinstalling new bootblocks as shown in above text).
 
-TODO: install kernel
+Now install kernel (from https://www.netbsd.org/docs/guide/en/chap-updating.html):
+```shell
+su -
+cd /usr/src
+# installing modules to /stand/CPU/VERSION:
+./build.sh -O ../obj -T ../tools -U installmodules=/
+# backup old kernel
+mv /netbsd /netbsd.old
+# install new kernel
+cp  /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd
+file /netbsd
 
-TODO: reboot
+  /netbsd: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, for NetBSD 11.99.1, not stripped
+```
 
-TODO: install world
+Please note that all development kernels for future NetBSD 11 release has
+simply version `99.1` (so it is not possible to distinguish SNAPSHSOT for our
+CURRENT).
 
-TODO: reboot, cleanup
+Now reboot: with `reboot` command
+
+After reboot verify that kernel has date of its build and also `user@HOST` of your computer
+```shell
+uname -v
+
+  NetBSD 11.99.1 (GENERIC) #0: Sun Aug 17 17:38:54 UTC 2025 \
+   ansible@nbsd-current.example.com:/usr/obj/sys/arch/amd64/compile/GENERIC
+```
+
+Now we will proceed to install Userland (World):
+```shell
+su -
+cd /usr/src
+./build.sh -O ../obj -T ../tools -U install=/
+```
+
+Before reboot we should check and fix System configuration + merge `/etc` - same way as
+we upgraded to SNAPSHOT:
+
+```shell
+/usr/sbin/postinstall -s /usr/src check
+
+  postinstall checks failed: motd mtree obsolete
+  To fix, run:
+      sh /usr/sbin/postinstall -s /usr/src -d / fix motd mtree obsolete
+
+/usr/sbin/postinstall -s /usr/src -d / fix 
+# should report empty list of failed:
+
+  postinstall fixes failed: (empty)
+```
+
+Now merge `/etc`:
+
+```shell
+/usr/sbin/etcupdate -s /usr/src
+```
+Again you have choices:
+- `d` keep old file intact
+- `i` overwrite old file with new file (losing old changes)
+- `m` merge changes
+
+For
+- `/etc/mtree*` files I use `i` (overwrite)
+- `/etc/master.passwd` `d` (keep old) unless there is new system account
+- `/etc/motd` - `i`
+- `/etc/rc.conf` - `d`
+
+On `Remove /tmp/temproot?` answer `y`
+
+Have small Oops:
+```shell
+...
+postinstall checks failed: motd
+To fix, run:
+    sh /usr/sbin/postinstall -s /usr/src -d / fix motd
+
+(there were errors anyway)
+
+I fixed it manually with:
+
+$ cp /usr/src/etc/motd.current /etc/motd
+```
+
+Now reboot with `reboot` to ensure that all system is using latest binaries
+and libraries...
+
+Option: Upgrading using installation media.
+- it is safest option
+- after all above builds (distribution, kernel, modules) you can create installation media
+  and sets with:
+  
+  ```shell
+  cd /usr/src
+  # append (-x) if you you build X11 in previous steps
+  time ./build.sh -O ../obj -T ../tools -U -u release
+
+    (TODO: use more parallel jobs)
+    4898.78 real      3836.82 user      1005.91 sys  
+  ```
+- you can find `boot.iso` as:
+
+  ```
+  ../obj/releasedir/amd64/installation/cdrom/boot.iso
+  ```
+
+  Problem: installation sets are not included in ISO (only separate so you need some FTP/HTTP/NFS server to install them).
+
+- to build ISO/IMG media with sets, run this (from https://www.netbsd.org/docs/guide/en/chap-inst-media.html):
+- Warning! I rather rebuilding everything in home directory to ensure consistent results:
+- as non-privileged user:
+- I created build script `build-image.sh` with contents:
+
+  ```shell
+  #!/bin/sh
+  set -xeuo pipefail
+  rm -rf ~/obj
+  cd /usr/src
+  for i in tools release install-image; do
+          time ./build.sh -U -u -j $(getconf NPROCESSORS_ONLN) -m amd64 -O ~/obj $i
+  done
+  exit 0
+  ```
+- and run it.
+- found these images:
+  ```shell
+  $ cd && find obj/ -name '*.iso' -o -name '*.img'
+  
+  obj/distrib/amd64/cdroms/bootcd/efiboot.img
+  obj/distrib/amd64/cdroms/bootcd/boot.iso
+  obj/distrib/amd64/cdroms/bootcd-com/efiboot.img
+  obj/distrib/amd64/cdroms/bootcd-com/boot-com.iso
+  obj/distrib/amd64/installimage/NetBSD-11.99.1-amd64-install.img
+  obj/distrib/amd64/installimage-bios/NetBSD-11.99.1-amd64-bios-install.img
+  obj/releasedir/amd64/installation/cdrom/boot-com.iso
+  obj/releasedir/amd64/installation/cdrom/boot.iso
+  ```
+- TODO: Sort it out (what image does what).
 
 # TODO: Update CURRENT (from existing CURRENT)
 
