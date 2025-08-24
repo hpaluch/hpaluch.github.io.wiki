@@ -15,7 +15,7 @@ My stance on Wayland:
 
 Later is serious issue - forceful dropping of Xorg (and even X11) - as pushed
 by unholy trinity - RedHat, SUSE, Canonical - is not the way how to make
-Wayland better or be more popular. Instead these corporations (and
+Wayland better or more popular. Instead these corporations (and
 also Linux Foundation) should seriously fix long list of Wayland regressions
 and finally implement important missing features when compared to X11.
 
@@ -36,7 +36,8 @@ dnf install weston-session weston-demo weston
 ```
 
 If you have working KMS, X11 or Wayland session you can simply run `weston` and
-it will show default simple Desktop (on left-top there is icon to run new terminal).
+it will show default Desktop shell (on left-top there is icon to run new
+terminal).
 
 Running Headless VNC session (following `man weston-vnc`)
 ```shell
@@ -63,6 +64,7 @@ vncviewer -X509CA tls.crt YOUR_SERVER_ADDRESS::9999
 ```
 
 Notes on `vncviewer`:
+
 - replace `YOUR_SERVER_ADDRESS` with your server IP or FQDN - must match what you specified
   when creating certificates
 - to use "TCP port name" (in our case 9999) you have to specify double colon (::)
