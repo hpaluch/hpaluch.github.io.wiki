@@ -2,6 +2,23 @@
 
 Here are my notes on Wayland (mostly issues).
 
+My stance on Wayland:
+
+* I'm fine with Wayland as *alternative* Desktop Environment (DE) - Sway is most close to Compositor
+  I like.
+* I'm NOT fine with Wayland as *only* DE - there are still too many regressions and missing features
+  when compared to X11 with Xorg servers:
+
+  - see summary on: https://www.kicad.org/blog/2025/06/KiCad-and-Wayland-Support/
+  - also additional issues under `virt-manager` below
+  - missing Autotype - KeePassXC even hides such function on Wayland to avoid bug reports
+
+Later is serious issue - forceful dropping of Xorg (and even X11) - as pushed
+by unholy trinity - RedHat, SUSE, Canonical - is not the way how to make
+Wayland better or be more popular. Instead these corporations (and
+also Linux Foundation) should seriously fix long list of Wayland regressions
+and finally implement important missing features when compared to X11.
+
 ## Weston
 
 Weston is reference Wayland compositor primarily for developers. Weston has following features:
