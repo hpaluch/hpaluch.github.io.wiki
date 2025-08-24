@@ -117,6 +117,7 @@ Here shall be published my tips manuals and tutorials.
   * [[EDID]]
   * [[Firefox]]
   * [[GitHub MFA]] - how to enable MFA on GitHub (openSUSE Linux)
+  * [[HDD bad-block remap]]
 
 * Projects with `Digilent Analog Discovery 2` scope:
   * [AM Demodulator](https://github.com/hpaluch/digilent-ad2-demodulator)
