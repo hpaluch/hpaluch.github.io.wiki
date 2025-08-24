@@ -406,6 +406,15 @@ cd /
 umount /mnt/target
 ```
 
+WARNING! When I did restore 2nd time (from same backup!) I got only 2 warnings:
+
+```
+warning: ./.snap: File exists
+expected next file 80145, got 10
+```
+
+But NOT those "create hard link" warnings. I have no explanation why they were there only for 1st time...
+
 And reboot - in my case it worked.
 - right after reboot I tried:
   ```shell
