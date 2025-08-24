@@ -2,9 +2,62 @@
 
 Here are my notes on Wayland (mostly issues).
 
+## Weston
+
+Weston is reference Wayland compositor primarily for developers. Weston has following features:
+
+* lot of demos (for example `weston-simple-egl`)
+* supports many  backends (KMS, X11, other Wayland, headless)
+* supports fully headless remote access (much better than GNOME, KDE and others that required
+  working GPU for each user session).
+
+Limitations: only 1 remote session per running Weston server is supported.
+
+To install Weston in Fedora try:
+```shell
+dnf install weston-session weston-demo weston
+```
+
+If you have working KMS, X11 or Wayland session you can simply run `weston` and
+it will show default simple Desktop (on left-top there is icon to run new terminal).
+
+Running Headless VNC session (following `man weston-vnc`)
+```shell
+# weston requires certificates to operate VNC: from weston-vnc(7)
+
+# run on any machine - client or server:
+openssl genrsa -out tls.key 2048
+# when asked for: 'Common Name (e.g. server FQDN or YOUR name' enter exactly
+# your SERVER FQDN (that you will use for connection to server)
+# on all other questions just press ENTER
+openssl req -new -key tls.key -out tls.csr
+openssl x509 -req -days 365 -signkey tls.key -in tls.csr -out tls.crt
+
+# now copy certs you neeed:
+# on server: tls.crt tls.key
+# on client: tls.crt
+
+# on server run:
+weston -Bvnc --port 9999 --vnc-tls-cert tls.crt --vnc-tls-key tls.key --width 1440 --height 900
+
+# on client run:
+vncviewer -X509CA tls.crt YOUR_SERVER_ADDRESS::9999
+# use login and password of user that runs 'weston' on server
+```
+
+Notes on vncviewer:
+- replace `YOUR_SERVER_ADDRESS` with your server IP or FQDN - must match what you specified
+  when creating certificates
+- to use "TCP port name" (in our case 9999) you have to specify double collon (::)
+- to use "VNC Display name" (starts with :0) you have to use single colon (:)
+
+Click on left-top Terminal icon to run terminal. In terminal you can try
+many Weston demos, for example `weston-simple-shm` (basic animated bitmap example
+using shared memory).
+
 # Misc tips
 
-How te get list of available Wayland sessions (tested under Fedora 42):
+How to get list of available Wayland sessions (tested under Fedora 42):
 ```shell
 $ grep '^Name=' /usr/share/wayland-sessions/*.desktop | \
     sed 's@.*/@@;s/:Name=/:/' | column -t -s ':' -N File,Name
