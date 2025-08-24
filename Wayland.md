@@ -7,8 +7,8 @@ Here are my notes on Wayland (mostly issues).
 Weston is reference Wayland compositor primarily for developers. Weston has following features:
 
 * lot of demos (for example `weston-simple-egl`)
-* supports many  backends (KMS, X11, other Wayland, headless)
-* supports fully headless remote access (much better than GNOME, KDE and others that required
+* supports many backends (KMS/DRM, X11, other Wayland, *headless*)
+* supports fully headless remote access (much better than GNOME, KDE and others that require
   working GPU for each user session).
 
 Limitations: only 1 remote session per running Weston server is supported.
@@ -45,15 +45,37 @@ vncviewer -X509CA tls.crt YOUR_SERVER_ADDRESS::9999
 # use login and password of user that runs 'weston' on server
 ```
 
-Notes on vncviewer:
+Notes on `vncviewer`:
 - replace `YOUR_SERVER_ADDRESS` with your server IP or FQDN - must match what you specified
   when creating certificates
-- to use "TCP port name" (in our case 9999) you have to specify double collon (::)
+- to use "TCP port name" (in our case 9999) you have to specify double colon (::)
 - to use "VNC Display name" (starts with :0) you have to use single colon (:)
 
 Click on left-top Terminal icon to run terminal. In terminal you can try
 many Weston demos, for example `weston-simple-shm` (basic animated bitmap example
-using shared memory).
+using shared memory). You can use several bitmaps under `/usr/share/weston` to test
+`weston-image`, for example:
+
+```shell
+weston-image /usr/share/weston/wayland.png
+```
+
+Note: use `man weston-bindings` to get list of Weston hot keys. Unfortunately Weston
+uses Ctrl-Alt-Backspace to terminate which is also use to terminate X11 server - so
+don't use that hotkey on X11 parent environment. Also note that default `mod` key
+is `Win` but it does not work through `vncviewer` (it somehow does not capture it).
+
+WARNING! `weston-debug` is broken (or Weston is broken). It will just report:
+```shell
+$ weston-debug -l
+
+The Wayland server does not support weston_debug_v1 interface.
+```
+
+Tip: use `WAYLAND_DEBUG=1` to get detailed info about protocol exchange:
+```shell
+WAYLAND_DEBUG=1 weston-simple-dmabuf-egl
+```
 
 # Misc tips
 
