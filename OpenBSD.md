@@ -58,6 +58,69 @@ For better code please
   -  `_rootpass` to see how root's password is set
   -  `_encr` to see how regular user's password is set
 
+# Quick upgrade with bsd.rd
+
+As explained on https://www.openbsd.org/faq/faq4.html:
+> If you have a running OpenBSD system, bsd.rd is all you need to reinstall or upgrade to a newer version.
+
+Example:
+- I have running OpenBSD 7.5 on MBR + BIOS partitioning
+- I want to do upgrade to 7.6 (and later to 7.7)
+
+To download and verify 7.6 version of `bsd.rd` I will do:
+```shell
+v=7.6
+vv=$(echo $v | tr -d '.') # version without dot: 76
+mkdir ~/upgrade$v
+cd ~/upgrade$v
+ftp https://ftp.openbsd.org/pub/OpenBSD/$v/openbsd-$vv-base.pub
+ftp https://ftp.openbsd.org/pub/OpenBSD/$v/amd64/SHA256.sig
+ftp https://ftp.openbsd.org/pub/OpenBSD/$v/amd64/bsd.rd
+signify -C -p openbsd-$vv-base.pub -x SHA256.sig  bsd.rd
+```
+To prepare for boot:
+```shell
+# run all commands as root
+mv -v /bsd.rd /bsd.rd.$(uname -r)
+
+  /bsd.rd -> /bsd.rd.7.5
+
+pwd
+
+  HOME/upgrade7.6
+
+cp bsd.rd /
+```
+
+Next reboot and in boot prompt type: `bsd.rd` and ENTER.
+
+On boot:
+- type `u` ENTER for upgrade
+- confirm disk to upgrade - in my case `sd0` (AHCI HDD)
+- there will be performed fsck...
+- on `Location of sets` select HTTP (there is no CD with sets in `bsd.rd`).
+- confirm sets to upgrade (I simply accept all) and wait for upgrade of files...
+- when asked again for Sets press ENTER for `done`
+- finally press ENTER to confirm default `reboot`
+
+After first boot there will automatically run `sysmerge` and `syspatch` will notify
+you on pending updates. You have:
+- to wait until kernel relinking (KARL) finished - for example watching `top -C`
+- only then you can run `syspatch -c` to see list of available patches
+- and `syspatch` without arguments to install them.
+
+After reboot you should see nciely (from build dates) how your kernel is gradually upgraded:
+```shell
+$ dmesg | grep GENERIC
+
+OpenBSD 7.5 (GENERIC.MP) #82: Wed Mar 20 15:48:40 MDT 2024
+    deraadt@amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/GENERIC.MP
+OpenBSD 7.6 (GENERIC.MP) #338: Mon Sep 30 08:55:35 MDT 2024
+    deraadt@amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/GENERIC.MP
+OpenBSD 7.6 (GENERIC.MP) #1: Mon Feb 10 00:14:14 MST 2025
+    root@syspatch-76-amd64.openbsd.org:/usr/src/sys/arch/amd64/compile/GENERIC.MP
+```
+
 # Notes on environment
 
 My `/etc/doas.conf`:
@@ -1208,7 +1271,7 @@ p:        209714168       1491076096 unknown
 ### IT IS WRONG letter - see text below...
 
 doas mkdir -p /mnt/exfat
-doas /usr/local/sbin/mount.exfat-fuse /dev/sd1p /mnt/exfat/ 
+doas /usr/local/sbin/mount.exfat-fuse /dev/sd1p /mnt/exfat/
 
 FUSE exfat 1.2.8
 WARN: partition type is not 0x07 (NTFS/exFAT); you can fix this with fdisk(8).
