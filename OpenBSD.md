@@ -109,7 +109,14 @@ you on pending updates. You have:
 - only then you can run `syspatch -c` to see list of available patches
 - and `syspatch` without arguments to install them.
 
-After reboot you should see nciely (from build dates) how your kernel is gradually upgraded:
+Note: if `sysmerge` on boot reports failure we have to follow: https://www.openbsd.org/faq/upgrade77.html
+- run it again
+- upgrade packages with `pkg_add -u`
+- and follow above HTML page for specific upgrade instructions
+
+
+After reboot you should see (from build dates) how your kernel was gradually upgraded. In my case:
+
 ```shell
 $ dmesg | grep GENERIC
 
