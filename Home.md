@@ -41,6 +41,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Alpine]] [[Alpine chainloaded]] [[Alpine on RPI1B]]
 * [[OmniOS]] - Open Solaris
 * [[P9]] - Plan9
+* [[Inferno]]
 * [[Buildroot]] - Building image of embedded Linux
 * [[VanillaOS]]
 * [[Yocto]] - Yocto project (alternative to Buildroot)
