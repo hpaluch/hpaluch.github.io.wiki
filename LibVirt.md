@@ -441,3 +441,12 @@ Solution:
 
 It solved my issue and TRIM works.
 
+As simple indicator - when you invoke TRIM in guest (after this change) you
+should observe that it is no longer instant - in my case TRIM now takes around
+5s to finish. Next verify with `ls -lhs file.qcow2` that allocated qcow2 size
+(number on the left) really shrunk.
+
+To shrink qcow2 completely you need to copy it with `qemu-img convert -p -f
+qcow2 -O qcow2 source.qcow2 copy.qcow2`.
+
+
