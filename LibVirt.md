@@ -424,3 +424,20 @@ To fix this problem:
 
 Now same command `ssh VM_NAME` or `ping VM_NAME` should work without issues.
 
+# trim not shrinking qcow2
+
+Encountered on virtio-blk storage.
+
+There is problem when using libvirt on openSUSE LEAP 15.6 (both Linux guests
+and FreeBSD guests - not guest's fault). Trim command appears to work (even
+iostat will show discards) but qcow2 file will not shrink.
+
+Solution:
+- in virt-manager, go to your `Virtio Disk X` -> and set Discard mode: `unmap`
+- powercycle VM
+- when you do again `trim` in VM you should see that corresponding qcow2 file will shrink...
+- or edit your `virsh edit VM` XML and add `discard='unmap'` attribute
+  to corresponding element `<driver/>`, for example: `<driver name='qemu' type='qcow2' discard='unmap'/>`
+
+It solved my issue and TRIM works.
+
