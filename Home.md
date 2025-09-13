@@ -86,6 +86,7 @@ Here shall be published my tips manuals and tutorials.
   * [[NetBSD]]
     * [[NetBSD UEFI]] 
     * [[NetBSD CURRENT]]
+    * [[NetBSD Clone Disk]]
     * [[NetBSD GitLab]] - early experiment
   * [[OpenBSD]]
     * [[OpenBSD i8254 trap]]
