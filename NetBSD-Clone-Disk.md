@@ -1,12 +1,13 @@
 # NetBSD clone disk
 
-Scenario: I have installed `NetBSD 11 Beta` on small 20GB disk in BIOS mode and MBR partitioning. I want to clone it to
-bigger 64GB disk. I will use `dump|restore` combo to clone filesystem to bigger
-disk.
+Scenario: I have installed `NetBSD 11 Beta` on small 20GB disk in BIOS mode and
+MBR partitioning. I want to clone it to bigger 64GB disk. I will use
+`dump|restore` combo to clone filesystem to bigger disk.
 
-Useful resource: [[BSD Dump-Restore]] - section on NetBSD
+Useful resource: [[BSD Dump-Restore]] - section on NetBSD.
 
 Getting list of disks in system:
+
 ```shell
 $ sysctl hw.disknames
 
@@ -63,6 +64,7 @@ Now let's create partition table with single NetBSD partition (ID=169)
 following fdisk manual:
 
 ```shell
+# note: should add -a - make partition active
 $ fdisk -f -u -0 -i -s 169/64/134217664 -c /usr/mdec/mbr -b 1023/255/63  ld1
 
 (no output)
@@ -74,7 +76,7 @@ Printing target partition table:
 $ fdisk ld1
 
 fdisk: Cannot determine the number of heads
-Disk: /dev/rld1       
+Disk: /dev/rld1
 NetBSD disklabel disk geometry:
 cylinders: 16383, heads: 16, sectors/track: 63 (1008 sectors/cylinder)
 total sectors: 134217728, bytes/sector: 512
@@ -91,14 +93,32 @@ No active partition.
 Drive serial number: 0 (0x00000000)
 ```
 
+WARNING! There is serious error `No active partition.`. We have to fix it
+(standard NetBSD MBR will refuse to boot from non-active partition which is
+expected behaviour). To fix it:
+
+```shell
+$ fdisk -a -0 ld1
+
+# answer 'y' to all questions
+```
+
+Checking that partition is now active:
+
+```shell
+$ fdisk ld1 | grep Active
+
+    start 64, size 134217664 (65536 MB, Cyls 0-8354/170/8), Active
+```
+
 Verifying that target MBR contains MBR boot loader:
 
 - peeking 1st sector MBR of source disk:
 
   ```shell
-# dd if=/dev/ld0 count=1 | hexdump -C                                                                                  09:01:17 [55/1858]
-1+0 records in                                                                                                                                      
-1+0 records out                                                                                                                                     
+# dd if=/dev/ld0 count=1 | hexdump -C
+1+0 records in
+1+0 records out
 512 bytes transferred in 0.001 secs (512000 bytes/sec)
 
 ...
@@ -117,10 +137,10 @@ Verifying that target MBR contains MBR boot loader:
 - now same for target disk:
 
   ```shell
-# dd if=/dev/ld1 count=1 | hexdump -C                                                                                  09:01:25 [18/1858]
-1+0 records in                                                                                                                                      
-1+0 records out                                                                                                                                     
-512 bytes transferred in 0.001 secs (512000 bytes/sec)                                                                                              
+# dd if=/dev/ld1 count=1 | hexdump -C
+1+0 records in
+1+0 records out
+512 bytes transferred in 0.001 secs (512000 bytes/sec)
 00000000  31 c0 8e d0 bc 00 7c 8e  c0 8e d8 bf 1d 88 be 1d  |1.....|.........|
 00000010  7c 50 57 b9 e3 01 f3 a4  b5 03 f3 ab cb 80 fa 8f  ||PW.............|
 00000020  7e 02 b2 80 52 52 be 1d  89 e8 4a 01 bb 94 89 8d  |~...RR....J.....|
@@ -156,15 +176,17 @@ I want to create target disklabel where there will be
 - same swap size - `b: 8388608` sectors (4GB)
 - but maximal size of root partition `a:`
 
-Now we will try to create and edit disklabel on target disk (following `disklabel(8)` manual page):
+Now we will try to create and edit disklabel on target disk (following
+`disklabel(8)` manual page):
 
 ```shell
 # NOTE: replace (-e) with (-i) if disklabel already exists:
 disklabel -e -I ld1
 ```
 
-VI editor will spun and I removed `e:` and added `a:` and `b:` where I adjusted offset of swap
-to:
+VI editor will spun and I removed `e:` and added `a:` and `b:` where I adjusted
+offset of swap to:
+
 ```shell
 # End of new HDD (d: size) minus swap size (8388608):
 $ echo $(( 134217728 - 8388608 ))
@@ -206,7 +228,7 @@ Now we will dump bootsector and disklabel
 - 65th sector => diklsable - should be there disklabel name
 
 ```shell
-# dd if=/dev/ld1 skip=64 count=2 | hexdump -C                                                                           09:27:32 [2/1831]
+# dd if=/dev/ld1 skip=64 count=2 | hexdump -C
 2+0 records in
 2+0 records out
 1024 bytes transferred in 0.001 secs (1024000 bytes/sec)
