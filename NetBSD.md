@@ -174,6 +174,8 @@ Building "ports" from sources:
   ```make
   # https://github.com/oasislinux/oasis/wiki/pkgsrc
   ROOT_CMD := doas sh -c
+  # change to number of CPU cores:
+  MAKE_JOBS := 8
   ```
 - trying to build curl:
   ```shell
@@ -185,6 +187,10 @@ Building "ports" from sources:
   make package
   make install
   ```
+
+Tip: listing packages:
+- installed packages without dependent packages: `pkg_info -u` (similar to "prime list" in FreeBSD)
+- all installed packages including dependencies `pkg_info -a`
 
 
 ## Verifying installation sets
@@ -1576,7 +1582,46 @@ doas pkgin in xmms xmix
 
 If you see warning that some shared libraries under `/usr/X11R7/lib` are missing
 it means that you did not install X-Window sets. In such example follow instructions from
-begining of this chapter.
+beginning of this chapter.
+
+WARNING! On one computer with NetBSD 11 Beta I have to create my own
+`~/.xinitrc` to really start X11 (default configuration caused weird broken
+screen without working mouse/keyboard, fortunately Ctlr-Alt-Backspace still
+worked - killed X Server).  I don't understand why it affected keyboard and
+mouse (normally it is sign that `xorg.conf` has issues, but not in this
+case...)
+
+I used following content (based on `xinit` man page):
+
+```shell
+xrdb -load $HOME/.Xresources
+xsetroot -solid gray &
+xclock -g 50x50-0+0 -bw 0 &
+xload -g 50x50-50+0 -bw 0 &
+xterm -g 80x24+0+0 &
+xterm -g 80x24+0-0 &
+# or use default: twm
+ctwm
+```
+
+Additionally I customized XTerm a bit, created `~/.Xresources` with content:
+
+```
+XTerm.vt100.reverseVideo: true
+XTerm.vt100.scrollBar: true
+XTerm.vt100.font: -misc-*-*-*-*-*-20-*-*-*-*-*-*-*
+```
+Most resource names comes from: https://forums.freebsd.org/threads/configuring-xterm.91402/
+
+You can find suitable font using `xonftsel` application  and then click  on
+`select` to copy font specifier to clipboard.
+
+
+To quickly test new resources you can try:
+```shell
+xrdb -load ~/.Xresources
+xterm # new resources should be applied to new XTerm
+```
 
 Finally login to local console and try `startx`
 
@@ -1676,7 +1721,7 @@ XMix (`xmix`) tips:
 - `xmix` used Athena Widget set, which has specific way how scroll-bars work:
    - the more down of scrollbar you click the biggger move it will be (however
      I was unable to observe this effect on `xmix`)
-   - the diretion of scroll is determined by mouse buttons:
+   - the direction of scroll is determined by mouse buttons:
      - `Left` button scrolls up
      - `Right` mouse button scrolls down
 
@@ -1694,6 +1739,7 @@ CTWM tips:
           " Browser Web Browser" !"firefox &"
   }
   ```
+
 # NFS Server
 
 How to enable NFS server on NetBSD 9.3:
@@ -2109,6 +2155,7 @@ to use different target for build source packages to avoid clashing versions:
   ```
 
 - change target directories to avoid packages conflicts:
+- FIXME: we should put changes to `/etc/mk.conf` files - not touching `pkgsrc/mk/defaults/mk.conf`
 
 ```diff
 diff -u pkgsrc/mk/defaults/mk.conf.orig pkgsrc/mk/defaults/mk.conf
