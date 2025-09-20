@@ -15,7 +15,7 @@ Unique NetBSD Features:
   layer - without useless daemons (like esd, arts, pulse, pipewire...)
 - cross-building not just for other architecture, but even
   from other Host system (say Linux - tested on Debian11 host!) to NetBSD.
-  See [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
+  See [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html)
 - RUMP kernel - selected kernel components can be build
   also as user-level libraries - so these components can
   be tested and evaluated entirely in user-space.
@@ -60,7 +60,7 @@ You can see tests of RUMP kernel in action on CVS web:
 >   Window - which is clearly 2D operation, so it should be fast). Same
 >   as reported here: https://marc.info/?l=openbsd-misc&m=120982696625080&w=2 on this thread
 >   from 2008, but not resolution. I need to retest it under different Window manager
->   (old Window managers seems to work much better - possible that Xfce uses 3D API even for 
+>   (old Window managers seems to work much better - possible that Xfce uses 3D API even for
 >   Window movement).
 >
 > Well some recommend Radeon from ATI (now AMD), but I remember very well that around 2007
@@ -157,16 +157,32 @@ Building "ports" from sources:
 
   ```shell
   cd
-  ftp https://ftp.netbsd.org/pub/pkgsrc/current/pkgsrc.tar.gz
+  ftp https://cdn.netbsd.org/pub/pkgsrc/current/pkgsrc.tar.gz
   tar xvf pkgsrc.tar.gz
   ```
-
+- to avoid typing password,  install `doas` (sudo alternative from OpenBSD) first with:
+  ```shell
+  cd pkgsrc/security/doas
+  make install
+  ```
+- next run: `mkdir -p /usr/pkg/etc`
+- next create `/usr/pkg/etc/doas.conf` with:
+  ```
+  permit nopass :wheel
+  ```
+- finally create/add to `/etc/mk.conf`
+  ```make
+  # https://github.com/oasislinux/oasis/wiki/pkgsrc
+  ROOT_CMD := doas sh -c
+  ```
 - trying to build curl:
   ```shell
   cd pkgsrc/www/curl
   make build-depends-list
   make run-depends-list
   make
+  #optional: create package:
+  make package
   make install
   ```
 
@@ -210,7 +226,7 @@ What is quite disturbing that it found one unexpected error:
 /root/check-sets.sh
 
 hecking set '/etc/mtree/set.base' ...
-usr/lib/i386/libkadm5srv.so.15.0: 
+usr/lib/i386/libkadm5srv.so.15.0:
         sha256 (0xa6bc0eba3aa08db46f668ad10e6002feb62273b23ce020c86ec8b8f394680d2d, 0x5a99994d8af8c44d6a558267ea1a0e0fe3906b0bc3902be1656272b4347f5399)
 ./var/run/named missing
 FAILED
@@ -615,7 +631,7 @@ cvs -z3 -q diff -u  -D 2022-11-12 -D today | \
 ```
 If you want to see what's going on CVS source of NetBSD
 you can watch:
-- https://mail-index.netbsd.org/source-changes/index.html 
+- https://mail-index.netbsd.org/source-changes/index.html
 
 
 Now we will follow guide:
@@ -683,7 +699,7 @@ root     sshd       500    4 tcp    *.ssh                 *.*
 # Cross-building from Linux
 
 Experiment: cross-build NetBSD/amd64 on Debian 11 Linux,
-following [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html) 
+following [Chapter 33. Crosscompiling NetBSD with build.sh](https://www.netbsd.org/docs/guide/en/chap-build.html)
 
 First we will try build without X-Window (X-Window requires 2 additional arguments: `-X /path_to/xsrc`
 and `-x` - enable building X11)
@@ -791,7 +807,7 @@ The problem is that NetBSD's `gpt_mbr` expects:
   ```c
   // sys/sys/disklabel_gpt.h
   #define GPT_ENT_ATTR_LEGACY_BIOS_BOOTABLE (1ULL << 2)
-     /* legacy BIOS boot partition */ 
+     /* legacy BIOS boot partition */
   ```
 
 
@@ -799,7 +815,7 @@ How Linux GRUB boots from GPT+BIOS (very different way!):
 
 - https://en.wikipedia.org/wiki/BIOS_boot_partition
 
-Here is when I installed FreeBSD on GPT+BIOS after NetBSD, but 
+Here is when I installed FreeBSD on GPT+BIOS after NetBSD, but
 does not know yet, how to boot FreeBSD:
 ```
 gpt show wd0
@@ -912,7 +928,7 @@ How to enter [ddb -- in-kernel debugger](https://man.netbsd.org/ddb.4)
   atabusconfig() at netbsd:atabusconfig+0x65
   atabus_thread() at netbsd:atabus_thread+0x6d
   ```
-  
+
 And this is so far all. I need to
 
 - bring Null-modem serial cable
@@ -1071,7 +1087,7 @@ Here is recommended patch
 > you'd use it for your need as:
 >  
 >  `options SATA_FORCE_SPD=SControl_SPD_G1`
- 
+
 And the kernel patch from same source:
 
 ```diff
@@ -1082,7 +1098,7 @@ retrieving revision 1.24
 diff -p -u -r1.24 sata_subr.c
 --- sys/dev/ata/sata_subr.c	21 Jun 2018 21:52:15 -0000	1.24
 +++ sys/dev/ata/sata_subr.c	14 May 2023 17:12:15 -0000
-@@ -93,7 +93,11 @@ sata_reset_interface(struct ata_channel 
+@@ -93,7 +93,11 @@ sata_reset_interface(struct ata_channel
  	 * the device. It doesn't hurt for other devices.
  	 */
  	bus_space_write_4(sata_t, scontrol_r, 0, 0);
@@ -1227,7 +1243,7 @@ I own nearly 10 years old Raspberry PI 1B. I want to try NetBSD here.
 
   > Note that swap is after /boot and before /, and not contained in the NetBSD fdisk partition.
 
-  But I can't see reserved space for swap (the ID=169 partition is immediately 
+  But I can't see reserved space for swap (the ID=169 partition is immediately
   after FAT32 partition (ID=12) and no swap is seen in disklabel. Anyway SD cards
   are so slow and so unreliable that it probably does not matter...
 
@@ -1262,7 +1278,7 @@ NOTE: FAT32 partition (used for boot) is already mounted under `/boot`!
 Cross building kernel for for RPi 1b.
 
 - according to: https://wiki.netbsd.org/ports/evbarm/raspberry_pi/#index2h2
-  the hardware platform use for RPi 1b is called `earmv6hf`  
+  the hardware platform use for RPi 1b is called `earmv6hf`
 - for Host system we have to obtain sources first
   using: https://www.netbsd.org/docs/guide/en/chap-fetch.html
 - use your favorite browser to see 9-stable sources
@@ -1296,7 +1312,7 @@ Cross building kernel for for RPi 1b.
   tmux
   cd ~/9-stable/src
   # the -j2 invokes parallel build for 2 core CPU (my case)
-  time ./build.sh -U -O ~/obj -j2 -m evbarm -a earmv6hf tools 
+  time ./build.sh -U -O ~/obj -j2 -m evbarm -a earmv6hf tools
   # it took 30minutes on 2 core Athlon, 2GHz per core, 8GB RAM, SSD disk
   ```
 
@@ -1340,7 +1356,7 @@ Cross building kernel for for RPi 1b.
   # on RPi 1.b target:
   cd /boot
   cp /home/USER/netbsd.img kernel.img
-  sync  
+  sync
   cd / # allow umount of /boot
   ```
 
@@ -1353,11 +1369,11 @@ Cross building kernel for for RPi 1b.
 
   $ uname -v | fold -s -w 80
 
-  NetBSD 9.3_STABLE (RPI) #0: Sat Jun  3 13:34:17 UTC 2023 
+  NetBSD 9.3_STABLE (RPI) #0: Sat Jun  3 13:34:17 UTC 2023
   ssduser@netbsd-ssd.example.com:/home/ssduser/obj/sys/arch/evbarm/compile/RPI
   ```
 
-TODO: 
+TODO:
 
 - I want to access LM75 (I2C temperature) sensors from NetBSD in similar
   way as from Raspbian as documented on: https://github.com/hpaluch/pi-lm75a
@@ -1416,7 +1432,7 @@ TODO:
   but also multipurpose pin configuration - from https://github.com/fivdi/i2c-bus/blob/master/doc/raspberry-pi-i2c.md
 - add to `/boot/config.txt`
 - `dtparam=i2c_arm=on`
-- also here: 
+- also here:
 
   - https://learn.sparkfun.com/tutorials/raspberry-pi-spi-and-i2c-tutorial/tr
 
@@ -1569,7 +1585,7 @@ PROBLEM:
 Unfortunately I had again problems with `nVidia GT218` under NetBSD 9.3-RELEASE
 
 - seems to be resolved in NetBSD 10 beta (see chapter below)
-- there is accelerated driver (Nouveau) from Linux on both kernel and X11, but 
+- there is accelerated driver (Nouveau) from Linux on both kernel and X11, but
   in `/var/log/Xorg.0.log` found:
 
 ```
@@ -1821,7 +1837,7 @@ Now lets add new GPT partition for exFAT:
   43057216  19857311         Unused
   ```
 
-- in our case it is the first number of "Unused" partition so 
+- in our case it is the first number of "Unused" partition so
   it is `43057216 `
 - to create exFAT partition from this block run (we MUST specify starting block with -b,
   because it will otherwise create parition in first free space - just few sectors):
@@ -1875,12 +1891,12 @@ pkg_info -L fuse-exfat
 
 # again find right device
 dkctl ld0 listwedges
-  
+
 /dev/rld0: 3 wedges:
 dk0: a049e2ba-d8cd-45c5-a312-f6b53ff9d61d, 40960000 blocks at 64, type: ffs
 dk1: 59169732-4e80-4f36-a945-9c1ee89fe07c, 2097152 blocks at 40960064, type: swap
 dk2: exfat1, 19857304 blocks at 43057216, type: ntfs
- 
+
 # !!!
 # replace 'dk2' with PROPER device !!
 # !!!
@@ -2087,7 +2103,7 @@ to use different target for build source packages to avoid clashing versions:
 - now as user `builder` download and unpack source packages:
 
   ```shell
-  cd 
+  cd
   curl -fLO https://cdn.netbsd.org/pub/pkgsrc/stable/pkgsrc.tar.bz2
   tar xf pkgsrc.tar.bz2
   ```
@@ -2171,7 +2187,7 @@ make
 
 # Puffs quick-start
 
-To understand Puffs we may use trivial example. Tested on NetBSD 9.3 stable 
+To understand Puffs we may use trivial example. Tested on NetBSD 9.3 stable
 (CVS tag `netbsd-9`, see https://www.netbsd.org/docs/guide/en/chap-fetch.html#chap-fetch-cvs for
 branches and tag names)
 
@@ -2233,7 +2249,7 @@ To setup `nullfs` example do this:
   # create pass-through ("device" - actually tree) - 1st argument
   mkdir -p /mnt/puffs-dev/aaaa/
   touch /mnt/puffs-dev/bbbbb
-  # create mount point - 2nd argument 
+  # create mount point - 2nd argument
   mkdir -p /mnt/puffs-mnt/
   ```
 
@@ -2276,7 +2292,7 @@ In my case NetBSD is installed on 2nd drive `wd1`, using MBR partitions and BIOS
 
 To backup:
 - boot in single mode, confirm `/bin/sh` as shell
-- mount backup partition I use something like `mount /dev/wd1e /backups` (in my example I use partition on 
+- mount backup partition I use something like `mount /dev/wd1e /backups` (in my example I use partition on
   same disk - to avoid loss of data I then copy it over network to other machine).
 - ensure that you have copy of important files:
   - copy of `/etc/fstab` - my example (NetBSD on 2nd drive):
@@ -2424,10 +2440,10 @@ gdb --args work/pkgin-23.8.1/pkgin up -f
 (gdb) bt
 #0  0x000000000801ad74 in fetchXGet ()
 #1  0x000000000800a0bf in sum_open (
-    str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.xz", 
+    str_url=0x7f7fff5e6710 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All/pkg_summary.xz",
     db_mtime=0x7f7fff5e6b90) at download.c:49
 #2  0x00000000080122d9 in fetch_summary (
-    cur_repo=0x7d4030647190 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All", 
+    cur_repo=0x7d4030647190 "https://cdn.netbsd.org/pub/pkgsrc/packages/NetBSD/x86_64/10.0/All",
     repo_mtime=0x7f7fff5e6b90) at summary.c:133
 #3  0x0000000008013f93 in update_remotedb (verbose=1) at summary.c:788
 #4  0x000000000801411c in update_db (which=1, verbose=1) at summary.c:828
@@ -2459,5 +2475,5 @@ Details on (but shown `.pkgcache`):
 
 How to install packages (both binary and source):
 - https://www.pkgsrc.org/
-- [[NetBSD UEFI]] 
+- [[NetBSD UEFI]]
 
