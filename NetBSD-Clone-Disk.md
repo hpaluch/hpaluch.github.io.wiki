@@ -332,4 +332,9 @@ Finally:
 * disconnect 1st HDD and try booting from its clone
 * verify with `df` that filesystem is indeed bigger (58GB vs 16GB in my case)
 
+# Bugs
+
+WARNING! Under some conditions `dump/restore` commands may trigger kernel
+panic,  due buffers exhaustion.  Please see
+https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=59663 for details.
 
