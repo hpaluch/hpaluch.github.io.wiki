@@ -2557,6 +2557,62 @@ Tip: to get all possible root partition names simply boot system with some
 nonsence as root (I use `help`) and when asked for root partition again specify
 nonsence (`help`) to see list of available partitions.
 
+# Pkgsrc notes
+
+I had issue building `nodejs` for `chromium` - it failed with:
+
+```
+../deps/ncrypto/ncrypto.cc:17:10: fatal error: openssl/thread.h: No such file or directory
+   17 | #include <openssl/thread.h>
+```
+
+First step of workaround was easy - build `openssl` package (instead of one
+in system - because it does not contain `/usr/include/openssl/thread.h`). I
+verified that packaged version includes `/usr/pkg/include/openssl/thread.h`.
+
+But it was not all - it still failed and there was clear indication at the
+begining of make output that it still uses system wide openssl:
+
+```
+$ rm -rf work
+$ make
+...
+The following variables will affect the build process of this package,
+nodejs-24.8.0.  Their current value is shown below:
+
+        * PYTHON_VERSION_DEFAULT = 312
+        * SSLBASE = /usr
+        * SSLCERTBUNDLE (not defined)
+        * SSLCERTS = /etc/openssl/certs
+        * SSLDIR = /etc/openssl
+        * SSLKEYS = /etc/openssl/private
+```
+
+Nothing helped until I found interesting discussion on https://mail-index.netbsd.org/tech-pkg/2012/02/13/msg008507.html
+
+Finally this did the trick - append to `/etc/mk.conf`:
+```make
+PREFER_PKGSRC := openssl
+```
+
+And:
+```shell
+cd ~/pkgsrc/lang/nodejs
+rm -rf work
+make
+...
+nodejs-24.8.0.  Their current value is shown below:
+
+        * PYTHON_VERSION_DEFAULT = 312
+        * SSLBASE (defined)
+        * SSLCERTBUNDLE (not defined)
+        * SSLCERTS = /usr/pkg/etc/openssl/certs
+        * SSLDIR = /usr/pkg/etc/openssl
+        * SSLKEYS = /usr/pkg/etc/openssl/private
+```
+
+This finally fixed that problem with missing header `openssl/thread.h`.
+
 # Resources
 
 How to install packages (both binary and source):
