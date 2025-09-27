@@ -65,7 +65,7 @@ You can see tests of RUMP kernel in action on CVS web:
 >
 > Well some recommend Radeon from ATI (now AMD), but I remember very well that around 2007
 > even Radeon used binary blobs under Linux (and it broke badly with every new Linux kernel release)
-> 
+>
 
 Another highlights:
 - NetBSD 10RC1 installs perfectly under Hyper-V 2012R2 in UEFI (Generation 2)
@@ -2517,6 +2517,42 @@ pkg_summary.gz	27-Aug-2024 17:03	6171kB
 
 Details on (but shown `.pkgcache`):
 - http://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=58655
+
+# GRUB chainloading
+
+Scenario:
+- I have GPT+UEFI installation (so ESP partition)
+- using Debian as main system to boot other systems
+
+To boot NetBSD from GRUB I use following entry in `/etc/grub.d/40_custom`
+```
+menuentry "NetBSD APAC" {
+        insmod part_gpt
+        insmod ufs2
+        insmod bsd
+        search --no-floppy --fs-uuid --set=root 68d7eecd1000e6e2
+        knetbsd -r wedge:nbsd-root /netbsd
+        boot
+}
+```
+
+You can find proper NetBSD UUID simply by running `lsblk -f` under Linux. I see:
+
+```shell
+$ lsblk -if /dev/sdb | grep -e ufs -e NAME
+NAME   FSTYPE FSVER LABEL       UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+|-sdb6 ufs    2                 68d7eecd1000e6e2
+```
+
+Although you can specify root as wedge number (for example `dk5`) it is tricky
+to do it that way because these numbers easily change (for example when any
+other disk is inserted and/or removed from the system).
+
+Fortunately you can use GPT Labels (the `-l LABEL` option of `gpt` partitioning
+program in NetBSD). You can use `gpt show -l DISK` to find you current GPT
+labels. So in my case NetBSD GPT partition has label `nbsd-root` and specify it
+as `-r wedge:nbsd-root` (where (-r) stands for root device).
+
 
 # Resources
 
