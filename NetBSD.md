@@ -2553,6 +2553,9 @@ program in NetBSD). You can use `gpt show -l DISK` to find you current GPT
 labels. So in my case NetBSD GPT partition has label `nbsd-root` and specify it
 as `-r wedge:nbsd-root` (where (-r) stands for root device).
 
+Tip: to get all possible root partition names simply boot system with some
+nonsence as root (I use `help`) and when asked for root partition again specify
+nonsence (`help`) to see list of available partitions.
 
 # Resources
 
