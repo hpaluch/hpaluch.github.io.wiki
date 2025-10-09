@@ -143,4 +143,5 @@ Using YubiKey with GDM (GNOME Login Manager):
 TODO: Study material
 - https://docs.fedoraproject.org/en-US/quick-docs/using-yubikeys/#_using_the_yubikey_to_authenticate_against_openssh_servers
 - or: https://docs.fedoraproject.org/en-US/quick-docs/using-yubikeys/#_alternative_for_keys_without_fido2_support
+- https://developers.yubico.com/SSH/Securing_SSH_with_FIDO2.html
 
