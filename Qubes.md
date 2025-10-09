@@ -85,6 +85,29 @@ My only note:
 - Remember to NOT use `virtio-net` for network - it will always fail with Reset errors (even with workarounds).
   Intel Network card works fine.
 
+# Install under KVM
+
+Follow above VirtualBox guide and additionally:
+- use SATA for both HDD and CD (virtio has issues)
+- use `e1000` for older Qubes (R4.3.0-rc2) or `rtl8139` for recent (at least `R4.3.0-rc2`).
+
+Note: if you get famous error `Unable to reset PCI device 0000:xx:xx.x no FLR,
+PM reset or bus reset available.` despite all measures described in VirtualBox
+guide or on
+https://forum.qubes-os.org/t/sys-net-not-starting-because-it-is-unable-to-reset-pci-device/15056
+and replace `e1000` card with `rtl8139`. I experienced that issue with recent
+`Qubes-R4.3.0-rc2-x86_64.iso`
+
+But beware!
+- if you just remove old LAN card and/replace and start VM under KVM you will be in big troubles!
+- attempt to edit settings for `sys-net` will simply crash
+- also `qvm-pci` command in `dom0` will not help
+- run Terminal in `dom0` and:
+- in such case you have to manually edit `/var/lib/qubes/qubes.xml` and lookup
+  and remove line with original Intel `e1000` card - it will have ID `0x8086:0x100e` - remove whole
+  such line.
+- and reboot Qubes completely
+
 # Install on unsupported bare metal K9N - Platinum (MSI-7250)
 
 Important:
@@ -259,4 +282,19 @@ git tag -l | fgrep 5.15.94
 git checkout v5.15.94-1
 # Hmm, but don't know where to find all variables...
 ```
+
+# Controversial things
+
+In Qubes 4.2.4 there is GeoClue service and even agent in all Fedora 41 based VMs(!),
+because it is included in `fedora-41-xfce` Template.
+GeoClue is wired deeply in D-Bus and provides precise location to applications. Its
+creepy agent even autostarts on any session (and can be seen even
+on sys-net and/or sys-firewall (!). See discussion on:
+- https://forum.qubes-os.org/t/geoclue-demo-agent/13719/10
+
+Privileged `Dom0` uses extremely old Fedora 37 packages (as of Oct 2025
+current stable Fedora is 42, and Beta is 43). This logically ask question how
+security updates are maintained in `Dom0`. When I installed latest updates
+to `Dom0` the kernel build time was Feb 2025 - I suspect that there will
+be various security issues in such old kernel version).
 
