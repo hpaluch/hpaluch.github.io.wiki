@@ -124,6 +124,69 @@ pref("dom.push.connection.enabled", false);
 pref("dom.push.serverURL", "");
 ```
 
+# Using policies
+
+Jus by accident found that some Firefox features could be disabled via Policy
+files. From this video: https://www.youtube.com/watch?v=y9AOuPPrMq4
+
+Some basic information is on:
+- https://support.mozilla.org/en-US/kb/customizing-firefox-using-policiesjson
+- https://mozilla.github.io/policy-templates/
+
+In your firefox you can try `about:policies` in address bar to see if they
+are applied and if there are any errors.
+
+
+# More privacy nightmares
+
+Location:
+- contacting: `location.services.mozilla.com` right at startup
+- fix in `/etc/firefox/defaults/pref/syspref.js`
+  ```js
+  // disable access to: location.services.mozilla.com
+  pref("browser.region.network.url", "");
+  ```
+
+Remote settings:
+- evil that is impossible to disable (other then filtering with proxy)
+- contacts forever `firefox.settings.services.mozilla.com`
+- see https://bugzilla.mozilla.org/show_bug.cgi?id=1598562 and https://bugzilla.mozilla.org/show_bug.cgi?id=1600450
+- they are making humiliating excuse why it can't be disabled...
+- I know no workaround for this (enabling test mode make it seriously
+  vulnerable)
+
+Service Workers:
+- https://support.mozilla.org/en-US/questions/1242384
+- `about:debugging#workers`
+- `about:serviceworkers` (empty in my case)
+
+Network connection  list:
+- `about:networking#http` (and other tabs)
+
+Experiment:
+- here is example that causes crash when Firefox attempts to make any non-local network
+  connection - note: we must also disable creepy error reporting (that is of course enabled as
+  default)
+
+- script `ff-force-local-connections.sh`
+
+  ```shell
+  #!/bin/bash
+  set -xeuo pipefail
+  MOZ_CRASHREPORTER_DISABLE=1 MOZ_DISABLE_NONLOCAL_CONNECTIONS=1 /usr/bin/firefox "$@"
+  exit 0
+  ```
+
+- you should see immediate crash, in my case with:
+
+  ```
+  FATAL ERROR: Non-local network connections are disabled and a connection attempt to
+  content-signature-2.cdn.mozilla.net (34.160.144.191) was made.
+  You should only access hostnames available via the test networking
+  proxy (if running mochitests) or from a test-specific httpd.js server (if running xpcshell tests).
+  Browser services should be disabled or redirected to a local server.
+  ```
+
 # Resources
 
 * https://wiki.archlinux.org/title/Firefox/Privacy
