@@ -192,6 +192,17 @@ WARNING! On target computer I have to use Arch Linux instead of openSUSE 15.5
 to restore BTRFS because `btrfs receive` was too old and did not recognized
 dump protocol version (2)...
 
+> Important SELinux (Fedora ...) notes for target system:
+> * you must boot target with SELinux active but in Permissive mode - passing `enforcing=0` boot parameter,
+>   verify with `sestatus` command
+> * you must mount target BTRFS with `seclabel` option
+> Failure to do so may result in errors like:
+> ```
+> ERROR: lsetxattr usr/libexec/openssh/sshd-auth security.selinux=system_u:object_r:sshd_auth_exec_t:s0 failed: Invalid argument
+> ```
+> on `btrfs receive ...` command.
+
+
 On target you have to create and mount empty BTRFS filesystem:
 ```shell
 $ mkfs.btrfs -L my-target-label /dev/sdaX
