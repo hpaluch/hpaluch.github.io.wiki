@@ -298,3 +298,38 @@ security updates are maintained in `Dom0`. When I installed latest updates
 to `Dom0` the kernel build time was Feb 2025 - I suspect that there will
 be various security issues in such old kernel version).
 
+# Win XP Support
+
+It is quite easy to install Win XP under Qubes (create `HVM` qube and boot from
+ISO), but it is quite hard to integrate XP with Qubes (not officially
+supported).
+
+However at least USB/PCI passthrough is possible. Following steps are needed:
+
+1. Download and install USB 3.0 NEC xHCI drivers in your XP guest. I recommend ones
+   from Dell Website (should be trustworthy)
+   link: https://www.dell.com/support/home/en-us/drivers/driversdetails?driverid=36x7d&lwp=rt
+   (I used regular Qube with Firefox for Download and then put it on SMB NAS where XP could read it).
+
+2. Next you have to enable QRexec service in "stub-domain" (this domain runs
+   QEMU that emulates PC hardware for HVM guest). You have to run these
+   commands in Domain-0:
+
+   ```shell
+   dom0$ qvm-features VM_NAME stubdom-qrexec 1
+   dom0$ qvm-features VM_NAME # verify that stubdom-exec is really set to 1
+   ```
+
+3. Finally you have to use GUI or CLI in Domain-0 to assign USB device (Blue
+   ray USB 3.0 drive from `Verbatim`) to VM:
+
+   ```shell
+   dom0$ qvm-usb list
+   
+   BACKEND:DEVID  DESCRIPTION                                        USED BY
+   sys-usb:3-1    USB_Storage: Verbatim 000000000264                 
+   
+   dom0$ qvm-usb attach VM_NAME sys-usb:3-1
+   ```
+
+
