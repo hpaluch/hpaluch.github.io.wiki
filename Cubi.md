@@ -118,6 +118,18 @@ If it happens you need:
   be connected to USB port, before you start VM with MPLAB
 - now PicKit3 should work again...
 
+LM Sensors do not see fans, because ACPI issues
+- from dmesg:
+  ```
+  nct6775: Found NCT6798D or compatible chip at 0x4e:0xa20
+  ACPI Warning: SystemIO range 0x0000000000000A25-0x0000000000000A26 conflicts with OpRegion 0x0000000000000A25-0x0000000000000A26 (\MIOD) (20230628/utaddress-213)
+  ACPI: OSL: Resource conflict; ACPI support missing from driver?
+  ```
+- solution proposed on https://github.com/lm-sensors/lm-sensors/issues/197 is boot
+  parameter `acpi_enforce_resources=lax` and very long: https://bugzilla.kernel.org/show_bug.cgi?id=204807
+
+Propo
+
 # Resources
 
 * [[FreeBSD-on-Cubi]]
