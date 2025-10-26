@@ -45,6 +45,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Buildroot]] - Building image of embedded Linux
 * [[VanillaOS]]
 * [[Yocto]] - Yocto project (alternative to Buildroot)
+* [[Qubes]]
 * [[XFCE]]
 * [[Fedora]] [[Fedora I3]] [[Fedora k8s]] [[Fedora k8s kind]] [[Fedora Rawhide]]
 * [[T2SDE]] - Linux distribution
