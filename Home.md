@@ -51,6 +51,7 @@ Here shall be published my tips manuals and tutorials.
 * [[T2SDE]] - Linux distribution
 * [[Emacs]] - list of basic key shortcuts using Emacs.
 * [[GDB]]
+* [[Wine]]
 
 * ARM Development with [32F769IDISCOVERY](https://www.st.com/en/evaluation-tools/32f769idiscovery.html#documentation)
   * [[Getting started with 32F769IDISCOVERY]]
