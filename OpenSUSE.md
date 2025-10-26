@@ -158,6 +158,79 @@ interval=0
 
 And reboot.
 
+## Network Manager - filter DNS queries with dnsmasq
+
+NOTE: This setup expects NetworkManager + netconfig - standard in openSUSE 15.6.
+It will not work for wicked or without netconfig
+
+To be able to filter DNS queries with dnsmasq we have to do 2 things:
+
+1. Configure Network manager to use dnsmasq
+2. enable dnsmasq in `netconfig` (otherwise dnsmasq will not see upstream
+   DNS server) - specific for openSUSE
+
+For 1st point remember to install plugin:
+```shell
+sudo zypper in NetworkManager-dns-dnsmasq
+```
+
+Now we can partially follow https://fedoramagazine.org/using-the-networkmanagers-dnsmasq-plugin/.
+Create file `/etc/NetworkManager/conf.d/00-use-dnsmasq.conf` with:
+```ini
+# /etc/NetworkManager/conf.d/00-use-dnsmasq.conf
+# from: https://fedoramagazine.org/using-the-networkmanagers-dnsmasq-plugin/
+# This enabled the dnsmasq plugin.
+[main]
+dns=dnsmasq
+```
+
+Now we have to create tailored dnsmasq configuration. First follow Fedora
+guide and:
+```shell
+sudo mkdir -p /etc/NetworkManager/dnsmasq.d
+```
+
+Now create `/etc/NetworkManager/dnsmasq.d/99-local.conf` with contents:
+
+```
+# adapted from: https://fedoramagazine.org/using-the-networkmanagers-dnsmasq-plugin/
+addn-hosts=/etc/hosts
+log-queries
+# WARNING! AppArmor requires that dnsmasq log matches /var/log/dnsmasq*.log !
+# search /etc/apparmor.d/usr.sbin.dnsmasq for: /var/log/dnsmasq*.log w,
+log-facility=/var/log/dnsmasq-nm.log
+# filter-AAAA
+# trailing '#' is not comment, but NULL address
+#address=/.mozilla.net/#
+address=/.firefox.com/#
+address=/.settings.services.mozilla.com/#
+address=/.mozilla.org/#
+address=/mozilla.map.fastly.net/#
+address=/.gravatar.com/#
+```
+
+Note: the `address=/...` lines are used to block specific names.
+
+But now comes important change - for openSUSE only (not Fedora):
+Edit `/etc/sysconfig/network/config` and change:
+
+```shell
+#old: NETCONFIG_DNS_FORWARDER="resolver"
+NETCONFIG_DNS_FORWARDER="dnsmasq"
+```
+
+It is required to tell `dnsmasq` what upstream DNS servers it should use for queries. It will
+not work without this option!
+
+Finally  restart NetworkManager:
+```shell
+sudo systemctl restart NetworkManager
+```
+
+Watch new log file `tail -f /var/log/dnsmasq-nm.log` and try some
+applicaiton to test dns query, for exmaple `curl www.linux.cz`
+
+
 # Crashing chromium
 
 New problem under LEAP 15.6
