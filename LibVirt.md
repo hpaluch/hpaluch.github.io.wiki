@@ -501,7 +501,7 @@ Now it is good time to verify that any VM (say with Alpine Linux) will work - ac
   filter_IN_FedoraWorkstation_REJECT: IN=br0 OUT= MAC=... SRC=192.168.0.1 DST=192.168.0.100 ... PROTO=UDP SPT=67 DPT=68 LEN=556
   filter_IN_FedoraWorkstation_REJECT: IN=br0 OUT= MAC=... SRC=192.168.0.1 DST=192.168.0.100 ... PROTO=UDP SPT=67 DPT=68 LEN=556
   ```
-- so we have to add service `dhcp-client` to active zone:
+- so we have to add "service" `dhcp` to active zone:
   ```shell
   $ sudo firewall-cmd --get-active-zones
 
@@ -525,6 +525,17 @@ Now it is good time to verify that any VM (say with Alpine Linux) will work - ac
     protocols:
   ...
   ```
+- please note that "service" is NOT service named in `/etc/services` but rather
+  XML definition, normally from `/usr/lib/firewalld/services/`
+- we can also dump named service with command like:
+  ```shell
+  # firewall-cmd --info-service=dhcp --verbose
+  dhcp
+    summary: DHCP
+    description: This allows a DHCP server to accept messages from DHCP clients and relay agents.
+    ports: 67/udp
+  ... empty fields omitted ...
+  ```
 - so in my case I have to do this:
   ```shell
   $ less /usr/lib/firewalld/services/dhcp.xml # review if this is right service
@@ -534,7 +545,6 @@ Now it is good time to verify that any VM (say with Alpine Linux) will work - ac
 
     services: dhcp dhcpv6-client
   ```
-- yes `dhcp` service actually  means "DHCPv4 Client" - exactly what we are looking for
 - now reboot you VM (tested Alpine Linux) - it should get assigned DHCPv4 address
   without any issue.
 - you can also run `virsh dumpxml VM_NAME` and verify that `<interface/>` element
