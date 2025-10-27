@@ -49,6 +49,18 @@ Host f40lvm-s350
 Now try ssh connection from your client using alias, in my example: `ssh f40lvm-s350`
 And try some X11 application, for example `xclock` (use Ctrl-C in terminal to quit)
 
+
+> [!WARNING]
+> To run `virt-manager` remotely on Fedora 43 via X11 forwarding you need to
+> force X11 backend with:
+> 
+> ```shell
+> GDK_BACKEND=x11 virt-manager
+> ```
+> Otherwise you risk that `virt-manager` window will appear on your remote Wayland
+> desktop but not on your forwarded ssh session! If you insists of using Wayland
+> remotely you can use Waypipe (like: `waypipe ssh user@remote-server virt-manager`)
+
 But before running `virt-manager` please read following chapter:
 
 ## Connect to system
@@ -430,7 +442,7 @@ Encountered on virtio-blk storage.
 
 There is problem when using libvirt on openSUSE LEAP 15.6 (both Linux guests
 and FreeBSD guests - not guest's fault). Trim command appears to work (even
-iostat will show discards) but qcow2 file will not shrink.
+`iostat` will show discards) but qcow2 file will not shrink.
 
 Solution:
 - in virt-manager, go to your `Virtio Disk X` -> and set Discard mode: `unmap`
@@ -449,4 +461,213 @@ should observe that it is no longer instant - in my case TRIM now takes around
 To shrink qcow2 completely you need to copy it with `qemu-img convert -p -f
 qcow2 -O qcow2 source.qcow2 copy.qcow2`.
 
+# NW Filter
+
+Inspired by [[Qubes]] I'm looking for firewall per-VM. Most close thing for
+LibVirt is called `nwfilter`. Official (incomplete of course) documentation can
+be found on: https://libvirt.org/formatnwfilter.html
+
+There is a bit hidden hint that nwfilter supports bridges only (but not sure).
+
+So I decided to start with creating main bridge:
+- first I renamed LAN card back from `enp2s0` to `eth0` using:
+  ```shell
+  grubby --update-kernel=ALL --args=net.ifnames=0
+  grub2-mkconfig -o /tmp/grub.cfg
+  diff /tmp/grub.cfg /boot/grub2/grub.cfg
+  cp /tmp/grub.cfg /boot/grub2/grub.cfg
+  # next rename connection
+  cd /etc/NetworkManager/system-connections
+  mv enp2s0.nmconnection eth0.nmconnection
+  vim eth0.nmconnection  # replace your LAN name (enp2s0) with eth0
+  # finally
+  reboot
+  ```
+- now following: https://dev.to/kubenetic/bridged-networking-on-fedora-workstation-for-virtual-machines-5d51
+  (changed LAN name)
+- WARNING! Do this on LOCAL console - it will break connection until all commands finish:
+  ```shell
+  nmcli connection delete eth0
+  nmcli con add ifname br0 type bridge autoconnect yes con-name br0 ipv4.method auto
+  nmcli con add type bridge-slave autoconnect yes con-name br-slave-eth0 ifname eth0 master br0
+  nmcli connection up br0
+  ```
+
+Now it is good time to verify that any VM (say with Alpine Linux) will work - acquire IP address
+- in my case it did not work and `dmesg` quickly revealed problem:
+  ```shell
+  $ sudo dmesg -t | grep REJECT
+
+  filter_IN_FedoraWorkstation_REJECT: IN=br0 OUT= MAC=... SRC=192.168.0.1 DST=192.168.0.100 ... PROTO=UDP SPT=67 DPT=68 LEN=556
+  filter_IN_FedoraWorkstation_REJECT: IN=br0 OUT= MAC=... SRC=192.168.0.1 DST=192.168.0.100 ... PROTO=UDP SPT=67 DPT=68 LEN=556
+  ```
+- so we have to add service `dhcp-client` to active zone:
+  ```shell
+  $ sudo firewall-cmd --get-active-zones
+
+  FedoraWorkstation (default)
+    interfaces: br0 eth0
+  libvirt
+    interfaces: virbr0
+
+  $ z=FedoraWorkstation # replace with your active zone
+  $ firewall-cmd --info-zone=$z
+
+  FedoraWorkstation (default, active)
+    target: default
+    ingress-priority: 0
+    egress-priority: 0
+    icmp-block-inversion: no
+    interfaces: br0 eth0
+    sources:
+    services: dhcpv6-client
+    ports:
+    protocols:
+  ...
+  ```
+- so in my case I have to do this:
+  ```shell
+  $ less /usr/lib/firewalld/services/dhcp.xml # review if this is right service
+  $ sudo firewall-cmd --zone=$z --permanent --add-service=dhcp
+  $ sudo firewall-cmd --reload
+  $ firewall-cmd --info-zone=$z | grep services:
+
+    services: dhcp dhcpv6-client
+  ```
+- yes `dhcp` service actually  means "DHCPv4 Client" - exactly what we are looking for
+- now reboot you VM (tested Alpine Linux) - it should get assigned DHCPv4 address
+  without any issue.
+- you can also run `virsh dumpxml VM_NAME` and verify that `<interface/>` element
+  is of type `bridge`:
+
+  ```xml
+   <interface type='bridge'>
+      <mac address='52:54:00:xx:xx:xx'/>
+      <source bridge='br0'/>
+      <model type='virtio'/>
+      <address type='pci' domain='0x0000' bus='0x01' slot='0x00' function='0x0'/>
+    </interface>
+  ```
+
+Now we have to install packages required for nwfilter:
+Installation under Fedora 43 Beta:
+
+```shell
+sudo dnf install libvirt-daemon-config-nwfilter libvirt-daemon-driver-nwfilter
+```
+
+Available filters can be listed with:
+```shell
+$ virsh nwfilter-list
+
+ UUID                                   Name
+-----------------------------------------------------------------
+ 0b34e409-a036-4e94-8ae2-fa162c29dbb9   allow-arp
+ ad182bce-610b-417f-b0be-b56cce8f8e8d   allow-dhcp
+ 4f4bcab1-6d59-4ae1-b023-40a4034bfcff   allow-dhcp-server
+ 12ef1073-8a80-41e2-b3dd-f2dd9072d254   allow-dhcpv6
+...
+```
+
+In case of Fedora 43 we can find XML definitions on `/usr/share/libvirt/nwfilter`.
+I plan to use as starter `/usr/share/libvirt/nwfilter/clean-traffic.xml`
+
+Things are a bit more difficult because there are two ways how to use nwfilter:
+
+1. add `<filterref filter='NAME'/>` right into `<interface>` element
+   of VM definition
+2. use `nwfilter-binding-create`
+
+According to https://www.petrospetrou.co.uk/virtualization/2024/09/23/libvirt-net-filter.html
+later option is better because it does not require restart of VM after
+filter change.
+
+Problem: when I simply run `virsh edit VM_NAME` and added `<filterref filter='clean-traffic'/>`
+under element `<interfce/>` there was error in log:
+```shell
+ $ journalctl -b -u virtnwfilterd -p 4
+
+ ... fed-apac virtnwfilterd[26271]: encountered an error on interface vnet1 index 6: No such device
+```
+
+To find more I made these changes in `/etc/libvirt/virtnwfilterd.conf`
+```shell
+log_filters="1:nwfilter"
+log_outputs="1:file:/var/log/nwfilter-debug.log"
+```
+
+Right after configuration file write it should automatically restart. When
+I power-cycled VM I got a bit more detail in
+``:
+
+```
+debug : learnIPAddressThread:383 : Couldn't open device vnet7: vnet7: can't mmap rx ring: Permission denied
+error : learnIPAddressThread:622 : encountered an error on interface vnet7 index 12: No such device
+```
+
+There is recent issue on: https://www.spinics.net/linux/fedora/libvir/msg251548.html
+```
+On Tue, Feb 25, 2025 at 10:30:46AM +0100, Pavel Hrdina wrote:
+...
+   - on Fedora 41 current selinux policy silently blocks virtnwfilterd
+     to create_socket_perms for packet_socket resulting in this error:
+
+       internal error: setup of pcap handle failed: can't mmap rx ring: Permission denied
+
+     I've created temporary selinux module to allow this permission, need
+     to post a patch to fedora selinux policy to fix this.
+```
+
+Tried:
+```shell
+# dnf install selinux-policy-doc
+# rpm -ql selinux-policy-doc | grep nwfilt
+
+  /usr/share/man/man8/virtnwfilterd_selinux.8.gz
+# man 8 virtnwfilterd_selinux
+```
+
+Trying temporary workaround from manual page:
+```shell
+$ sudo semanage permissive -a virtnwfilterd_t
+```
+
+Yup! There is no longer error in `/var/log/nwfilter-debug.log`
+
+Note that thanks to DHCP-snooping (or "learning") feature there will be automatically created rule
+for snooped IP address from DHCP server in my case `192.168.0.102`:
+
+```shell
+# ebtables-save | fgrep -e .102 -e 28:5b
+
+-A I-vnet10-arp-ip -p ARP --arp-ip-src 192.168.0.102 -j RETURN
+-A I-vnet10-arp-mac -p ARP --arp-mac-src 52:54:00:b2:28:5b -j RETURN
+-A I-vnet10-ipv4-ip -p IPv4 --ip-src 192.168.0.102 -j RETURN
+-A I-vnet10-mac -s 52:54:00:b2:28:5b -j RETURN
+-A I-vnet10-rarp -p RARP -s 52:54:00:b2:28:5b -d Broadcast \
+  --arp-op Request_Reverse --arp-ip-src 0.0.0.0 --arp-ip-dst 0.0.0.0 \
+  --arp-mac-src 52:54:00:b2:28:5b --arp-mac-dst 52:54:00:b2:28:5b -j ACCEPT
+-A O-vnet10-rarp -p RARP -d Broadcast --arp-op Request_Reverse \
+  --arp-ip-src 0.0.0.0 --arp-ip-dst 0.0.0.0 --arp-mac-src 52:54:00:b2:28:5b \
+  --arp-mac-dst 52:54:00:b2:28:5b -j ACCEPT
+```
+
+Or we can see it globally with `nft list ruleset`.
+
+That's magic implemented in `libvirt-11.6.0/src/nwfilter/nwfilter_learnipaddr.c` source.
+
+TODO: Filtering input ports - following
+- https://libvirt.org/formatnwfilter.html#second-example-custom-filter
+- please note that proper rule version is that one using connection state filter:
+
+  ```xml
+  <rule action='accept' direction='in'>
+    <tcp dstportstart='80' state='NEW'/>
+  </rule>
+  ```
+
+- one should never use just `<rule action='accept' direction='in'><tcp
+  dstportstart='80'/></rule>` for TCP, because it allows malicous traffic to
+  port 80, for example, fake RST packets, while previous version is using
+  connection tracking to pass only valid data.
 
