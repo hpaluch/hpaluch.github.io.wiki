@@ -309,7 +309,7 @@ cd /usr/src
 # backup old kernel
 mv /netbsd /netbsd.old
 # install new kernel
-cp  /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd
+cp /usr/obj/sys/arch/amd64/compile/GENERIC/netbsd /
 file /netbsd
 
   /netbsd: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, for NetBSD 11.99.1, not stripped
