@@ -225,7 +225,7 @@ label: netbsd64gb
 
 Now we will dump bootsector and disklabel
 - 64th sector => bootsector (so far empty - all zeroes)
-- 65th sector => diklsable - should be there disklabel name
+- 65th sector => disklabel - should be there disklabel name
 
 ```shell
 # dd if=/dev/ld1 skip=64 count=2 | hexdump -C
