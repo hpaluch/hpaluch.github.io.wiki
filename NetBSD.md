@@ -2619,3 +2619,6 @@ How to install packages (both binary and source):
 - https://www.pkgsrc.org/
 - [[NetBSD UEFI]]
 
+FDE (Full Disk Encryption) - this guide worked for me (GPT+BIOS mode, NetBSD 11 Beta):
+- https://www.unitedbsd.com/d/461-netbsd-full-disk-encryption-with-cgd
+
