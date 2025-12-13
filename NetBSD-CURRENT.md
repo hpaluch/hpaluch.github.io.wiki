@@ -72,7 +72,7 @@ WARNING! Safer way to upgrade is to:
 Become root and download required files (so we can use path from guide):
 
 ```shell
-su - # we are 
+su - # we are
 ```
 
 I created script `download-snapshot.sh` with contents:
@@ -81,7 +81,7 @@ I created script `download-snapshot.sh` with contents:
 set -xeuo pipefail
 cd $(dirname $0)
 ts=20250817020456Z # update to your snapshot date
-echo base comp etc kern-GENERIC modules | 
+echo base comp etc kern-GENERIC modules |
    xargs -n 1 -I % ftp https://nycdn.netbsd.org/pub/NetBSD-daily/HEAD/$ts/amd64/binary/sets/%.tar.xz
 exit 0
 ```
@@ -135,7 +135,7 @@ Filesystem      1K-blocks         Used        Avail %Cap Mounted on
 /dev/ld0a        48795114      1252094     45103266   2% /
 ```
 
-So block device is `/dev/ld0a`. Corresponding char (so called "raw") device 
+So block device is `/dev/ld0a`. Corresponding char (so called "raw") device
 is with `r` prefix: `/dev/rld0a`:
 
 ```shell
@@ -226,7 +226,7 @@ And finally merging files in `/etc`:
 You have to use
 - `d` to keep old version
 - `i` to install (overwrite) file with new version (losing old changes)
-- `m` try to merge new changes 
+- `m` try to merge new changes
 
 My strategy is to:
 - on files that I modified use `d` or `m`
@@ -346,7 +346,7 @@ we upgraded to SNAPSHOT:
   To fix, run:
       sh /usr/sbin/postinstall -s /usr/src -d / fix motd mtree obsolete
 
-/usr/sbin/postinstall -s /usr/src -d / fix 
+/usr/sbin/postinstall -s /usr/src -d / fix
 # should report empty list of failed:
 
   postinstall fixes failed: (empty)
@@ -391,14 +391,14 @@ Option: Upgrading using installation media.
 - it is safest option
 - after all above builds (distribution, kernel, modules) you can create installation media
   and sets with:
-  
+
   ```shell
   cd /usr/src
   # append (-x) if you you build X11 in previous steps
   time ./build.sh -O ../obj -T ../tools -U -u release
 
     (TODO: use more parallel jobs)
-    4898.78 real      3836.82 user      1005.91 sys  
+    4898.78 real      3836.82 user      1005.91 sys
   ```
 - you can find `boot.iso` as:
 
@@ -427,7 +427,7 @@ Option: Upgrading using installation media.
 - found these images:
   ```shell
   $ cd && find obj/ -name '*.iso' -o -name '*.img'
-  
+
   obj/distrib/amd64/cdroms/bootcd/efiboot.img
   obj/distrib/amd64/cdroms/bootcd/boot.iso
   obj/distrib/amd64/cdroms/bootcd-com/efiboot.img
@@ -439,14 +439,56 @@ Option: Upgrading using installation media.
   ```
 - TODO: Sort it out (what image does what).
 
-# TODO: Update CURRENT (from existing CURRENT)
+# Update CURRENT (from existing CURRENT)
 
-TODO: CVS Update
+CVS Update:
+- dry run:
 
-TODO: Clean obj,tools
+```shell
+cd /usr/src
+cvs -z3 -nq update
 
-...
+  ? usr.sbin/certctl/etc-certs.conf
+  U doc/CHANGES-11.0
+  U etc/ntp.conf
+  U external/bsd/ntp/bin/ntptime/ntptime.8
+  U external/bsd/openresolv/dist/resolvconf.in
+  U share/man/man4/options.4
+  U sys/arch/evbppc/conf/WII
+  U sys/arch/evbppc/conf/files.wii
+  U sys/arch/evbppc/include/wii.h
+  U sys/arch/evbppc/wii/mainbus.c
+```
 
+- real update:
+
+```shell
+cd /usr/src
+cvs -z3 -q update -dP
+```
+
+- WARNING! Always read `/usr/src/UPDATING` after CVS update to find
+  if manual steps are required to properly update CURRENT. If you encounter
+  any weird system behavior it never hurts to clean all build artifcats (see `find` command below)
+  and rebuild everything from sources again.
+
+- NOTE: Repeat same steps for `/usr/xsrc` if you have installed X11
+
+- clean `obj` and `tools` (we use `-mindepth 1` to keep parent directory but remove all contents in it):
+
+```shell
+find /usr/obj /usr/tools -mindepth 1 -delete
+```
+
+Repeat:
+
+1. build userland (so it is ready after installing kernel)
+2. build kernel
+3. install kernel & reboot
+4. upgrade userland (world) and  merge `/etc` - this is most dangerous step,
+   sometimes it is better to create ISO media and upgrade system from them
+
+You should also rebuild and reinstall `pkgsrc` .
 
 # Resources
 
