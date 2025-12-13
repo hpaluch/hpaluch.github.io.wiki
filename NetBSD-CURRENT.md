@@ -490,6 +490,28 @@ Repeat:
 
 You should also rebuild and reinstall `pkgsrc` .
 
+# Debug symbols
+
+For main source you have to add to your `/etc/mk.conf` (see `mk.conf(5)`):
+```make
+MKDEBUG := yes
+MKDEBUGLIB := yes
+```
+And rebuild `src` and/or `xsrc`
+
+TODO: Verify
+
+For `pkgsrc` packages we have to follow https://www.netbsd.org/docs/pkgsrc/pkgsrc.html:
+```shell
+# example for www/lynx package:
+cd ~/pkgsrc/www/lynx
+rm -rf work
+env CFLAGS=-g INSTALL_UNSTRIPPED=yes make replace
+```
+
+Now when you try `gdb lynx` you should see that debug symbols were really loaded...
+
+
 # Resources
 
 * Overall instructions on using NetBSD CURRENT: https://www.netbsd.org/docs/current/index.html
