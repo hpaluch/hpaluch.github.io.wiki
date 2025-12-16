@@ -389,7 +389,7 @@ and libraries...
 
 Option: Upgrading using installation media.
 - it is safest option
-- after all above builds (distribution, kernel, modules) you can create installation media
+- after all above builds (distribution, kernel, modules) you can create BOOT media
   and sets with:
 
   ```shell
@@ -406,7 +406,24 @@ Option: Upgrading using installation media.
   ../obj/releasedir/amd64/installation/cdrom/boot.iso
   ```
 
-  Problem: installation sets are not included in ISO (only separate so you need some FTP/HTTP/NFS server to install them).
+- to create real installation media with sets you need to use target `install-image`:
+
+  cd /usr/src
+  # append (-x) if you you build X11 in previous steps
+  time ./build.sh -O ../obj -T ../tools -U -u install-image
+  # see /usr/obj/releasedir/images
+  ```
+
+- to create installable ISO images (not just bootable):
+
+  ```shell
+  # -x => X11
+  time ./build.sh -O ../obj -T ../tools -U -u -x release iso-image
+  # or with X11 and sources utilizing all CPUs:
+  time ./build.sh -O ../obj -T ../tools -U -u -x -j 1C release sourcesets iso-image-source 
+  ```
+
+Other way to build installation sets from scratch:
 
 - to build ISO/IMG media with sets, run this (from https://www.netbsd.org/docs/guide/en/chap-inst-media.html):
 - Warning! I rather rebuilding everything in home directory to ensure consistent results:
@@ -446,7 +463,7 @@ CVS Update:
 
 ```shell
 cd /usr/src
-cvs -z3 -nq update
+cvs -nqz3 update
 
   ? usr.sbin/certctl/etc-certs.conf
   U doc/CHANGES-11.0
@@ -460,11 +477,11 @@ cvs -z3 -nq update
   U sys/arch/evbppc/wii/mainbus.c
 ```
 
-- real update:
+- real update (notice added `-dP` to create new folders and prune removed folders):
 
 ```shell
 cd /usr/src
-cvs -z3 -q update -dP
+cvs -qz3 update -dP
 ```
 
 - WARNING! Always read `/usr/src/UPDATING` after CVS update to find
@@ -511,6 +528,12 @@ env CFLAGS=-g INSTALL_UNSTRIPPED=yes make replace
 
 Now when you try `gdb lynx` you should see that debug symbols were really loaded...
 
+# Bugs
+
+Warning! On NetBSD 11 Beta there was serious bug causing to generate empty
+`/etc/resolv.conf` - breaking autoconfiguration of DNS servers from DHCP
+server. See https://gnats.netbsd.org/59836 Probably fixed
+by: https://github.com/NetBSD/src/commit/025246054c2b2ce5d47c2d8943b71d93a4a0fb19
 
 # Resources
 
