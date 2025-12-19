@@ -252,9 +252,9 @@ We have to follow: https://www.netbsd.org/docs/guide/en/chap-fetch.html#chap-fet
 # setup directories and allow full access to current user:
 su
 # run as root:
-mkdir -p /usr/src /usr/obj /usr/tools
+mkdir -p /usr/obj /usr/tools
 # replace USERNAME with your username
-chown USERNAME /usr/src /usr/obj /usr/tools
+chown -R USERNAME /usr/src /usr/xsrc /usr/obj /usr/tools
 exit # exit back to regular user
 ```
 
@@ -276,8 +276,8 @@ tmux # recommended to avoid build abort on broken connection
 cd /usr/src
 ./build -h # to get long help
 
-# 1. building userland
-time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -U distribution
+# 1. building userland (-x with X11)
+time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -x -U distribution
 
   (results for 6 cores):
   4025.41 real     17175.58 user      3810.21 sys
