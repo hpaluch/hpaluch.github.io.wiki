@@ -2613,6 +2613,25 @@ nodejs-24.8.0.  Their current value is shown below:
 
 This finally fixed that problem with missing header `openssl/thread.h`.
 
+# btop Unicode
+
+The btop (`top` alternative) requires  proper UTF-8 support to use Braille
+alphabet for fine charts. When you run it on plain NetBSD terminal you get:
+
+```shell
+ERROR: No UTF-8 locale detected!
+Use --force-utf argument to force start if you're sure your terminal can handle it.
+```
+
+I found 2 ways how to run it with proper characters - note that you need to
+either connect from Linux (to have proper rendering support) or Unicode capable
+terminal (`uxterm` is fine under X11):
+
+1. run tmux with locale: `LANG=en_US.UTF-8 tmux` and inside
+   tmux run again `LANG=en_US.UTF-8 btop`
+2. or if you are not using `tmux` run directly `LANG=en_US.UTF-8 btop` (tested
+   on ssh connection from Linux client that has proper UTF-8 support).
+
 # Resources
 
 How to install packages (both binary and source):
