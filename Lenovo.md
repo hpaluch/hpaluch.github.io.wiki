@@ -26,6 +26,32 @@ is very quiet (even more quiet than [[Cubi]]).
 Hotkeys mapping: to press `Fx` key (for example `F2`) in your OS you need to
 also press `Fn` key (yes!)
 
+Where is touchpad device?
+- surprise - it is not USB
+- surprise - it is not PS/2
+- it is actually "PCI I2C HID Device" (Huh!)
+
+```
+$ journalctl -b | grep SYNA2BA | sed 's/^.......................................//'
+
+kernel: input: SYNA2BA6:00 06CB:CE2D Touchpad as \
+  /devices/pci0000:00/0000:00:15.1/i2c_designware.1/i2c-1/i2c-SYNA2BA6:00/0018:06CB:CE2D.0002/input/input8
+kernel: hid-multitouch 0018:06CB:CE2D.0002: input,hidraw1: \
+  I2C HID v1.00 Mouse [SYNA2BA6:00 06CB:CE2D] on i2c-SYNA2BA6:00
+
+$ lspci | grep 15.1
+
+00:15.1 Serial bus controller: Intel Corporation Alder Lake PCH Serial IO I2C Controller #1 (rev 01)
+```
+
+NOTE: proper support requires also ACPI entry (`SYNA2BA6`) related entries in NetBSD 11Beta:
+```
+TPD0 (SYNA2BA6) at acpi0 not configured
+Intel 600 Series PCH-LP I2C 1 (miscellaneous serial bus, revision 0x01) at pci0 dev 21 function 1 not configured
+iic0 at ichsmb0: I2C bus
+```
+While PCI device is detected by NetBSD.
+
 # OS Support
 
 Fedora 43 Beta Workstation (GNOME/Wayland):
