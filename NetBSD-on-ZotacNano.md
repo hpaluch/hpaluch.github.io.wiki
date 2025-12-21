@@ -1,5 +1,10 @@
 # NetBSD on Zotac Nano PC
 
+Testing NetBSD `11.0_BETA` on Zotac Nano `CI327` with `Intel HD Graphics 500`.
+
+
+Please see [[ZotacNano]] for other HW/OS details.
+
 PCI looks like:
 
 ```shell
@@ -24,6 +29,10 @@ nbsd-zotac# pcictl pci0 list -N
 002:00:0: Realtek Semiconductor 8168/8111 10/100/1000 Ethernet (ethernet network, revision 0x0c) [re0]
 003:00:0: Realtek Semiconductor 8168/8111 10/100/1000 Ethernet (ethernet network, revision 0x0c) [re1]
 ```
+
+Note: according to https://wiki.gentoo.org/wiki/Intel my Zotac Nano is actually known
+as "Broxton" ("Goldmont" Celeron CPU), platform "Apollo Lake". So firmware
+has prefix `bxt`.
 
 WARNING! NetBSD 11 Beta crashes on i915 DRM driver.
 Affected image:
@@ -62,9 +71,62 @@ But Some interesting pointers:
 Asynchronous wait on fence i915drmkms0:X[2268]:132 timed out (hint:0xffffffff807816ec)
 ```
 
+However following hint helped:
+- source: https://mail-index.netbsd.org/netbsd-users/2022/12/12/msg029351.html
+- first run: `mkdir -p /etc/X11/xorg.conf.d`
+- here is my `/etc/X11/xorg.conf.d/modesetting.conf` (copy from mailing list - by RVP):
+
+```
+# /etc/X11/xorg.conf.d/modesetting.conf - fix for: Mesa DRI Intel(R) HD Graphics 500 (APL 2) (0x5a85)
+# https://mail-index.netbsd.org/netbsd-users/2022/12/12/msg029351.html
+# Copyright RVP
+# Depends on kernel DRM
+#
+Section "Device"
+    Identifier  "Card0"
+    Driver      "modesetting"
+    # Option      "SWcursor" "on"
+    # Option      "ShadowFB" "off"
+    # Option      "AccelMethod" "none"
+EndSection
+```
+
+Which is interesting because it just selects driver (`modesetting` instead of
+`intel`) - which is actually same resolution as on Linux (LEAP 15).
+
+Here is diff for comparison:
+```shell
+$ fgrep LoadModule /var/log/Xorg.0.log | awk '{print $4,$5}' > ~/lm-Xorg.0.log
+$ fgrep LoadModule /var/log/Xorg.0.log.old  | awk '{print $4,$5}' > ~/lm-Xorg.0.log.old
+$ diff -y lm-Xorg.0.log.old lm-Xorg.0.log
+
+LoadModule: "glx"                                               LoadModule: "glx"
+LoadModule: "intel"                                           <
+LoadModule: "modesetting"                                       LoadModule: "modesetting"
+LoadModule: "vesa"                                            | LoadModule: "glamoregl"
+LoadModule: "wsfb"                                            | LoadModule: "fb"
+LoadModule: "dri2"                                            <
+LoadModule: "kbd"                                               LoadModule: "kbd"
+LoadModule: "ws"                                                LoadModule: "ws"
+```
+
+So we can see that wrong configuration (on the left) loads `intel` and `dri2`
+module.
+
+
 Now you should be able to proceed with install
 
 Generally I'm not alone, more affected users in the past:
 - https://gnats.netbsd.org/58504
 - https://gnats.netbsd.org/53795
+
+#  Summary
+
+To get working Intel graphics under NetBSD on Zotac Nano you need to:
+1. Boot with `boot -x` - to enable tracing messages that avoid early
+   hard crash of kernel
+2. Use provided `/etc/X11/xorg.conf.d/modesetting.conf` from RVP on mailing list
+
+As special bonus: this Intel driver is not affected by SIGSEGV  bug on exit -
+see thread on https://mail-index.netbsd.org/netbsd-users/2025/12/18/msg033661.html
 
