@@ -277,7 +277,7 @@ cd /usr/src
 ./build -h # to get long help
 
 # 1. building userland (-x with X11)
-time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -x -U distribution
+time ./build.sh -O ../obj -T ../tools -j 1C -x -U distribution
 
   (results for 6 cores):
   4025.41 real     17175.58 user      3810.21 sys
@@ -291,7 +291,7 @@ Now we have to build kernel with modules, notice added (-u) to NOT rebuild toolc
 previous stage):
 
 ```shell
-time ./build.sh -O ../obj -T ../tools -j $(getconf NPROCESSORS_ONLN) -u -U kernel=GENERIC modules
+time ./build.sh -O ../obj -T ../tools -j 1C -u -U kernel=GENERIC modules
 
   (results for 6 cores):
   300.03 real      1256.86 user       315.40 sys
