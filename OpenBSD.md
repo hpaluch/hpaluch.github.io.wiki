@@ -1,7 +1,5 @@
 # OpenBSD
 
-TODO ...
-
 Important to know:
 
 NOTE: OpenBSD disklabel (that is mapped to devices under `/dev` is limited to total
@@ -1329,6 +1327,47 @@ To decode `/var/log/pflog`
 - from https://www.openbsd.org/faq/pf/logging.html
 - decode existing log entries: `tcpdump -n -e -ttt -r /var/log/pflog`
 - decode in real-time: `tcpdump -n -e -ttt -i pflog0`
+
+# Firewall: deny *output* connections
+
+Example of my restrictive firewall that denies even all output connections in
+`/etc/pf.conf`:
+
+```
+# restrictive /etc/pf.conf (disabling even output connection)
+# based on /etc/examples/pf.conf:
+#       $OpenBSD: pf.conf,v 1.4 2018/07/10 19:28:35 henning Exp $
+set skip on lo
+
+block return log # block stateless traffic
+pass            # establish keep-state
+
+# By default, block all external connections
+block return in log on ! lo0
+# but allow ssh connection from 192.168.122.1
+pass in log on egress proto tcp from 192.168.122.1 to any port ssh
+
+block out log proto { tcp, udp } all
+pass  out proto { tcp, udp } from any to 192.168.122.1 port domain
+pass  out proto udp from any to any port bootpc
+
+# uncomment to temporarily allow output http(s) connections:
+#pass  out proto tcp from any to any port {http,https}
+```
+
+It allows only:
+- incoming SSH connection from 192.168.122.1 (KVM/LibVirt NAT gateway)
+- outgoing DNS connection to 192.168.122.1 (dnsmasq DNS server on KVM/LibVirt network).
+  WARNING! If you have non-recursive DNS you will have to enable access to DNS on whole
+  Internet (which is unfortunate - hackers can misuse these ports to access any machine
+  on Internet).
+- outgoing packets to DHCP server (using `bootpc` service)
+
+Next I made copy: `cp /etc/pf.conf /etc/pf-www.conf` and uncommented
+last line in `/etc/pf-www.conf`.
+
+- When I want to make temporarily http(s) access to Internet I simply run: `pfctl -f /etc/pf-www.conf`
+- to again disable all output connections I run just: `pfctl -f /etc/pf.conf`
 
 # Wayland on OpenBSD
 
