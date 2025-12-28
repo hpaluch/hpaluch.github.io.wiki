@@ -93,6 +93,7 @@ Here shall be published my tips manuals and tutorials.
     * [[NetBSD Clone Disk]]
     * [[NetBSD on ZotacNano]]
     * [[NetBSD GitLab]] - early experiment
+    * [[NetBSD gnats]]
   * [[OpenBSD]]
     * [[OpenBSD i8254 trap]]
     * [[OpenBSD UEFI]]
