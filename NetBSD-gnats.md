@@ -1,6 +1,6 @@
 # NetBSD GNATS install
 
-GNATS is "GNU Problem Report Management System" and is probably 
+GNATS is "GNU Problem Report Management System" and is probably
 used on https://www.netbsd.org/support/query-pr.html
 
 In this article I will try to install it locally.
@@ -13,7 +13,8 @@ which pkgin || \
  PKG_PATH="https://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$(uname -p)/$(uname -r|cut -f '1 2' -d.|cut -f 1 -d_)/All" pkg_add pkgin
 # pinfo is user-friendly reader for GNU Info manuals,
 # use "pinfo gnats" to read GNATS documentation
-pkgin install gnats pinfo
+# - "pine" is full screen e-mail client to read e-mails
+pkgin install gnats pinfo pine
 ```
 
 Now we have to follow manual + do few additional steps:
@@ -35,7 +36,7 @@ Now we have to follow manual + do few additional steps:
    ```
    # gnats
    support stream  tcp     nowait  gnats   /usr/pkg/libexec/gnats/gnatsd   gnatsd
-   support        stream  tcp6    nowait  gnats   /usr/pkg/libexec/gnats/gnatsd   gnatsd
+   support stream  tcp6    nowait  gnats   /usr/pkg/libexec/gnats/gnatsd   gnatsd
    ```
    (I added IPv6 listen port to existing IPv4 port).
 
@@ -43,9 +44,10 @@ Now we have to follow manual + do few additional steps:
 
 5. Verify that there are no error messages in `/var/log/messages`
 
-6. Append to `/etc/crontab` (following install message):
+6. Add new line to `crontab` using command `crontab -e -u gnats`:
 
 ```
+# gnats
 */5 * * * * /usr/pkg/libexec/gnats/queue-pr -r
 ```
 
@@ -59,7 +61,6 @@ query-pr:       "| /usr/pkg/libexec/gnats/mail-query"
 
 8. Run `newaliases` to update aliases database (first look to console,
    postfix may do this for you automatically).
-
 
 9. Now we should create default db, but...
 
@@ -109,10 +110,250 @@ su - gnats /usr/pkg/libexec/gnats/mkdb default
   Copying default files from /usr/pkg/share/gnats/defaults
 ```
 
+Note: default database supports single category `pending`. To
+enable few sample categories run:
+```shell
+# run as 'root' or 'gnats' user
+sed -i.orig -e '/^#[^ ]*:/s/^#//' /var/db/gnats/gnatsdb/gnats-adm/categorie
+```
+
+This should enable following categories:
+```shell
+# run as 'root' or 'gnats' user:
+$ query-pr --valid-values Category
+
+pending
+doc
+gcc
+g++
+test
+```
+
 You can now test, whether `gnats` daemon works:
 ```shell
 telnet localhost 1529
 # try: dbls
 # try: quit
 ```
+
+Trying to send first bug with:
+```shell
+send-pr -t bugs@`hostname` "$@"
+```
+
+Because of several issues, I decided to create test script + file:
+- file `testt-pr.txt` created from output of `send-pr -P`
+- in same folder script `test-send-pr.sh` with contents:
+
+```shell
+#!/bin/sh
+set -xeuo pipefail
+cd $( dirname $0 )
+send-pr -t bugs@`hostname` -f test-pr.txt
+exit 0
+```
+
+But received this error mail:
+```
+<bugs@nbsd11-gnats.example.com>: Command died with status 2: "
+    /usr/pkg/libexec/gnats/queue-pr -q". Command output: queue-pr: Unable to
+    open global configuration file /usr/pkg/etc/gnats/databases Problem with
+    queue-pr Unable to open global configuration file
+    /usr/pkg/etc/gnats/databases
+```
+
+Trying as fix:
+```shell
+nbsd11-gnats# ls -l /usr/pkg/etc/gnats/databases
+-rw-------  1 gnats  daemon  686 Dec 28 08:59 /usr/pkg/etc/gnats/databases
+nbsd11-gnats# chmod +r /usr/pkg/etc/gnats/databases
+```
+
+Note: if you apply later fix below (suid `gnats`) you can omit above fix - it
+should be automatically resolved with suid.
+
+After above fix got new error:
+```
+<bugs@nbsd11-gnats.example.com>: Command died with status 2: "
+    /usr/pkg/libexec/gnats/queue-pr -q"
+```
+
+Creating ktruss wrapper I found that:
+```
+4437   4437 queue-pr CALL  rename(0x7f0b2aec4060,0x7f0b2aebb810)
+4437   4437 queue-pr NAMI  "/tmp//gnatsPuacPe"
+4437   4437 queue-pr NAMI  "/var/db/gnats/gnatsdb/gnats-queue/gnatsPuacPe"
+4437   4437 queue-pr RET   rename -1 errno 13 Permission denied
+```
+
+Trying fix:
+```shell
+chown gnats /usr/pkg/libexec/gnats/queue-pr
+chmod u+s /usr/pkg/libexec/gnats/queue-pr
+ls -l /usr/pkg/libexec/gnats/queue-pr
+
+  -rwsr-xr-x  1 gnats  wheel  197600 Dec 19 08:19 /usr/pkg/libexec/gnats/queue-pr
+```
+
+To really see processed request you have to wait for cron job to complete (every 5 minutes)
+from `crontab -l -u gnats`:
+
+```
+# gnats
+*/5 * * * * /usr/pkg/libexec/gnats/queue-pr -r
+```
+
+This will move random queued temporary filenames from `/var/db/gnats/gnatsdb/gnats-queue/`
+to `/var/db/gnats/gnatsdb/CATEGORY` - and in `CATEGORY` there will be filename
+that  equals to ID (1, 2, ...).
+
+Note: to be able to use `gnatsd` commands to at least view tickets you have to:
+- uncomment following line in `/var/db/gnats/gnatsdb/gnats-adm/gnatsd.user_access`
+
+  ```
+  *::view:
+  ```
+- no restart needed just connect again to tcp port 1529 on localhost
+
+# Querying tickets:
+
+There are theoretically several interfaces to GNATs to query existing PRs
+- e-mail query
+- `query-pr` CLI
+- gnatsd (SMTP like interface on tcp port 1529)
+- Web UI - not installed, but available in original source
+  under `gnats-4.2.0/contrib/juniper-web-reports`
+
+## Querying tickets: e-mail
+
+Most trivial example using e-mail query-pr:
+- command to query ticket number `4`:
+
+  ```shell
+  echo . | mail -s "4"  query-pr@`hostname`
+  ```
+- now check your mailbox with `mail` or `pine` command - you should
+  receive query results
+
+- examples with `--epxr` (generally tricky):
+  ```shell
+  $ echo . | mail -s '--expr Category="test"'  query-pr@`hostname`
+  # Warning! I was unable to pass --expr with spaces:
+  $ echo . | mail -s '-f summary --expr Category="test"&State="open"'  query-pr@`hostname`
+  ```
+
+## Querying tickets: using CLI
+
+Using CLI:
+- run all commands user `gnats`:
+
+- query using switches:
+  ```shell
+  # return all tickets in category 'test' AND in state 'open' using format summary
+  $ query-pr query-pr -f summary -c test -s open
+       4 gnats-ad test     open      non-criti low      unknown    This is Synopsis
+  ```
+
+- query using `--expr` notice required quoting - so (") are passed as literals (not eaten
+  by shell + expression must be single argument - so using single (') quotes around):
+
+  ```shell
+  $ query-pr -f summary --expr 'Category="test" & State="open"'
+         4 gnats-ad test     open      non-criti low      unknown    This is Synopsis
+  ```
+
+## Querying tickets: telnet to gnatsd
+
+Using gnatsd:
+```shell
+$ telnet localhost 1529
+help
+```
+
+Simple query by PR Number:
+```
+rset                    # reset query
+210 Reset state.
+qfmt standard           # set format (mandatory)
+210 Ok.
+quer 4                  #
+300 PRs follow.
+>Number:         4
+>Category:       test
+>Synopsis:       This is Synopsis
+>Confidential:   no
+>Severity:       non-critical
+>Priority:       low
+>Responsible:    gnats-admin
+>State:          open
+>Class:          sw-bug
+>Submitter-Id:   unknown
+>Arrival-Date:   Mon Dec 29 07:40:01 +0100 2025
+>Originator:     ansible@nbsd11-gnats.example.com
+>Release:        NetBSD 11.0_BETA
+```
+
+Query PR by Category AND State:
+```
+rset
+210 Reset state.
+qfmt summary
+210 Ok.
+expr Category="test" & State="open"
+210 Ok.
+quer
+300 PRs follow.
+       4 gnats-ad test     open      non-criti low      unknown    This is Synopsis
+.
+```
+
+You end `gnatsd` session with `quit` command.
+
+# Follow-up
+
+Should be easy, reply to address `bugs@DOMAIN` (same as to create bug), but
+with subject containing PR number, for example
+
+```
+Subject: Re: doc/5: Test bug from template
+```
+
+Warning! My default configuration uses rather `gnats-admin@DOMAIN` as reply
+address so I have to change it to `bugs@DOMAIN` before sending reply.
+
+After crontab is run you should receive new mail with body like:
+
+```eml
+Date: Mon, 29 Dec 2025 09:35:01 +0100 (CET)
+From: ansible@localhost
+To: jeffrey@nbsd11-gnats.example.com, gnats-admin@nbsd11-gnats.example.com
+Subject: doc/5: Re: doc/5: Test bug from template
+
+The following reply was made to PR doc/5; it has been noted by GNATS.
+
+From: ansible@localhost
+To: bugs@nbsd11-gnats.example.com
+Cc: 
+Subject: Re: doc/5: Test bug from template
+Date: Mon, 29 Dec 2025 09:34:07 +0100 (CET)
+
+ This is my follow-up....
+```
+
+# TODO
+
+* fix `Reply-To:` (from `gnats-admin` to `bugs`) so follow-up will work
+* use proper usernames for Responsible users, defaults in `/var/db/gnats/gnatsdb/gnats-adm/categories`
+  are:
+
+  ```shell
+  $ grep -v -e '^$' -e '^#' /var/db/gnats/gnatsdb/gnats-adm/categories
+  pending:Category for faulty PRs:gnats-admin:
+  doc:Documentation Bug:jeffrey:pesch
+  gcc:The GNU C compiler:wilson:tiemann
+  g++:The GNU C++ compiler:brendan:tiemann, mrs
+  test:*Test Category:gnats-admin:
+  ```
+
+- file format is: `category:description:responsible:notify`
 
