@@ -366,6 +366,11 @@ And restart NetBSD using `init 6`
 
 Custom firewall - quickstart:
 
+Note: for restrictive (filtering both input and output) firewall
+please see my
+project on: https://github.com/hpaluch/netbsd-files/tree/master/firewall-out
+
+
 - WARNING! In case of NetBSD 10+ (tested Beta) you have to
   rename all `blacklist*` to `blocklist*` (which is semantically nonsense,
   if someone insists on renaming it should be `denylist`).
