@@ -1351,8 +1351,10 @@ block out log proto { tcp, udp } all
 pass  out proto { tcp, udp } from any to 192.168.122.1 port domain
 pass  out proto udp from any to any port bootpc
 
-# uncomment to temporarily allow output http(s) connections:
-#pass  out proto tcp from any to any port {http,https}
+anchor dyn-wired
+# run following command to enable http(s) temporarily:
+#   echo 'pass  out proto tcp from any to any port {http,https}' | pfctl -a dyn-wired -f -
+#   pfctl -a dyn-wired -s rules # show rules in dyn-wired anchor
 ```
 
 It allows only:
@@ -1363,11 +1365,19 @@ It allows only:
   on Internet).
 - outgoing packets to DHCP server (using `bootpc` service)
 
-Next I made copy: `cp /etc/pf.conf /etc/pf-www.conf` and uncommented
-last line in `/etc/pf-www.conf`.
+When I want to enable specific output connections I can run:
+```shell
+echo 'pass out proto tcp from any to any port {http,https,ssh}' | pfctl -a dyn-wired -f -
+pfctl -a dyn-wired -s rules                 # shor rules in dyn-wired anchor
+```
 
-- When I want to make temporarily http(s) access to Internet I simply run: `pfctl -f /etc/pf-www.conf`
-- to again disable all output connections I run just: `pfctl -f /etc/pf.conf`
+To again disable all output connections you can run:
+```shell
+pfctl -a dyn-wired -Fa                      # flush (remove) all rules in dyn-wired anchor
+pfctl -a dyn-wired -s rules                 # show rules in dyn-wired anchor
+```
+
+Note: I used anchor name `dyn-wired` to match my NetBSD "dynamic ruleset" name in NetBSD firewall.
 
 # Wayland on OpenBSD
 
