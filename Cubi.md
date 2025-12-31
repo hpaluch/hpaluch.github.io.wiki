@@ -158,7 +158,30 @@ LM Sensors do not see fans, because ACPI issues
 - solution proposed on https://github.com/lm-sensors/lm-sensors/issues/197 is boot
   parameter `acpi_enforce_resources=lax` and very long: https://bugzilla.kernel.org/show_bug.cgi?id=204807
 
-Propo
+And that worked
+-  ACPI warning changed to:
+   ```
+   ACPI Warning: SystemIO range 0x0000000000000A25-0x0000000000000A26
+      conflicts with OpRegion 0x0000000000000A25-0x0000000000000A26 (\MIOD) (20230628/utaddress-213)
+   ```
+- using `acpidump -b` and then `iasl ...` I found following block in `dsdt.dsl`:
+  ```
+    Name (MSIO, 0x0A25)
+    OperationRegion (MIOD, SystemIO, MSIO, 0x02)
+    Field (MIOD, ByteAcc, NoLock, Preserve)
+    {
+        MPAG,   8,
+        MIND,   8
+    }
+  ```
+- I have verified (as root! otherwise all I/O ports are 0):
+  ```
+  $ grep 0a25 /proc/ioports
+    0a25-0a26 : nct6775
+      0a25-0a26 : nct6775
+  ```
+- and yes, that is `Nuvoton NCT677x` chips - and `sensors` now reveal
+  both temperatures and fan RPMs under `nct6798-isa-0a20`
 
 # Resources
 
