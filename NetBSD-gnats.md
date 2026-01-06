@@ -62,53 +62,67 @@ query-pr:       "| /usr/pkg/libexec/gnats/mail-query"
 8. Run `newaliases` to update aliases database (first look to console,
    postfix may do this for you automatically).
 
-9. Now we should create default db, but...
+9. Now we should create default db with:
 
 ```shell
-su - gnats /usr/pkg/libexec/gnats/mkdb default
-/usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
-/usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
-/usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
-/usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
-/usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
-Copying default files from /usr/pkg/share/gnats/defaults
-/usr/pkg/libexec/gnats/mkdb: docp: chown: not found
-/usr/pkg/libexec/gnats/mkdb: docp: chown: not found
-/usr/pkg/libexec/gnats/mkdb: docp: chown: not found
-cp: /usr/pkg/share/gnats/defaults/gnatsd.user_access: No such file or directory
-Can't copy file /usr/pkg/share/gnats/defaults/gnatsd.user_access to /var/db/gnats/gnatsdb/gnats-adm/gnatsd.user_access, exiting
-```
-
-To fix `chown: not found` apply following patch:
-```diff
-diff -u usr/pkg/libexec/gnats/mkdb.orig usr/pkg/libexec/gnats/mkdb
---- usr/pkg/libexec/gnats/mkdb.orig     2025-12-28 11:55:53.704430031 +0100
-+++ usr/pkg/libexec/gnats/mkdb  2025-12-28 11:56:52.590295693 +0100
-@@ -22,7 +22,8 @@
- # along with GNU GNATS; see the file COPYING.  If not, see
- # <http://www.gnu.org/licenses/>.
- 
--PATH="/usr/pkg/libexec/gnats:/usr/pkg/sbin:/usr/pkg/bin:/bin:/usr/bin:${PATH}"
-+# /sbin PATH required for chown
-+PATH="/usr/pkg/libexec/gnats:/usr/pkg/sbin:/sbin:/usr/pkg/bin:/bin:/usr/bin:${PATH}"
- export PATH
- 
- GNATS_USER=gnats
-```
-
-To fix `No such file or directory`:
-```shell
-cp /usr/pkg/share/examples/gnats/*_access /usr/pkg/share/gnats/defaults/
-```
-
-
-And rerun command with:
-```shell
-rm -rf /var/db/gnats/gnatsdb
 su - gnats /usr/pkg/libexec/gnats/mkdb default
 
   Copying default files from /usr/pkg/share/gnats/defaults
 ```
+
+> Note: if above command fails with errors you probably hit bugs described on:
+> - PR: https://gnats.netbsd.org/cgi-bin/query-pr-single.pl?number=59879
+> - https://github.com/NetBSD/pkgsrc/commit/ccb3fcf339874e092d51e02d9008bc643d117e6f
+> - so if you use latest current pkgsrc after `Sat Jan  3 13:25:25 UTC 2026`
+>   it should be fixed
+> 
+> ```shell
+> su - gnats /usr/pkg/libexec/gnats/mkdb default
+> 
+> /usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: domkdir: chown: not found
+> Copying default files from /usr/pkg/share/gnats/defaults
+> /usr/pkg/libexec/gnats/mkdb: docp: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: docp: chown: not found
+> /usr/pkg/libexec/gnats/mkdb: docp: chown: not found
+> cp: /usr/pkg/share/gnats/defaults/gnatsd.user_access: No such file or directory
+> Can't copy file /usr/pkg/share/gnats/defaults/gnatsd.user_access to /var/db/gnats/gnatsdb/gnats-adm/gnatsd.user_access, exiting
+> ```
+> 
+> To fix `chown: not found` apply following patch:
+> ```diff
+> diff -u usr/pkg/libexec/gnats/mkdb.orig usr/pkg/libexec/gnats/mkdb
+> --- usr/pkg/libexec/gnats/mkdb.orig     2025-12-28 11:55:53.704430031 +0100
+> +++ usr/pkg/libexec/gnats/mkdb  2025-12-28 11:56:52.590295693 +0100
+> @@ -22,7 +22,8 @@
+>  # along with GNU GNATS; see the file COPYING.  If not, see
+>  # <http://www.gnu.org/licenses/>.
+>  
+> -PATH="/usr/pkg/libexec/gnats:/usr/pkg/sbin:/usr/pkg/bin:/bin:/usr/bin:${PATH}"
+> +# /sbin PATH required for chown
+> +PATH="/usr/pkg/libexec/gnats:/usr/pkg/sbin:/sbin:/usr/pkg/bin:/bin:/usr/bin:${PATH}"
+>  export PATH
+>  
+>  GNATS_USER=gnats
+> ```
+> 
+> To fix `No such file or directory`:
+> ```shell
+> cp /usr/pkg/share/examples/gnats/*_access /usr/pkg/share/gnats/defaults/
+> ```
+> 
+> 
+> And rerun command with:
+> ```shell
+> rm -rf /var/db/gnats/gnatsdb
+> su - gnats /usr/pkg/libexec/gnats/mkdb default
+> 
+>   Copying default files from /usr/pkg/share/gnats/defaults
+> ```
+> 
 
 Note: default database supports single category `pending`. To
 enable few sample categories run:
