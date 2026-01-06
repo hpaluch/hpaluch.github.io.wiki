@@ -10,7 +10,11 @@ avoid cluttering my phone with another bloat...
 We have to install at least (tested on openSUSE LEAP 15.6)
 
 ```shell
+# on openSUSE LEAP 15.6:
 sudo zypper in password-store pass-otp gpg2 zbar
+
+# on OpenBSD 7.8:
+pkg_add password-store pass-otp zbar
 ```
 
 1. you need to Generate GPG key pair with command, you can also use
