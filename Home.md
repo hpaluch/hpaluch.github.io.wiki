@@ -48,6 +48,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Qubes]]
 * [[XFCE]]
 * [[Fedora]] [[Fedora I3]] [[Fedora k8s]] [[Fedora k8s kind]] [[Fedora Rawhide]]
+* [[NetworkManager]]
 * [[T2SDE]] - Linux distribution
 * [[Emacs]] - list of basic key shortcuts using Emacs.
 * [[GDB]]
