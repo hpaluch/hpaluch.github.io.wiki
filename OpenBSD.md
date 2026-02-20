@@ -1491,6 +1491,10 @@ Interesting resources:
     may not work properly (it may use value cached in register for example). This situation may occur
     even when you write one member of union and read data using other member of same union (!)
 
+    WARNING! Disabling strict-aliasing while compiling glibc on Linux may actually heavilly corrupt
+    glibc (especially backtrace) - leading to crashes. Please see main bug on:
+    https://gcc.gnu.org/bugzilla/show_bug.cgi?id=120653#c3
+
 - https://playground.boxtec.ch/lib/exe/fetch.php/publ/practical_gsec_2508.pdf
 - https://learn.microsoft.com/en-us/azure/virtual-machines/linux/create-upload-openbsd
 - https://calomel.org/ids_mtree.html
