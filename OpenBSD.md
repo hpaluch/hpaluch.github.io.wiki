@@ -621,30 +621,93 @@ According to https://www.openbsd.org/faq/faq16.html#Prerequisites
 > Support can be checked by looking at the processor
 > feature flags: SLAT for AMD or EPT for Intel.
 
-NOTE: Some low-level info on AMD SVM is here:
-- https://www.amd.com/system/files/TechDocs/24593.pdf
+In my case I'm able to test it on all machines but old dual-core Opteron from
+around 2006 (that only one does not support SLAT/EPT).
 
-I'm out of luck (I know that my CPU has not SLAT) - confirmed empty output on:
-```bash
-dmesg | egrep '(VMX/EPT|SVM/RVI)'
-```
-The dmesg shows a bit confusing message:
-```
-vmm0 at mainbus0: SVM
-```
+All my recent machines have Intel CPU, so I see following message - that EPT was
+detected:
 
-However verified that:
-```bash
-rcctl enable vmd
-rcctl start vmd
-
-vmd(failed)
-
-# and in /var/log/messages
-vmd: /dev/vmm: Operation not supported by device
+```shell
+$ dmesg | grep vmm
+vmm0 at mainbus0: VMX/EPT
 ```
 
-So KVM still rules...
+I used official guide from https://www.openbsd.org/faq/faq16.html
+with one exception:
+
+* I decided to use NAT but with local `unbound` DNS server (to avoid REDIR in
+  firewall)
+
+In my case, important files:
+- created `/etc/sysctl.conf` with (line from `/etc/examples/sysctl.conf`):
+  ```
+  net.inet.ip.forwarding=1        # 1=Permit forwarding (routing) of IPv4 packets
+  ```
+- and run it manually to avoid reboot: `sysctl net.inet.ip.forwarding=1` 
+- I appended to existing `/etc/pf.conf` just lines with NAT:
+  ```
+  # rules for vmd(8) - NAT forwarding for VMs (100.64.0.0/10 default)
+  pass out on egress from 100.64.0.0/10 to any nat-to (egress)
+  ```
+- to apply new firewall rules run `pfctl -f /etc/pf.conf`
+- to see firewall rules, run `pfctl -s rules`
+- next I added/uncommented following lines to `/var/unbound/etc/unbound.conf`
+  ```
+  interface:  100.64.1.2
+  access-control: 100.64.0.0/12 allow
+  # Use an upstream forwarder (recursive resolver) for some or all zones.
+  #
+  forward-zone:
+        name: "."                               # use for ALL queries
+        forward-addr: IP_OF_YOUR_DNS_SERVER     # !!!REPLACE with IP from your /etc/resolv.conf!!!
+        forward-first: yes                      # try direct if forwarder fails
+  ```
+
+FIXME: my interface address `100.64.1.2` is valid for 1st VM only (I could
+possibly use something like 100.64.0.0 - TODO verify. For example when
+I run 2nd VM it will use `100.64.2.2` as gateway and DNS server address, so
+I have to add to `/var/unbound/etc/unbound.conf` another:
+```
+  interface:  100.64.2.2
+```
+And restart `unbound` - but I'm fine with that.
+
+How I created VM with Alpine Linux (yes 1GB system disk is enough!):
+```shell
+vmctl create -s 1G /opt/images/alpine1.qcow2
+vmctl start -m 1G -L -i 1 -r /opt/iso/alpine-virt-3.21.3-x86_64.iso -d /opt/images/alpine1.qcow2 alpine1
+vmctl show
+# on another terminal run
+vm console 1
+# in case of Alpine VM: login as root without password and run "setup-alpine" script
+```
+
+Note - right at this moment I run on Host unbound with:
+```shell
+/etc/rc.d/unbound -f start
+```
+
+Reason: VM's network with `100.64.1.2` gateway exists only when VM
+is running (so there is no risk that `unbound` will complain that
+it is unable to listen on that address).
+
+After install I simply run same commands without `-r ISO`, that is:
+```shell
+vmctl start -m 1G -L -i 1 -d /opt/images/alpine1.qcow2 alpine1
+```
+
+Personal note: As long term LibVirt/KVM user I was originally looking at
+OpenBSD virtualization as inferior. But finally after trying I found its
+simplicity attractive. Paradoxically I admire that there is Serial console
+only, because I can use such VMs from plain text console (no GUI required) and
+that's something I really appreciate today (with underperforming browsers
+bloated with not-needed JavaScript and other stuff and same for today X11 or
+Wayland - where all former efficiency and smoothness was lost many years
+ago...).
+
+Of course, if you need to run Windows and/or pass-thru PCI(e) cards - it will
+not work, but there are still many scenarios (testing various network setups,
+for example) where vmm(4) is nice fit - having exactly those features you need.
 
 # How to use tags in Vim
 
