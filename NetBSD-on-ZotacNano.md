@@ -130,3 +130,31 @@ To get working Intel graphics under NetBSD on Zotac Nano you need to:
 As special bonus: this Intel driver is not affected by SIGSEGV  bug on exit -
 see thread on https://mail-index.netbsd.org/netbsd-users/2025/12/18/msg033661.html
 
+# Summary: 2026-02-21
+
+Unfortunately something broke in `11.0_RC1` - now I need both:
+
+1. Boot with `boot -x` - to enable tracing messages that avoid early
+   hard crash of kernel
+2. Completely disable HW acceleration (forcing "swrast" mode and thus affected
+   by "SIGSEGV" on exit bug.)
+
+My latest `/etc/X11/xorg.conf.d/modesetting.conf`
+```
+# /etc/X11/xorg.conf.d/modesetting.conf - fix for: Mesa DRI Intel(R) HD Graphics 500 (APL 2) (0x5a85)
+# https://mail-index.netbsd.org/netbsd-users/2022/12/12/msg029351.html
+# Copyright RVP
+# Depends on kernel DRM
+#
+Section "Device"
+    Identifier  "Card0"
+    Driver      "modesetting"
+    #Option      "SWcursor" "on"
+    #Option      "ShadowFB" "off"
+    Option      "AccelMethod" "none"
+EndSection
+```
+
+When `AccelMethod` is commented out (enabled) I see only textmode console with cursor, but it
+never progress to GUI... (But no crash or any issue in logs).
+
