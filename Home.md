@@ -95,6 +95,7 @@ Here shall be published my tips manuals and tutorials.
     * [[NetBSD on ZotacNano]]
     * [[NetBSD GitLab]] - early experiment
     * [[NetBSD gnats]]
+    * [[NetBSD Qemu Edu]]
   * [[OpenBSD]]
     * [[OpenBSD i8254 trap]]
     * [[OpenBSD UEFI]]
