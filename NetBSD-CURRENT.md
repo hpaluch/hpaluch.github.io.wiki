@@ -528,6 +528,37 @@ env CFLAGS=-g INSTALL_UNSTRIPPED=yes make replace
 
 Now when you try `gdb lynx` you should see that debug symbols were really loaded...
 
+# Shorcut build of just X11
+
+WARNING!  Experimental stuff (not working!):
+
+Have following `/etc/mk.conf`:
+```make
+# change to number of CPU cores:
+MAKE_JOBS := 1C
+
+MKDEBUG := yes
+MKDEBUGLIB := yes
+MKX11  := yes
+USETOOLS := never
+```
+
+Next running as root - does BOTH build AND install:
+```shell
+cd /usr/src
+
+# required for parallel builds with -C:
+#make -C lib depend
+
+# do-lib required for some libraries (libz, etc...)
+make do-lib do-x11
+
+make -C /usr/src/external/mit/xorg/tools dependall install
+make -C /usr/src/external/mit/xorg/lib   dependall
+```
+
+WARNING! `Makefile` right in `/usr/xsrc` is broken and unusable!
+
 # Bugs
 
 Warning! On NetBSD 11 Beta there was serious bug causing to generate empty
