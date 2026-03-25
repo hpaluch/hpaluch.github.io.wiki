@@ -108,6 +108,11 @@ But beware!
   such line.
 - and reboot Qubes completely
 
+Tip: once you have Qubes running under LibVirt/KVM you can use Virtiofs as
+shared folder between Host and Dom0 VM. It is handy when you want to copy and
+paste commands and it will work even without network (or any other cube
+running).
+
 # Install on unsupported bare metal K9N - Platinum (MSI-7250)
 
 Important:
@@ -327,9 +332,77 @@ However at least USB/PCI passthrough is possible. Following steps are needed:
    dom0$ qvm-usb list
    
    BACKEND:DEVID  DESCRIPTION                                        USED BY
-   sys-usb:3-1    USB_Storage: Verbatim 000000000264                 
+   sys-usb:3-1    USB_Storage: Verbatim 000000000264
    
    dom0$ qvm-usb attach VM_NAME sys-usb:3-1
    ```
 
+# Building Qubes (VMs)
+
+It is tricky process because from 4.3RC there is new builder (called V2) and it is
+even more poorly documented than previous builder.
+
+Main project is on:
+- https://github.com/QubesOS/qubes-builderv2
+
+Requirements:
+- having installed and updated Qubes R4.3: `Qubes-R4.3.0-x86_64.iso`
+
+First prepare custom Template VM (we will use it for both Disposable and development):
+
+- clone template with (new template has suffix `qb=Qube Builder`):
+
+  ```shell
+  # run in dom0:
+  qvm-clone fedora-42-xfce fedora-42-xfce-qb
+  ```
+
+- boot that new template `fedora-42-xfce-qb` create or copy script `setup1.sh` with
+  contents:
+
+```shell
+#!/bin/bash
+set -xeuo pipefail
+# run in template: fedora-42-xfce-qb
+cd
+http_proxy=http://127.0.0.1:8082/ https_proxy=http://127.0.0.1:8082/ \
+	curl -fLO https://raw.githubusercontent.com/QubesOS/qubes-builderv2/refs/heads/main/dependencies-fedora.txt
+http_proxy=http://127.0.0.1:8082/ https_proxy=http://127.0.0.1:8082/ \
+	curl -fLO https://raw.githubusercontent.com/QubesOS/qubes-builderv2/refs/heads/main/dependencies-fedora-qubes-executor.txt
+# install Builder/Docker deps
+sudo dnf install $(cat dependencies-fedora.txt)
+# install Qubes Executor deps
+sudo dnf install $(cat dependencies-fedora-qubes-executor.txt)
+exit 0
+```
+
+And run it - confirm that you want install packages (2 times) - it should finish without errors.
+
+Now shutdown `fedora-42-xfce-qb` (so we "commit" all changes for future AppVMs that we will create).
+Inside VM you can simply run `sudo poweroff`
+Remember to poll with `qvm-ls` in `dom0` and wait until State of VM is `Halted`
+
+Now we will create one AppVM (normal Qube for development) and one disposable template
+for Qubes Executor (it is paradoxically also AppVM but with specific property set to True):
+
+```shell
+# run in: dom0 as default user
+qvm-create -C AppVM -t fedora-42-xfce-qb --label red work-qubesos
+qvm-create -C AppVM -t fedora-42-xfce-qb --label red qubes-builder-dvm
+qvm-prefs qubes-builder-dvm template_for_dispvms True
+```
+
+Note: you may need to restart `Qube Manager` to see proper (disposable) icon
+for  Qube `qubes-builder-dvm`
+
+Now start qube `work-qubesos` and run these commands inside (we will need
+one configuration file later):
+```shell
+# run in: work-qubesos as "user"
+cd
+# WARNING! Git repo below must be exactly under /home/user!
+# That path is referenced from 2nd repo
+git clone https://github.com/hpaluch/qubes-builderv2.git
+git clone https://github.com/QubesOS/qubes-release-configs.git
+```
 
