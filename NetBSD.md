@@ -2646,3 +2646,6 @@ How to install packages (both binary and source):
 FDE (Full Disk Encryption) - this guide worked for me (GPT+BIOS mode, NetBSD 11 Beta):
 - https://www.unitedbsd.com/d/461-netbsd-full-disk-encryption-with-cgd
 
+Just found NetBSD Internals:
+- https://www.netbsd.org/docs/internals/download/netbsd-internals-en.pdf.gz
+- https://www.netbsd.org/docs/internals/en/index.html
