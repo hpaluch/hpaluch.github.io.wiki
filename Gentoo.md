@@ -1151,6 +1151,44 @@ When I compare `emerge --info` from  hardened 17.1 profile and 23 profile I see 
 - `LDFLAGS` appended `-Wl,-z,pack-relative-relocs`
 - `USE` removed `cli dri fortran`
 
+# Notes
+
+When tried on 2026-03 to upgrade Gentoo from 2025-10 was hit on 
+grub update:
+```
+ebuild     U  ] sys-boot/grub-2.12-r12:2/2.12-r12::gentoo [2.12-r7:2/2.12-r7::gentoo] \
+ USE="branding%* device-mapper fonts libzfs nls sdl themes truetype -doc -efiemu \
+  -mount -secureboot (-test) -verify-sig" GRUB_PLATFORMS="efi-64 pc -coreboot -efi-32 \
+  -emu -ieee1275 (-loongson) -multiboot -qemu (-qemu-mips) -uboot -xen -xen-32 -xen-pvh" 0 KiB
+```
+
+Got error:
+
+```
+Can't locate Locale/gettext.pm in @INC (you may need to install the Locale::gettext module) \
+ (@INC entries checked: /etc/perl /usr/local/lib64/perl5/5.42/x86_64-linux \
+ /usr/local/lib64/perl5/5.42 /usr/lib64/perl5/vendor_perl/5.42/x86_64-linux \
+ /usr/lib64/perl5/vendor_perl/5.42 /usr/lib64/perl5/5.42/x86_64-linux  \
+ /usr/lib64/perl5/5.42 /usr/lib64/perl5/5.40 \
+ /usr/lib64/perl5/vendor_perl/5.40) at /usr/bin/help2man line 30.
+BEGIN failed--compilation aborted at /usr/bin/help2man line 30.
+```
+
+Found heated debate on old bug that seems to have same cause: https://bugs.gentoo.org/41124
+
+Trying:
+```shell
+emerge -a dev-perl/XML-Parser # did not help
+# but:
+perl-cleaner --modules -p # dry-run
+perl-cleaner --modules
+# and again:
+time emerge --ask --verbose --update --deep --newuse @world
+```
+
+
+
+
 # Resources
 
 Quite interesting conversation:
