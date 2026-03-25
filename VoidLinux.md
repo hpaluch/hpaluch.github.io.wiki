@@ -83,8 +83,36 @@ libEGL warning: failed to get driver name for fd -1
 ```
 Errors (with `mpv -vo=gpu VIDEO.mp4`)
 
-In case of `vlc` I have to install firemware from Gentoo (missing `nouveau/nva8_fuc084`
+In case of `vlc` I have to install firmware from Gentoo (missing `nouveau/nva8_fuc084`
 firmware reported from kernel)
+
+# Using LibVirt
+
+When you will install libvirt with:
+```shell
+# run all commands as root:
+
+xbps-install -u libvirt virt-manager
+ln -s /etc/sv/libvirtd /etc/runit/runsvdir/default/libvirtd
+ln -s /etc/sv/virtlogd /etc/runit/runsvdir/default/virtlogd
+```
+
+To be able to access global "libvirt system session" I added my user to `libvirt` group:
+```shell
+sudo usermod -aG libvirt `id -un`
+```
+
+And creating `~/.config/libvirt/libvirt.conf` with:
+```ini
+# see https://listman.redhat.com/archives/libvirt-users/2018-October/msg00067.html
+uri_default = "qemu:///system"
+```
+
+> BEWARE: Void will not check for network collision! (it creates standard NAT network called `default`,
+> but it will not check if there is collision and always use 192.168.122.0/24.
+> I was hit by it because I used nested LibVirt - so Void VM was already on network 192.168.122.0/24 and
+> suddenly found that nested VM is unable to access DNS or Internet at all.
+
 
 # Resources
 
