@@ -393,16 +393,29 @@ qvm-prefs qubes-builder-dvm template_for_dispvms True
 ```
 
 Note: you may need to restart `Qube Manager` to see proper (disposable) icon
-for  Qube `qubes-builder-dvm`
+for Qube `qubes-builder-dvm`
 
 Now start qube `work-qubesos` and run these commands inside (we will need
 one configuration file later):
 ```shell
 # run in: work-qubesos as "user"
 cd
-# WARNING! Git repo below must be exactly under /home/user!
-# That path is referenced from 2nd repo
-git clone https://github.com/hpaluch/qubes-builderv2.git
 git clone https://github.com/QubesOS/qubes-release-configs.git
+
+# WARNING! Git repo below must be exactly under /home/user!
+# That path is referenced from qubes-release-configs repo
+git clone https://github.com/QubesOS/qubes-builderv2.git
+cd qubes-builderv2
+git submodule update --init
 ```
+
+Now we will follow https://github.com/QubesOS/qubes-builderv2
+Copy policy file from `work-qubesos` to `dom0`:
+```shell
+# run in: dom0 as default user
+qvm-run -p work-qubesos cat qubes-builderv2/rpc/policy/50-qubesbuilder.policy |
+   sudo tee /etc/qubes/policy.d/50-qubesbuilder.policy
+```
+
+TODO: Configure DVM from https://github.com/QubesOS/qubes-builderv2
 
