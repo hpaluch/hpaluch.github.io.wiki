@@ -419,3 +419,63 @@ qvm-run -p work-qubesos cat qubes-builderv2/rpc/policy/50-qubesbuilder.policy |
 
 TODO: Configure DVM from https://github.com/QubesOS/qubes-builderv2
 
+Run `qubes-builder-dvm` and follow above GitHub guide:
+```shell
+# run in: qubes-builder-dvm
+sudo mkdir -p /rw/bind-dirs/builder /rw/config/qubes-bind-dirs.d
+echo "binds+=('/builder')" | sudo tee /rw/config/qubes-bind-dirs.d/builder.conf
+echo 'mount /builder -o dev,suid,remount' | sudo tee -a /rw/config/rc.local
+sudo poweroff
+```
+
+Finally run in `dom0` (again from GitHub guide):
+```shell
+# run in: dom0
+qvm-prefs work-qubesos default_dispvm qubes-builder-dvm
+```
+
+Now resize private volume size to 30GB at least for:
+* qubes-builder-dvm
+* work-qubesos
+
+Using:
+```shell
+qvm-volume extend qubes-builder-dvm:private 30G
+qvm-volume extend work-qubesos:private 30G
+```
+
+Now moment of truth: run `work-qubesos` and try these commands
+```shell
+# run in: work-qubesos
+cd ~/qubes-builderv2
+./qb --builder-conf example-configs/qubes-os-r4.3.yml -c builder-rpm -c builder-debian -c qubes-release package fetch
+
+cd ~/qubes-release-configs/R4.3/
+~/qubes-builderv2/qb --builder-conf qubes-os-r4.3-templates-itl.yml -t fedora-42-xfce template fetch prep build
+```
+
+On success you should find `root.img` as shown below:
+```shell
+[user@work-qubesos R4.3]$ ls -olhs ~/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img 
+
+5.4G -rw-r--r--. 1 user 20G Mar 26 18:54 /home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img
+
+[user@work-qubesos R4.3]$ file ~/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img
+
+/home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img: DOS/MBR boot sector, extended partition table (last)
+
+[user@work-qubesos R4.3]$ fdisk -l ~/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img
+
+Disk /home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img: 20 GiB, 21474836480 bytes, 41943040 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: F4796A2A-E377-45BD-B539-D6D49E569055
+
+Device                                                                                   Start      End  Sectors  Size Type
+/home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img1   2048   411647   409600  200M EFI Syst
+/home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img2 411648   415743     4096    2M BIOS boo
+/home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img3 415744 41940991 41525248 19.8G Linux fi
+```
+
