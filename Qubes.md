@@ -479,3 +479,22 @@ Device                                                                          
 /home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img3 415744 41940991 41525248 19.8G Linux fi
 ```
 
+How to import and run template:
+- WARNING! You need volume with at least 20GB FREE space that has to be accessible from `dom0`.
+  I have `/mnt/host` which is VirtioFS folder to KVM Host
+- run these commands in `dom0`:
+
+```shell
+qvm-create -C TemplateVM -r /mnt/host/hp/root.img --label red  hp-f42-template
+qvm-prefs hp-f42-template netvm sys-firewall
+```
+
+Now simply start `hp-f42-template` in `Qube Manager` click on `Open Console`,
+login as `user` (no password) and try to install something, for example:
+```shell
+sudo dnf install mc
+```
+
+It should work. Power-off TemplateVM with `sudo poweroff` in same Console.
+
+
