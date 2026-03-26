@@ -342,8 +342,7 @@ However at least USB/PCI passthrough is possible. Following steps are needed:
 It is tricky process because from 4.3RC there is new builder (called V2) and it is
 even more poorly documented than previous builder.
 
-Main project is on:
-- https://github.com/QubesOS/qubes-builderv2
+Main project is on: https://github.com/QubesOS/qubes-builderv2
 
 Requirements:
 - having installed and updated Qubes R4.3: `Qubes-R4.3.0-x86_64.iso`
@@ -376,11 +375,12 @@ sudo dnf install $(cat dependencies-fedora-qubes-executor.txt)
 exit 0
 ```
 
-And run it - confirm that you want install packages (2 times) - it should finish without errors.
+And run it - confirm that you want install packages (2 times) - it should
+finish without errors.
 
-Now shutdown `fedora-42-xfce-qb` (so we "commit" all changes for future AppVMs that we will create).
-Inside VM you can simply run `sudo poweroff`
-Remember to poll with `qvm-ls` in `dom0` and wait until State of VM is `Halted`
+Now shutdown `fedora-42-xfce-qb` (so we "commit" all changes for future AppVMs
+that we will create).  Inside VM you can simply run `sudo poweroff` Remember to
+poll with `qvm-ls` in `dom0` and wait until State of VM is `Halted`
 
 Now we will create one AppVM (normal Qube for development) and one disposable template
 for Qubes Executor (it is paradoxically also AppVM but with specific property set to True):
@@ -440,6 +440,7 @@ Now resize private volume size to 30GB at least for:
 
 Using:
 ```shell
+# run in: dom0
 qvm-volume extend qubes-builder-dvm:private 30G
 qvm-volume extend work-qubesos:private 30G
 ```
@@ -485,6 +486,7 @@ How to import and run template:
 - run these commands in `dom0`:
 
 ```shell
+# run in: dom0
 qvm-create -C TemplateVM -r /mnt/host/hp/root.img --label red  hp-f42-template
 qvm-prefs hp-f42-template netvm sys-firewall
 ```
@@ -492,9 +494,11 @@ qvm-prefs hp-f42-template netvm sys-firewall
 Now simply start `hp-f42-template` in `Qube Manager` click on `Open Console`,
 login as `user` (no password) and try to install something, for example:
 ```shell
+# run in: hp-f42-template
 sudo dnf install mc
 ```
 
 It should work. Power-off TemplateVM with `sudo poweroff` in same Console.
 
+Posted on: https://forum.qubes-os.org/t/building-f42-template-in-r4-3/40176
 
