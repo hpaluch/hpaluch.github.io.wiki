@@ -17,7 +17,7 @@ When using Tumbleweed 20240628 I encountered serious crash (Plasma + Wayland)
 after addition of "Disk monitor" Widget to systray - when it started, whole
 screen got corrupted followed by kernel freeze.
 
-To fix it - I have to reset computer, login remotely via SSH and remove this part (you will likely 
+To fix it - I have to reset computer, login remotely via SSH and remove this part (you will likely
 to have replace number "27" with your sequence number:
 ```diff
 --- ~/backups/plasma-org.kde.plasma.desktop-appletsrc	2024-06-30 14:42:27.361409257 +0200
@@ -240,7 +240,7 @@ From `dmesg`:
 ```
 chrome[7685]: segfault at 2005025 ip 000055cc65415994 sp 00007ffe52fd94b0 error 6 in chrome[55cc5e603000+ba1a000] likely on CPU 0 (core 0, socket 0)
 Code: 8b 07 45 31 f6 3d 00 04 00 00 44 0f 42 f0 e8 33 00 00 00 8b 43 10 8b 4b 18 0f b6 c0 c1 e0 0c 0f b6 c9 c1 e1 14 09 c1 44 09 f1 <c6> 01 00 41 81 e6 ff 0f 00 00 41 c6 06 00 bf 01 00 00 00 e8 64 fe
-filter_IN_public_REJECT: IN=eth0 OUT= MAC=01:00:5e:00:00:01:c0:06:c3:b9:6e:41:08:00 SRC=192.168.0.1 DST=224.0.0.1 LEN=36 TOS=0x00 PREC=0x00 TTL=1 ID=0 DF PROTO=2 
+filter_IN_public_REJECT: IN=eth0 OUT= MAC=01:00:5e:00:00:01:c0:06:c3:b9:6e:41:08:00 SRC=192.168.0.1 DST=224.0.0.1 LEN=36 TOS=0x00 PREC=0x00 TTL=1 ID=0 DF PROTO=2
 chrome[8442]: segfault at e005025 ip 000055cc65415994 sp 00007ffe52fd4e70 error 6 in chrome[55cc5e603000+ba1a000] likely on CPU 1 (core 1, socket 0)
 Code: 8b 07 45 31 f6 3d 00 04 00 00 44 0f 42 f0 e8 33 00 00 00 8b 43 10 8b 4b 18 0f b6 c0 c1 e0 0c 0f b6 c9 c1 e1 14 09 c1 44 09 f1 <c6> 01 00 41 81 e6 ff 0f 00 00 41 c6 06 00 bf 01 00 00 00 e8 64 fe
 ```
@@ -324,4 +324,40 @@ Defaults targetpw   # ask for the password of the target user i.e. root
 ```
 
 To restore standard behavior, run `visudo` and comment out above line.
+
+# Upgrade LEAP 15.6 to 16.0
+
+I use LEAP 15.6 with Xfce/X11.
+Upgrade is done via `opensuse-migration-tool`.
+
+Post upgrade actions (do that before reboot):
+- fix `packman` and `filesystems` repositories (hardcoded to 15.6):
+  ```shell
+  sed -i.rpmsave 's/15\.6/${releasever}/;s/enabled=0/enabled=1/' filesystems.repo packman.repo
+  zypper ref
+  zypper up
+  ```
+- remove obsolete 15.6 packages:
+  ```shell
+  # Don't PIPE to zypper remove! It will remove packages without confirmation
+  # (because stdin is pipe)
+  rpm -qa | grep -e 1506 -e lp156 | tr '\n' ' ' > to-remove.sh
+  # review to-remove.sh and prepend "zypper remove" to list
+  # next run-it
+  ```
+- now reboot
+
+Missing packages:
+- `keepass` (Win32 version under mono) - replace with `keepassxc`
+- missing: `audacious`, `pragha`, `qmmp` players - replace with: `decibels`, `parole`, `rhythmbox` or `vlc`
+
+Printing:
+- login as root to CUPS http://localhost:631/admin (Administration)
+- in my case there was error, because following file no longer exists:
+  ```
+  CUPS+Gutenprint v5.2.14 Idle - "File "/usr/lib/cups/filter/rastertogutenprint.5.2"
+   not available: No such file or directory"
+  ```
+- because only this path exists: `/usr/lib/cups/filter/rastertogutenprint.5.3`
+- Resolution: I simply added that printer (LaserJet 1100) again.
 
