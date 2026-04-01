@@ -34,7 +34,7 @@ Used example from https://stumbles.id.au/getting-started-with-guix-deploy.html
 
 In my example you should first generate ssh keypair as `~/.ssh/id_rsa_guix`
 
-```guile
+```scheme
 ;; https://stumbles.id.au/getting-started-with-guix-deploy.html
 ;; with serial console enabled
     (use-modules (gnu))
@@ -101,7 +101,7 @@ TODO: ...
 Sooner or later you will be hit with weird error. Here is how you can use
 REPL - interactive guile shell to find basic info:
 
-```guile
+```
 $ guile
 
 ;; must use absolute pathname to *.scm
