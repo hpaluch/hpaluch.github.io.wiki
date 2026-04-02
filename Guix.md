@@ -26,6 +26,9 @@ guix package -u # update packages
 sudo guix system reconfigure /etc/config.scm # update system
 sudo reboot
 guix gc # remove obsolete packages
+# optional - get more info on your system:
+guix system describe
+guix system list-generations
 ```
 
 # Setting up and running VM
@@ -72,12 +75,12 @@ Above SCM file ( with top-level `operating-system` ) can be used with one of:
 
 To build image AND vm script (script to run VM) you can use:
 ```shell
-guix system vm --save-provenance --image-type=qcow2 --root=run-vm.sh gs-deploy.scm
+guix system vm --save-provenance --image-type=qcow2 --root=run-vm.sh --no-graphic gs-deploy.scm
 ```
 
-You can run symlink `run-vm.sh`, but we will disable GUI support
+You can run symlink `run-vm.sh`, but we will enable SSH port forwarding (Host port 2222, target vm port 22):
 ```shell
-./run-vm.sh -nographic -nic user,hostfwd=tcp::2222-:22
+./run-vm.sh -nic user,hostfwd=tcp::2222-:22
 ```
 
 Now you can login
