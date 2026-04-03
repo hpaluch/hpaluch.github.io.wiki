@@ -98,7 +98,30 @@ guix package -I
 
 Now moment of truth - simply try running `audacious`  if it will work (requires GUI - X11).
 
-TODO: more setup
+One can solve similar LEAP 16 defect - missing 32-bit Wine (because SUSE totally removed
+all 32-bit runtime). Fix with single command:
+```shell
+guix install wine
+```
+
+WARNING! If running `winecfg` command will throw error:
+
+```shell
+bash: /home/ansible/.guix-profile/bin/winecfg: cannot execute binary file: Exec format erro
+```
+
+You need to install grub addon that will enable kernel 32-bit ABI:
+
+```shell
+sudo zypper in grub2-compat-ia32
+sudo reboot
+# after reboot verify that following kernel boot parameter is active:
+fgrep -o ia32_emulation=1 /proc/cmdline
+
+  ia32_emulation=1
+```
+
+Any Wine command (including `winecfg`) should now run fine...
 
 # Install notes
 
@@ -226,7 +249,6 @@ Note: it is common habit to prefix global variables with (%) - so
 
 To study:
 * https://gist.github.com/kristianlm/089a6759a74dcd2e6f702847cf919ed2
-
 
 # Resources
 
