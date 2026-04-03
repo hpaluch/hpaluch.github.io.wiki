@@ -361,3 +361,25 @@ Printing:
 - because only this path exists: `/usr/lib/cups/filter/rastertogutenprint.5.3`
 - Resolution: I simply added that printer (LaserJet 1100) again.
 
+Problem: LEAP 16 contains invalid `/etc/services` with just:
+```
+#This file was moved to /usr/etc/services. This file will be removed soon.
+```
+
+Applications that depend on proper `/etc/services` will fail with this mysterious
+error:
+
+```
+# ooops: In procedure getaddrinfo: Servname not supported for ai_socktype
+```
+
+Can be fixed with:
+```shell
+sudo zypper in netcfg # install /usr/etc/services
+# make proper link replacing userless rubbish text placeholder
+sudo ln -fs /usr/etc/services /etc/services
+```
+
+It is really hard to comprehend such intentional borkage (see
+also [[Guix]] wiki that is affected).
+

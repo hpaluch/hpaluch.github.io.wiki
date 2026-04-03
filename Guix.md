@@ -8,7 +8,11 @@ To use packages one has to create profile - which is basically folder with set
 of links to active packages.
 
 It has several advantages:
-- coexistence of any number and any versions of packages - there is never path conflict
+- coexistence of any number and any versions of packages - there is never path conflict - providing
+  many (not all!) benefits of Containers **Without Containers**
+- fully utilizing sharing files - shared libraries and even hard-linking duplicate files (because
+  repository copy is always "read only"). Compare that with Ubuntu Snap that is unable to use
+  shared libraries (Flatpack has partial support for "Runtimes").
 - "hermetic" builds: all package dependencies must be declared to ensure that nothing is missing
 - independent collections of packages ("profiles") - so you can have as many python versions as you
   want - not just single  (pointing on ArchLinux and/or Fedora - these are seriously affected by this
@@ -35,6 +39,66 @@ To better understand main 2 components of Guix using Nix glossary:
 
 To understand how Guix packages works I strongly suggest following
 Video: [YT:  Everyday Use of GNU Guix, Chris Marusich, SeaGL 2018 GNU archive unofficial 803 subscribers](https://www.youtube.com/watch?v=0berTO7d6gg)
+
+# Package Manager example
+
+Scenario: openSUSE LEAP 16 removed Audio player `audacious`. We
+can install Guix package manager and install `audacious` as Guix
+package without conflict with existing SUSE packages.
+
+Here is example how to install just Guix package manager:
+
+Host OS: `openSUSE LEAP 16.0`
+
+Following: https://guix.gnu.org/manual/1.5.0/en/html_node/Binary-Installation.html
+```shell
+# as normal user
+cd
+sudo zypper in curl wget
+curl -fLO https://guix.gnu.org/guix-install.sh
+chmod +x guix-install.sh
+sudo ./guix-install.sh
+# answer lot of questions
+guix pull
+# ooops: In procedure getaddrinfo: Servname not supported for ai_socktype
+```
+
+Cause: SUSE's version of `/etc/services` contains rubbish placeholder (instead
+of list of services).
+
+Fix:
+```shell
+sudo zypper in netcfg # install /usr/etc/services
+# make proper link replacing userless rubbish text placeholder
+sudo ln -fs /usr/etc/services /etc/services
+```
+
+And run again:
+```shell
+guix pull
+```
+It should finish without error.
+
+Now logout and login and verify that your PATH includes `~/.guix-profile/bin`:
+```shell
+$ echo "$PATH" | grep -o .guix-profile/bin
+
+.guix-profile/bin
+```
+
+If yes you can now install and use Guix packages, for example:
+```shell
+# run as regular user that will run Audio player:
+guix install audacious
+# list installed packages:
+guix package -I
+
+  audacious       4.4.2   out     /gnu/store/fs0c5wnxz5958w8pn1girr4dph4d2ci0-audacious-4.4.2
+```
+
+Now moment of truth - simply try running `audacious`  if it will work (requires GUI - X11).
+
+TODO: more setup
 
 # Install notes
 
@@ -111,7 +175,7 @@ guix system vm --save-provenance --image-type=qcow2 --root=run-vm.sh --no-graphi
 
 Note: `--root` parameter will create symbolic link to command output:
 - for `guix system image` output is Disk image (so using `--rooot=disk.qcow2` is sensible)
-- for `guix system vm` output is QEMU Wrapper script (so using `--root=run-vm.sh` is reasonable) 
+- for `guix system vm` output is QEMU Wrapper script (so using `--root=run-vm.sh` is reasonable)
 
 You can run VM with symlink shell wrapper `./run-vm.sh`,
 but we will enable SSH port forwarding (Host port 2222, target vm port 22):
