@@ -383,3 +383,11 @@ sudo ln -fs /usr/etc/services /etc/services
 It is really hard to comprehend such intentional borkage (see
 also [[Guix]] wiki that is affected).
 
+BTW: FHS 3.0 clearly states:
+
+> https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s07.html
+>
+> The following files, or symbolic links to files, **must be in /etc** if the corresponding subsystem is installed: [3]
+>
+> services	Port names for network services (optional)
+
