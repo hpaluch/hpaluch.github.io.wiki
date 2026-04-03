@@ -1,27 +1,56 @@
 # Guix
 
-Guix is special package manager and OS based on package manager.
-Unlike standard distributions every package has unique path based on its contents,
+Guix is special package manager and also OS based on that package manager.
+Unlike standard distributions every package has unique path based on its input,
 so it is naturally possible to have many versions of same packages.
 
-To use packages one has to create profile - which is basically folder with set of links
-to active packages.
+To use packages one has to create profile - which is basically folder with set
+of links to active packages.
+
+It has several advantages:
+- coexistence of any number and any versions of packages - there is never path conflict
+- "hermetic" builds: all package dependencies must be declared to ensure that nothing is missing
+- independent collections of packages ("profiles") - so you can have as many python versions as you
+  want - not just single  (pointing on ArchLinux and/or Fedora - these are seriously affected by this
+  limitation)
+- real transactional updates - just symlink target changes when update or rollback is finished
+- easy rollback to previous state (just symlink changes)
+- concurrent work with package
+
+But there are also serious challenges:
+- it is impossible to follow Linux filesystem standard that expects files in traditional locations
+- packages that depend on specific absolute paths (runtime loaded shared libraries, or expecting
+  data in hardcoded location) need tweaks and fixes
 
 Homepage: https://guix.gnu.org/
 
 It is similar to Nix (package manager) and NixOS (OS based on Nix packages and declarative
 configuration). However Guix uses Lisp dialect (Guile as Scheme interpreter)
 
-TODO: ...
+To better understand main 2 components of Guix using Nix glossary:
+
+* Nix -  package manager -> Guix
+* NixOS - operating system -> `Guix System` (formerly known as `GuixSD`), please
+  see also: https://en.wikipedia.org/wiki/GNU_Guix_System
+
+To understand how Guix packages works I strongly suggest following
+Video: [YT:  Everyday Use of GNU Guix, Chris Marusich, SeaGL 2018 GNU archive unofficial 803 subscribers](https://www.youtube.com/watch?v=0berTO7d6gg)
 
 # Install notes
 
-It hangs on nvidia GT218 - I have to add `nouveau` to blacklist in GRUB menu to proceed.
+This applies only when installing `Guix System` (as operating system). Tested
+`guix-system-install-1.5.0.x86_64-linux.iso`:
+
+It hangs on NVidia GT218 (just black screen with blinking cursor - forever) - following PCI ID:
+```
+VGA compatible controller [0300]: NVIDIA Corporation GT218 [GeForce 210] [10de:0a65] (rev a2)
+```
+- I have to add `nouveau` to blacklist in GRUB menu to proceed.
 
 # Updating system
 
 ```shell
-guix pull       # fetch updates
+guix pull       # fetch all updates
 guix package -u # update packages
 sudo guix system reconfigure /etc/config.scm # update system
 sudo reboot
@@ -37,9 +66,11 @@ Used example from https://stumbles.id.au/getting-started-with-guix-deploy.html
 
 In my example you should first generate ssh keypair as `~/.ssh/id_rsa_guix`
 
-```scheme
-;; https://stumbles.id.au/getting-started-with-guix-deploy.html
-;; with serial console enabled
+```scheme:
+;; Guix VM example. Modified version based on:
+;; - Author: Ben Sturmfels
+;; - Source: https://stumbles.id.au/getting-started-with-guix-deploy.html
+;; Modification: enabled serial console
     (use-modules (gnu))
     (use-service-modules networking ssh)
     (use-package-modules bootloaders ssh)
@@ -73,23 +104,27 @@ Above SCM file ( with top-level `operating-system` ) can be used with one of:
 1. `guix system image ...` - will build just disk image - outputs its name
 2. `guix system vm ...` - will build both image and shell script to run vm - outputs its name
 
-To build image AND vm script (script to run VM) you can use:
+To build Image and VM script (script to run VM) you can use:
 ```shell
 guix system vm --save-provenance --image-type=qcow2 --root=run-vm.sh --no-graphic gs-deploy.scm
 ```
 
-You can run symlink `run-vm.sh`, but we will enable SSH port forwarding (Host port 2222, target vm port 22):
+Note: `--root` parameter will create symbolic link to command output:
+- for `guix system image` output is Disk image (so using `--rooot=disk.qcow2` is sensible)
+- for `guix system vm` output is QEMU Wrapper script (so using `--root=run-vm.sh` is reasonable) 
+
+You can run VM with symlink shell wrapper `./run-vm.sh`,
+but we will enable SSH port forwarding (Host port 2222, target vm port 22):
 ```shell
 ./run-vm.sh -nic user,hostfwd=tcp::2222-:22
 ```
 
-Now you can login
+Now you can login using any of:
 
 1. on console as `root` without password
 2. or using command like `ssh -p 2222 -i ~/.ssh/id_rsa_guix root@127.0.0.1`
 
 # Guix deploy example
-
 
 Deploy expects SCM file in following format:
 ```
@@ -125,3 +160,11 @@ Ctrl-D to exit guile
 Note: it is common habit to prefix global variables with (%) - so
 `%base-file-systems` should be global variable that we attempt to print.
 
+To study:
+* https://gist.github.com/kristianlm/089a6759a74dcd2e6f702847cf919ed2
+
+
+# Resources
+
+* [Ben Sturmfels: Getting started with Guix deploy](https://stumbles.id.au/getting-started-with-guix-deploy.html)
+* [YT:  Everyday Use of GNU Guix, Chris Marusich, SeaGL 2018 GNU archive unofficial 803 subscribers](https://www.youtube.com/watch?v=0berTO7d6gg)
