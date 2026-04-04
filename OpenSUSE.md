@@ -391,3 +391,53 @@ BTW: FHS 3.0 clearly states:
 >
 > services	Port names for network services (optional)
 
+Broken MTP.
+
+Found this obvious difference - working LEAP 15.6:
+```shell
+$ rpm -q libmtp-udev
+
+libmtp-udev-1.1.21-150600.1.3.x86_64
+
+$ rpm -ql libmtp-udev
+
+/usr/lib/udev
+/usr/lib/udev/hwdb.d
+/usr/lib/udev/hwdb.d/69-libmtp.hwdb
+/usr/lib/udev/mtp-probe
+/usr/lib/udev/rules.d
+/usr/lib/udev/rules.d/69-libmtp.rules
+```
+
+Broken:
+```shell
+$ rpm -q libmtp-udev
+
+libmtp-udev-1.1.22-160000.2.2.x86_64
+
+$ rpm -ql libmtp-udev
+/usr/lib/udev
+/usr/lib/udev/rules.d
+/usr/lib/udev/rules.d/udev
+/usr/lib/udev/rules.d/udev/hwdb.d
+/usr/lib/udev/rules.d/udev/hwdb.d/69-libmtp.hwdb
+/usr/lib/udev/rules.d/udev/mtp-probe
+/usr/lib/udev/rules.d/udev/rules.d
+/usr/lib/udev/rules.d/udev/rules.d/69-libmtp.rules
+```
+
+Notice: nested udev path...
+
+Trying workaround:
+```shell
+sudo bash
+cd /usr/lib/udev/rules.d
+find udev | cpio -pvdmn /usr/lib
+udevadm control -R
+# or rather reboot
+```
+
+Reported here:
+- https://bugzilla.opensuse.org/show_bug.cgi?id=1261532
+- https://forums.opensuse.org/t/leap-16-fix-for-broken-mtp-android-usb-support/193009
+
