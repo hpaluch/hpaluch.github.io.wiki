@@ -25,6 +25,8 @@ But there are also serious challenges:
 - it is impossible to follow Linux filesystem standard that expects files in traditional locations
 - packages that depend on specific absolute paths (runtime loaded shared libraries, or expecting
   data in hardcoded location) need tweaks and fixes
+- this problem includes for example Icon path for Xfce launchers or for Audacious player (see
+  below)
 
 Homepage: https://guix.gnu.org/
 
@@ -104,6 +106,16 @@ ln -s ~/.guix-profile/share/applications/audacious.desktop ~/.local/share/applic
 mkdir -p ~/.local/share/icons/hicolor/scalable/apps
 ln -s ~/.guix-profile/share/icons/hicolor/scalable/apps/audacious.svg ~/.local/share/icons/hicolor/scalable/apps/
 ```
+
+WARNING! To get button icons for Audacious are restorted to:
+```shell
+guix install gnome-themes-extra
+mkdir -p ~/.local/share/icons/hicolor/256x256/actions
+cp /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28/share/icons/HighContrast/256x256/actions/* \
+   ~/.local/share/icons/hicolor/256x256/actions
+```
+
+
 Now moment of truth - simply try running `audacious`  if it will work (requires GUI - X11).
 
 One can solve similar LEAP 16 defect - missing 32-bit Wine (because SUSE totally removed
@@ -115,10 +127,10 @@ guix install wine
 WARNING! If running `winecfg` command will throw error:
 
 ```shell
-bash: /home/ansible/.guix-profile/bin/winecfg: cannot execute binary file: Exec format erro
+bash: /home/ansible/.guix-profile/bin/winecfg: cannot execute binary file: Exec format error
 ```
 
-You need to install grub addon that will enable kernel 32-bit ABI:
+You need to install grub add-on that will enable kernel 32-bit ABI:
 
 ```shell
 sudo zypper in grub2-compat-ia32
