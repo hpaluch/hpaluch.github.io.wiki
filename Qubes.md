@@ -502,3 +502,15 @@ It should work. Power-off TemplateVM with `sudo poweroff` in same Console.
 
 Posted on: https://forum.qubes-os.org/t/building-f42-template-in-r4-3/40176
 
+I used similar way to build archlinux template:
+```shell
+cd ~/qubes-release-configs/R4.3/
+~/qubes-builderv2/qb --builder-conf qubes-os-r4.3-templates-community.yml -t archlinux template fetch prep build
+# creates root fs: 
+# => ~/qubes-builderv2/artifacts/templates/qubeized_images/archlinux/root.img  
+```
+You can use it same way as for F42 template to copy  it to `dom0` and create Qube Template from it
+
+WARNING! Both Fedora and Arch is missing important package called
+`qube-desktop-linux-common` that is required to integrate application menu from
+Qube to Host
