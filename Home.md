@@ -36,7 +36,7 @@ Here shall be published my tips manuals and tutorials.
 * [[TcpDump]]
 * [[LinuxFromScratch]]
 * [[MintLinux]] - binary NVidia drivers without pain.
-* [[OpenSUSE]]
+* [[OpenSUSE]] [[OpenSUSE OBS]]
 * [[IPv6]]
 * [[Alpine]] [[Alpine chainloaded]] [[Alpine on RPI1B]]
 * [[OmniOS]] - Open Solaris
