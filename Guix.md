@@ -96,6 +96,14 @@ guix package -I
   audacious       4.4.2   out     /gnu/store/fs0c5wnxz5958w8pn1girr4dph4d2ci0-audacious-4.4.2
 ```
 
+Fix to see audacious application in Xfce:
+```shell
+# Application Lanucher
+ln -s ~/.guix-profile/share/applications/audacious.desktop ~/.local/share/applications/
+# Application Icon
+mkdir -p ~/.local/share/icons/hicolor/scalable/apps
+ln -s ~/.guix-profile/share/icons/hicolor/scalable/apps/audacious.svg ~/.local/share/icons/hicolor/scalable/apps/
+```
 Now moment of truth - simply try running `audacious`  if it will work (requires GUI - X11).
 
 One can solve similar LEAP 16 defect - missing 32-bit Wine (because SUSE totally removed
@@ -249,6 +257,12 @@ Note: it is common habit to prefix global variables with (%) - so
 
 To study:
 * https://gist.github.com/kristianlm/089a6759a74dcd2e6f702847cf919ed2
+
+# Guile scheme reference
+
+It is hard to found, finally got something:
+- https://www.gnu.org/software/mit-scheme/
+- standard libraries: https://www.gnu.org/software/guile/manual/html_node/SRFI-Support.html
 
 # Resources
 
