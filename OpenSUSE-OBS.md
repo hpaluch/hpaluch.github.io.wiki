@@ -190,8 +190,8 @@ $ osc ls openSUSE:Leap:16.0:Products
 
 000package-groups
 000productcompose
-000productcompose:leap_oss       # <-- YEAH!
-000productcompose:leap_non_oss   # <-- YEAH!
+000productcompose:leap_oss       # <-- YEAH!, but "leap_oss" is FLAVOR (not PROJECT!)
+000productcompose:leap_non_oss   # <-- YEAH!, but "leap_non_oss" is FLAVOR (not PROJECT!)
 000productcompose.dvd
 000productcompose.dvd:leap_dvd5_aarch64
 000productcompose.dvd:leap_dvd5_ppc64le
@@ -213,22 +213,45 @@ gdm
 
 And finally checkout files:
 ```shell
+mkdir ~/my-osc
+cd ~/my-osc
 osc co openSUSE:Leap:16.0:Products
 ```
 Also available on:
 - https://build.opensuse.org/project/show/openSUSE:Leap:16.0:Products
 - https://build.opensuse.org/projects/openSUSE:Leap:16.0:Products/packages/000productcompose/files/default.productcompose?expand=1
 
-Err still not able:
+Trying:
 ```shell
-(already commented out other archs than x86_64):
-$ product-composer build -f leap_oss default.productcompose ~/build
-
-Scanning: /home/ansible/my-osc/openSUSE:Leap:16.0:Products/000productcompose/repos
-Linking rpms for x86_64
-WARNING: This medium is not providing any rpm. Only online installation is possible.
-Unpack rpms for x86_64
-WARNING: package skelcd-openSUSE not found
-WARNING: package skelcd-agama-installer-Leap_16.0 not found
-ERROR: Abort due to missing meta packages
+# really needed?
+sudo zypper in skelcd-openSUSE skelcd-agama-installer-Leap_16.0
 ```
+
+Then:
+```shell
+cd ~/my-osc/openSUSE:Leap:16.0:Products/000productcompose
+osc build -M leap_oss product local
+# always trust everything :-)
+```
+
+Example builds on OBS (not by me!):
+- for oss: https://build.opensuse.org/package/live_build_log/openSUSE:Leap:16.0:Products/000productcompose:leap_oss/product/local
+  ```
+  Using BUILD_ROOT=/var/cache/obs/worker/root_5/.mount
+  Using BUILD_ARCH=local
+  Doing kvm build in /var/cache/obs/worker/root_5/root
+  i04-ch3c started "build default.productcompose" at Tue Apr  7 16:21:23 UTC 2026.
+  Building 000productcompose:leap_oss for project 'openSUSE:Leap:16.0:Products' repository 'product' arch 'local' srcmd5 'f98db27c307e1d8ac1a1205afaf7176c'
+  processing recipe /var/cache/obs/worker/root_5/.build-srcdir/default.productcompose ...
+  running changelog2spec --target rpm --file /var/cache/obs/worker/root_5/.build-srcdir/default.productcompose
+  init_buildsystem --configdir /var/run/obs/worker/5/build/configs --cachedir /var/cache/build --prepare --buildflavor leap_oss --clean --rpmlist /var/cache/obs/worker/root_5/.build.rpmlist /var/cache/obs/worker/root_5/.build-srcdir/default.productcompose build ...
+  ```
+- on https://build.opensuse.org/public/build/openSUSE:Leap:16.0:Products/product/local/000productcompose:leap_non_oss/_log
+  ```
+   Building 000productcompose:leap_non_oss for project 'openSUSE:Leap:16.0:Products' repository 'product' arch 'local' srcmd5 'f98db27c307e1d8ac1a1205afaf7176c'
+    processing recipe /var/cache/obs/worker/root_1/.build-srcdir/default.productcompose ...
+    running changelog2spec --target rpm --file /var/cache/obs/worker/root_1/.build-srcdir/default.productcompose
+    init_buildsystem --configdir /var/run/obs/worker/1/build/configs --cachedir /var/cache/build --prepare --buildflavor leap_non_oss --clean --rpmlist /var/cache/obs/worker/root_1/.build.rpmlist /var/cache/obs/worker/root_1/.build-srcdir/default.productcompose build ...
+ /usr/bin/product-composer build     --release 173.54 --flavor leap_non_oss --disturl obs://build.opensuse.org/openSUSE:Leap:16.0:Products/product/f98db27c307e1d8ac1a1205afaf7176c-000productcompose:leap_non_oss -v --clean /usr/src/packages/SOURCES/default.productcompose /usr/src/packages/PRODUCT
+  ```
+
