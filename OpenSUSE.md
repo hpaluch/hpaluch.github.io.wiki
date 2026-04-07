@@ -441,3 +441,10 @@ Reported here:
 - https://bugzilla.opensuse.org/show_bug.cgi?id=1261532
 - https://forums.opensuse.org/t/leap-16-fix-for-broken-mtp-android-usb-support/193009
 
+Some useful commands:
+```shell
+$ sudo zypper lu # list pending updates (for installed progs only)
+$ sudo zypper lu -a # list all pending updates (even for not installed progs)
+$ sudo zypper --releasever 16.1 lu # list all pending updates from 16.0 to 16.1
+```
+
