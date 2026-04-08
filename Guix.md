@@ -276,6 +276,73 @@ It is hard to found, finally got something:
 - https://www.gnu.org/software/mit-scheme/
 - standard libraries: https://www.gnu.org/software/guile/manual/html_node/SRFI-Support.html
 
+# My first Guix package
+
+Create anywhere in your Home file `pil-git-scripts.scm` with contents:
+```scheme
+;; Guix package fo Pickering Git Scripts (pil-git-scripts) project from GitHub
+;; Create and install package with: guix package --install-from-file=pil-git-scripts.scm
+(use-modules (guix packages)
+	     (guix download)
+	     (guix gexp)
+	     (guix git-download)
+	     (guix build-system copy)
+	     (guix licenses))
+  (package
+    (name "pil-git-scripts")
+    (version "0.99.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+         (url "https://github.com/hpaluch-pil/pil-git-scripts.git")
+         (commit "5f264ed4c5abd9ebfea59ed2f00cba3f0b58555e" )))
+       (file-name (git-file-name name version))
+       (sha256 (base32 "0k3baflv7mkf3gjsphbx8h3if5raifwnvqgdkx75zhzkk09lmia7"))
+       ))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan #~'(("scripts/push_branch.sh" "bin/push_branch.sh"))))
+    (home-page "https://github.com/hpaluch-pil/pil-git-scripts")
+    (synopsis "My Git scripts")
+    (description "Set of Git scripts I found useful 2004.")
+    ;; I use "MIT" license, but it is missing in guix/licenses.scm
+    (license bsd-0))
+```
+- 1st hash (after commit) is simply git hash that I want to
+  checkout: https://github.com/hpaluch-pil/pil-git-scripts/commit/5f264ed4c5abd9ebfea59ed2f00cba3f0b58555e
+- 2nd hash (with `base32`) can be computed with:
+  ```shell
+  mkdir ~/src
+  cd ~/src
+  git clone https://github.com/hpaluch-pil/pil-git-scripts.git
+  cd pil-git-scripts
+  git branch -v # ensure that you use same commit as 5f264ed4...
+
+    * master 5f264ed Added graph_log_simplified.sh to changelog
+
+  guix hash -rx .
+
+    0k3baflv7mkf3gjsphbx8h3if5raifwnvqgdkx75zhzkk09lmia7
+  ```
+- now build (and install!) this package with:
+  ```shell
+  guix package --install-from-file=pil-git-scripts.scm
+  ```
+- you can see all installed packages with:
+  ```shell
+  $ guix package -I
+
+  ...
+  pil-git-scripts 0.99.0          out     /gnu/store/i0qfk36zsyrz936bh3wizdx2n8g9b6h5-pil-git-scripts-0.99.0
+  ```
+- it will symlink following command (and even substitutes bash):
+  ```
+  ~/.guix-profile/bin/push_branch.sh
+  ```
+
+And that's it!
+
 # Resources
 
 * [Ben Sturmfels: Getting started with Guix deploy](https://stumbles.id.au/getting-started-with-guix-deploy.html)
