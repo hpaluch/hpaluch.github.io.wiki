@@ -341,7 +341,16 @@ Create anywhere in your Home file `pil-git-scripts.scm` with contents:
   ~/.guix-profile/bin/push_branch.sh
   ```
 
-And that's it!
+Note: there is some Guix discrepancy between:
+
+1. directly installing package with `--install-from-file=` - because it must
+   evaluate to `(package ...)`
+2. with Channels - unfortunately in that case there must be `(define-public PACKAGE-NAME ...)`
+   in package SCM file. (As trick in Cookbook you can call it on last line, but it is not common)
+
+I plan to solve this by defining my own Channels repository.
+
+Note: after `guix pull` package is gone - must be rebuild again (again Channels should solve that).
 
 # Resources
 
