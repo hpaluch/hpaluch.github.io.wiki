@@ -28,6 +28,11 @@ But there are also serious challenges:
 - this problem includes for example Icon path for Xfce launchers or for Audacious player (see
   below)
 
+And controversy:
+- there is no Firefox but rather IceCat browser (GNU Fork of Firefox). I have serious issues
+  with installed plugin `Privacy Redirect` that intentionally redirects `youtube.com` to `inv.nadeko.net`.
+  My opinion is that such redirects (even for sake of privacy) should never occur without clear user consent.
+
 Homepage: https://guix.gnu.org/
 
 It is similar to Nix (package manager) and NixOS (OS based on Nix packages and declarative
