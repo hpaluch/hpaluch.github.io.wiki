@@ -1212,3 +1212,7 @@ Quite interesting conversation:
 > be disabled. Use per-package defaults if they're important for certain
 > packages.
 
+Automated installers (TODO):
+- https://gitlab.com/oz123/gains
+- https://github.com/szorfein/getch
+- https://github.com/oddlama/gentoo-install
