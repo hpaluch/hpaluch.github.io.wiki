@@ -166,10 +166,23 @@ guix pull       # fetch all updates
 guix package -u # update packages
 sudo guix system reconfigure /etc/config.scm # update system
 sudo reboot
-guix gc # remove obsolete packages
+guix gc # remove obsolete packages, but see below
 # optional - get more info on your system:
 guix system describe
 guix system list-generations
+```
+
+To really cleanup packages we have to delete old "snapshots" (generations).
+There are separate package generations and system generations.
+
+```shell
+# package cleanup:
+guix package --delete-generations # deletes just symlinks to generations
+guix gc # really removes orphaned packages from store
+
+# system cleanup:
+sudo guix system delete-generations  # again just symlinks
+guix gc # really removes orphaned packages from store
 ```
 
 # Setting up and running VM
@@ -359,5 +372,6 @@ Note: after `guix pull` package is gone - must be rebuild again (again Channels 
 
 # Resources
 
+* Scheme tutorial: https://files.spritely.institute/papers/scheme-primer.html
 * [Ben Sturmfels: Getting started with Guix deploy](https://stumbles.id.au/getting-started-with-guix-deploy.html)
 * [YT:  Everyday Use of GNU Guix, Chris Marusich, SeaGL 2018 GNU archive unofficial 803 subscribers](https://www.youtube.com/watch?v=0berTO7d6gg)
