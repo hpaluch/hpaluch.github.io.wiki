@@ -112,14 +112,13 @@ mkdir -p ~/.local/share/icons/hicolor/scalable/apps
 ln -s ~/.guix-profile/share/icons/hicolor/scalable/apps/audacious.svg ~/.local/share/icons/hicolor/scalable/apps/
 ```
 
-WARNING! To get button icons for Audacious are restorted to:
+WARNING! To get button icons for Audacious I resorted to:
 ```shell
 guix install gnome-themes-extra
 mkdir -p ~/.local/share/icons/hicolor/256x256/actions
 cp /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28/share/icons/HighContrast/256x256/actions/* \
    ~/.local/share/icons/hicolor/256x256/actions
 ```
-
 
 Now moment of truth - simply try running `audacious`  if it will work (requires GUI - X11).
 
@@ -172,17 +171,86 @@ guix system describe
 guix system list-generations
 ```
 
-To really cleanup packages we have to delete old "snapshots" (generations).
-There are separate package generations and system generations.
+> WARNING! Commands below delete all previous generations (no rollback
+> possible). See next paragraph for safer way how to delete only
+> subset of generations.
 
 ```shell
-# package cleanup:
+# package cleanup: WARNING! Deletes all generations but latest
 guix package --delete-generations # deletes just symlinks to generations
 guix gc # really removes orphaned packages from store
 
 # system cleanup:
 sudo guix system delete-generations  # again just symlinks
 guix gc # really removes orphaned packages from store
+```
+
+Note: to delete specific generations try:
+```shell
+$ guix package --list-generations
+
+Generation 1    Apr 06 2026 12:48:48
+  audacious     4.4.2   out     /gnu/store/y9fafk5msa4mbq9hqf3g38a8ly8qkzxb-audacious-4.4.2
+
+Generation 2    Apr 06 2026 13:03:28
+ + wine 10.0    out     /gnu/store/clax8pajhcs08735wva0mw9y1r5xxnac-wine-10.0
+
+Generation 3    Apr 06 2026 13:06:41
+ + keepass      2.57.1  out     /gnu/store/py6b1v1wvvh1gxv6axxz4mp9jc0cfli0-keepass-2.57.1
+
+Generation 4    Apr 06 2026 13:55:42
+ + adwaita-icon-theme   48.1    out     /gnu/store/24aiykiqlvk8njiqxd9wr5dq4pn4lyzv-adwaita-icon-theme-48.1
+ + gnome-themes-extra   3.28    out     /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28
+
+Generation 5    Apr 06 2026 13:55:53
+ + adw-gtk3-theme       5.10    out     /gnu/store/gjh903p075rwj6r12nwm7pl9pwvisi5d-adw-gtk3-theme-5.10
+
+Generation 6    Apr 06 2026 14:10:48
+
+Generation 7    Apr 18 2026 12:53:27    (current)
+ + gnome-themes-extra   3.28    out     /gnu/store/z0k8bl478sh7bk7kib7ydqc8c3c6ks8w-gnome-themes-extra-3.28
+ + keepass              2.61    out     /gnu/store/qrbig2s73j08qb6y68ig5h3q3jsnlg2a-keepass-2.61
+ + wine                 11.0    out     /gnu/store/igfi55f5rak4s47l8agr24cah4qd1hnf-wine-11.0
+ + audacious            4.4.2   out     /gnu/store/mizy9ckcrhnav8k913py5rk0qnvm2hj6-audacious-4.4.2
+ - gnome-themes-extra   3.28    out     /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28
+ - keepass              2.57.1  out     /gnu/store/py6b1v1wvvh1gxv6axxz4mp9jc0cfli0-keepass-2.57.1
+ - wine                 10.0    out     /gnu/store/clax8pajhcs08735wva0mw9y1r5xxnac-wine-10.0
+ - audacious            4.4.2   out     /gnu/store/y9fafk5msa4mbq9hqf3g38a8ly8qkzxb-audacious-4.4.2
+
+# keep 6 and 7
+$ guix package --delete-generations=1..5
+
+deleting /var/guix/profiles/per-user/hpaluch/guix-profile-1-link
+deleting /var/guix/profiles/per-user/hpaluch/guix-profile-2-link
+deleting /var/guix/profiles/per-user/hpaluch/guix-profile-3-link
+deleting /var/guix/profiles/per-user/hpaluch/guix-profile-4-link
+deleting /var/guix/profiles/per-user/hpaluch/guix-profile-5-link
+
+$  guix package --list-generations
+
+Generation 6    Apr 06 2026 14:10:48
+  audacious             4.4.2   out     /gnu/store/y9fafk5msa4mbq9hqf3g38a8ly8qkzxb-audacious-4.4.2
+  wine                  10.0    out     /gnu/store/clax8pajhcs08735wva0mw9y1r5xxnac-wine-10.0
+  keepass               2.57.1  out     /gnu/store/py6b1v1wvvh1gxv6axxz4mp9jc0cfli0-keepass-2.57.1
+  adwaita-icon-theme    48.1    out     /gnu/store/24aiykiqlvk8njiqxd9wr5dq4pn4lyzv-adwaita-icon-theme-48.1
+  adw-gtk3-theme        5.10    out     /gnu/store/gjh903p075rwj6r12nwm7pl9pwvisi5d-adw-gtk3-theme-5.10
+  gnome-themes-extra    3.28    out     /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28
+
+Generation 7    Apr 18 2026 12:53:27    (current)
+ + gnome-themes-extra   3.28    out     /gnu/store/z0k8bl478sh7bk7kib7ydqc8c3c6ks8w-gnome-themes-extra-3.28
+ + keepass              2.61    out     /gnu/store/qrbig2s73j08qb6y68ig5h3q3jsnlg2a-keepass-2.61
+ + wine                 11.0    out     /gnu/store/igfi55f5rak4s47l8agr24cah4qd1hnf-wine-11.0
+ + audacious            4.4.2   out     /gnu/store/mizy9ckcrhnav8k913py5rk0qnvm2hj6-audacious-4.4.2
+ - gnome-themes-extra   3.28    out     /gnu/store/6c9pdg4hn4h26rcw69nxksy1b21qjj4m-gnome-themes-extra-3.28
+ - keepass              2.57.1  out     /gnu/store/py6b1v1wvvh1gxv6axxz4mp9jc0cfli0-keepass-2.57.1
+ - wine                 10.0    out     /gnu/store/clax8pajhcs08735wva0mw9y1r5xxnac-wine-10.0
+ - audacious            4.4.2   out     /gnu/store/y9fafk5msa4mbq9hqf3g38a8ly8qkzxb-audacious-4.4.2
+
+# and finally release space
+$ guix gc
+
+note: currently hard linking saves    2.69 GiB
+guix gc: freed 130 MiB
 ```
 
 # Setting up and running VM
