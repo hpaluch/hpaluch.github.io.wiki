@@ -457,7 +457,7 @@ cd ~/qubes-release-configs/R4.3/
 
 On success you should find `root.img` as shown below:
 ```shell
-[user@work-qubesos R4.3]$ ls -olhs ~/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img 
+[user@work-qubesos R4.3]$ ls -olhs ~/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img
 
 5.4G -rw-r--r--. 1 user 20G Mar 26 18:54 /home/user/qubes-builderv2/artifacts/templates/qubeized_images/fedora-42-xfce/root.img
 
@@ -506,11 +506,27 @@ I used similar way to build archlinux template:
 ```shell
 cd ~/qubes-release-configs/R4.3/
 ~/qubes-builderv2/qb --builder-conf qubes-os-r4.3-templates-community.yml -t archlinux template fetch prep build
-# creates root fs: 
-# => ~/qubes-builderv2/artifacts/templates/qubeized_images/archlinux/root.img  
+# creates root fs:
+# => ~/qubes-builderv2/artifacts/templates/qubeized_images/archlinux/root.img
 ```
 You can use it same way as for F42 template to copy  it to `dom0` and create Qube Template from it
 
 WARNING! Both Fedora and Arch is missing important package called
 `qube-desktop-linux-common` that is required to integrate application menu from
 Qube to Host
+
+Here is fix for Arch template:
+- run your Arch template (in my case `hp-arch-template` Template qube).
+- inside run:
+  ```shell
+  sudo pacman -S --needed qubes-vm-gui-common
+  ```
+- restart Template
+- now in Qubes manager:
+  - select this template
+  - click on `App Shortcuts`
+  - click on `Refresh applications`
+  - you should see how Menu was populated with many applications
+- power off template - it is now ready for use
+
+
