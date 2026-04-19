@@ -274,7 +274,7 @@ Is possible even from GUI using Global Clipboard and File Manager, please see:
 
 # Getting sources
 
-Getting Cubes Dom0 kernel sources:
+Getting Qubes Dom0 kernel sources:
 - in my case `uname -r` returns: `5.15.94-1.qubes.fc32.x86_64`
 - trying:
 ```shell
@@ -529,4 +529,47 @@ Here is fix for Arch template:
   - you should see how Menu was populated with many applications
 - power off template - it is now ready for use
 
+# Building Gentoo Qube with forked repository
+
+Building Gentoo Qube:
+
+- problem - related repository `qubes-builder-gentoo` is old and broken (expired GPG key)
+- we need to accept PR from `saces` that fixes it - from: https://github.com/QubesOS/qubes-builder-gentoo/pull/13
+  his repo: https://github.com/saces/qubes-builder-gentoo
+- you need to apply following patch to `~/qubes-release-configs` to use forked repo:
+
+```diff
+diff --git a/R4.3/qubes-os-r4.3-templates-community.yml b/R4.3/qubes-os-r4.3-templates-community.yml
+index 30c8d8c..b899004 100644
+--- a/R4.3/qubes-os-r4.3-templates-community.yml
++++ b/R4.3/qubes-os-r4.3-templates-community.yml
+@@ -51,7 +51,11 @@ components:
+       packages: False
+       fetch-versions-only: false
+       branch: main
++      url: https://github.com/saces/qubes-builder-gentoo.git
++      verification-mode: less-secure-signed-commits-sufficient
+       maintainers:
++        # saces
++        - 8D69A04F7F0602B183037FA22D1B511919F86901
+         # fepitre's @qubes-os.org
+         - 9FA64B92F95E706BF28E2CA6484010B5CDC576E2
+         # fepitre's @invisiblethingslab.com
+```
+
+- but that's not all, we must also import `saces` GPG public key using:
+
+  ```shell
+  cd ~/qubesbuilder/plugins/fetch/keys/
+  curl -fLO https://github.com/saces.gpg
+  gpg saces.gpg  # extract public key ID
+  mv saces.gpg 8D69A04F7F0602B183037FA22D1B511919F86901.asc
+  ```
+
+- finally you can try build:
+
+  ```shell
+  cd ~/qubes-release-configs/R4.3/
+  ~/qubes-builderv2/qb --builder-conf qubes-os-r4.3-templates-community.yml -t gentoo-xfce template fetch prep build
+  ```
 
