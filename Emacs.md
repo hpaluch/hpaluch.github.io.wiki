@@ -242,9 +242,11 @@ It is HTML quote
 #+end_quote
 ```
 
-
 # More resources
 
 You may find also helpful Emacs Reference cards on:
 - https://www.gnu.org/software/emacs/refcards/index.html
 
+Nice tutorial by Ben Sturmfels:
+- https://web.archive.org/web/20150409042245oe_/http://www.sturm.com.au/2015/talks/rock-your-emacs-libreplanet/rock-your-emacs.webm
+- https://web.archive.org/web/20200228052243if_/https://www.sturm.com.au/2015/talks/rock-your-emacs-libreplanet/rock-your-emacs.pdf
