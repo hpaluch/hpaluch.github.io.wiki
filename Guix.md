@@ -19,7 +19,8 @@ It has several advantages:
   limitation)
 - real transactional updates - just symlink target changes when update or rollback is finished
 - easy rollback to previous state (just symlink changes)
-- concurrent work with package
+- concurrent work with package (not fully - you can search while installing, but not having
+  concurrent `guix install ...` commands)
 
 But there are also serious challenges:
 - it is impossible to follow Linux filesystem standard that expects files in traditional locations
@@ -183,6 +184,11 @@ guix gc # really removes orphaned packages from store
 # system cleanup:
 sudo guix system delete-generations  # again just symlinks
 guix gc # really removes orphaned packages from store
+
+# same for pull
+guix pull -l
+guix pull -d # removes old generations!
+guix gc
 ```
 
 Note: to delete specific generations try:
@@ -437,6 +443,64 @@ Note: there is some Guix discrepancy between:
 I plan to solve this by defining my own Channels repository.
 
 Note: after `guix pull` package is gone - must be rebuild again (again Channels should solve that).
+
+# VM and GUI
+
+To enable clipboard intergration you need spice service - apply following diff to your `/etc/config.scm`:
+```diff
+--- orig/config.scm	2026-04-25 20:11:37.411836126 +0200
++++ config.scm	2026-04-25 20:16:09.554978524 +0200
+@@ -10,7 +10,7 @@
+ ;; Indicate which modules to import to access the variables
+ ;; used in this configuration.
+ (use-modules (gnu))
+-(use-service-modules cups desktop networking ssh xorg)
++(use-service-modules cups desktop networking spice ssh xorg)
+ 
+ (operating-system
+   (locale "en_US.utf8")
+@@ -36,6 +36,7 @@
+                  ;; record as a second argument to 'service' below.
+                  (service openssh-service-type)
+                  (service cups-service-type)
++                 (service spice-vdagent-service-type)
+                  (set-xorg-configuration
+                   (xorg-configuration (keyboard-layout keyboard-layout))))
+```
+Next run `sudo guix system reconfigure /etc/config.scm` and reboot.
+
+From Guix source: `guix/gnu/system/examples/vm-image.tmpl`
+
+# GUI
+
+I use Guix with XFCE. Here is list of important packages (for me):
+* `audacious` (mp3 player)
+* `keepass` (nice Windows version running on Mono .NET emulation)
+* `mc`
+* `vim`
+
+Tricky situation: browser - no plain Firefox there, offered alternatives:
+* `icecat` - I don't like link redirecting (caused by plugin `Privacy Redirect`), for example
+  https://youtube.com will redirect you to `https://inv.nadeko.net` - I never asked for that!
+  BTW: even Nadeko now requires JavaScript (that FSF considers evil) to avoid AI-scrappers - so
+  what is benefit of that redirect?
+* `mullvadbrowser` - I don't like that it uses its own DNS and VPN (how we can know
+  what will happen to all our data there?)
+* `nyxt` - browser written in SBCL (common lisp dialect), not yet tested (requires build)
+* `midori` - ligth browser (I used it on RPi 1.B - only browser that was able to run on such
+  underpowered machine)
+* `dillo`  - not yet tested
+* `ungoogled-chromium` - not yet tested (looks promising)
+
+# Tips
+
+Unsorted tips.
+
+Listing installed services:
+- from: https://unix.stackexchange.com/a/626469
+  ```shell
+  sudo herd status
+  ```
 
 # Resources
 
