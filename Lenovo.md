@@ -57,6 +57,8 @@ While PCI device is detected by NetBSD.
 Fedora 43 Beta Workstation (GNOME/Wayland):
 - no issues
 - only in Fedora touchpad gestures work (left-click, right-click etc...)
+- Note: there are *hidden* buttons in touchpad (left-bottom and right-bottom!). So even without
+  gestures it should work...
 
 Qubes R4.2.4
 - seems to work
