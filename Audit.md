@@ -378,7 +378,10 @@ type=SYSCALL msg=audit(05/08/2026 20:24:23.728:256) : arch=x86_64 syscall=finit_
 Example output for popular `copy-fail` exploit (failing - Debian 12 has
 kernel that accidentally mitigates that exploit):
 
-```
+```shell
+$ ./copy-fail.py
+$ sudo ausearch -m KERN_MODULE -ts boot | grep KERN_MODULE
+
 type=KERN_MODULE msg=audit(1778264569.932:90): name="af_alg"
 type=KERN_MODULE msg=audit(1778264569.932:91): name="algif_aead"
 type=KERN_MODULE msg=audit(1778264569.936:92): name="authenc"
@@ -390,7 +393,10 @@ Reference: https://copy.fail/
 Example output for new "dirty-frag" exploit (also fails on Debian 12
 for unknown reason):
 
-```
+```shell
+$ ./exp
+$ sudo ausearch -m KERN_MODULE -ts boot | grep KERN_MODULE
+
 type=KERN_MODULE msg=audit(1778264656.396:102): name="xfrm_algo"
 type=KERN_MODULE msg=audit(1778264656.400:103): name="xfrm_user"
 type=KERN_MODULE msg=audit(1778264656.404:104): name="esp4"
