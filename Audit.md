@@ -54,7 +54,7 @@ One easy way to get overview is  to use `aureport` command:
   ============================================
   1. 04/22/2025 17:01:46 hacker 192.168.122.1 ssh /usr/sbin/sshd no 444
   ```
- 
+
 # Define own audit rules
 
 - please invoke `man audir.rules`  for details.
@@ -280,4 +280,135 @@ if ( $programname == 'audit' ) then {
 
 There is also long discussion on https://stackoverflow.com/questions/74982676/how-to-convert-auditd-logs-to-json-format-efficiently-using-rsyslog-modules
 (not yet tested)
+
+# Auditing kernel module load/unload
+
+There already exists example for that in file `/usr/share/doc/auditd/examples/rules/43-module-load.rules`
+at least on Debian - remember that you must install first:
+
+```shell
+sudo apt-get install auditd
+```
+
+To make Audit work at all.
+
+In case of Debian I have to rename `43-module-load.rules` it to be after modified `/etc/audit/rules.d/audit.rules`
+
+- so my `/etc/audit/rules.d/audit.rules` contains:
+
+  ```
+  ## This set of rules is to suppress the performance effects of the
+  ## audit system. The result is that you only get hardwired events.
+  -D
+  
+  ## This suppresses syscall auditing for all tasks started
+  ## with this rule in effect.  Remove it if you need syscall
+  ## auditing.
+  #-a task,never
+  ```
+
+- NOTE: it is important to comment out `-a task,never` because it disables audit completely (!)
+- next audit of modules load: `/etc/audit/rules.d/b-43-module-load.rules` that contains:
+
+  ```
+  ## These rules watch for kernel module insertion. By monitoring
+  ## the syscall, we do not need any watches on programs.
+  -a always,exit -F arch=b32 -S init_module,finit_module -F key=module-load
+  -a always,exit -F arch=b64 -S init_module,finit_module -F key=module-load
+  -a always,exit -F arch=b32 -S delete_module -F key=module-unload
+  -a always,exit -F arch=b64 -S delete_module -F key=module-unload
+  ```
+
+- optional: here follows collection of my audit rules gathered from
+  various places - file `/etc/audit/rules.d/zz_custom.rules`
+
+  ```
+  # audit all connect(2) calls with exception of Unix socket family
+  -a always,exit -F arch=b64 -S connect  -F saddr_fam!=1 -k hp_sock1
+  -a always,exit -F arch=b32 -S connect  -F saddr_fam!=1 -k hp_sock1
+  # watch (w)rite and (a)ttribute changes
+  # partially based on: https://documentation.suse.com/en-us/sles/15-SP6/html/SLES-all/cha-audit-comp.html
+  # watch /etc/ directory write access or attr modification:
+  # old format: -w /etc -p wa -k hp_etc3
+  -a always,exit -F arch=b64 -F path=/etc -F perm=wa -F key=hp_etc3
+  -a always,exit -F arch=b32 -F path=/etc -F perm=wa -F key=hp_etc3
+  # old format: -w /etc/passwd -k hp_passwd3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wxa -F key=hp_passwd3
+  -a always,exit -F arch=b32 -F path=/etc/passwd -F perm=wxa -F key=hp_passwd3
+  # old format: -w /etc/group -k hp_group3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/group -F perm=wxa -F key=hp_group3
+  -a always,exit -F arch=b32 -F path=/etc/group -F perm=wxa -F key=hp_group3
+  # old format: -w /etc/shadow -k hp_shadow3 -p wxa
+  -a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wxa -F key=hp_shadow3
+  -a always,exit -F arch=b32 -F path=/etc/shadow -F perm=wxa -F key=hp_shadow3
+  
+  # from /usr/share/audit-rules/30-ospp-v42-1-create-failed.rules
+  ### 10.2.5.b All elevation of privileges is logged
+  -a always,exit -F arch=b64 -S setuid -F a0=0 -F exe=/usr/bin/su -F key=10.2.5.b-elevated-privs-session
+  -a always,exit -F arch=b32 -S setuid -F a0=0 -F exe=/usr/bin/su -F key=10.2.5.b-elevated-privs-session
+  -a always,exit -F arch=b64 -S setresuid -F a0=0 -F exe=/usr/bin/sudo -F key=10.2.5.b-elevated-privs-session
+  -a always,exit -F arch=b32 -S setresuid -F a0=0 -F exe=/usr/bin/sudo -F key=10.2.5.b-elevated-privs-session
+  -a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -F key=10.2.5.b-elevated-privs-setuid
+  -a always,exit -F arch=b32 -S execve -C uid!=euid -F euid=0 -F key=10.2.5.b-elevated-privs-setuid
+  ```
+
+- to reload all rules, run these 2 commands:
+  ```shell
+  augenrules --load
+  auditctl -l
+  ```
+
+Example command to show all module events from boot:
+
+```shell
+ausearch -m KERN_MODULE -ts boot | grep KERN_MODULE
+```
+
+You can also search for these events using specific filter key parameter (will found `module-*` including
+`module-load` and `module-unload`):
+
+```shell
+$ ausearch -ts boot -i -k module-
+
+type=PROCTITLE msg=audit(05/08/2026 20:24:23.728:256) : proctitle=/sbin/modprobe -q -- crypto-fcrypt
+type=KERN_MODULE msg=audit(05/08/2026 20:24:23.728:256) : name=fcrypt
+type=SYSCALL msg=audit(05/08/2026 20:24:23.728:256) : arch=x86_64 syscall=finit_module success=yes exit=0 a0=0x0 a1=0x560fb02dc4a0 a2=0x0 a3=0x0 items=0 ppid=160 pid=598 auid=unset uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=(none) ses=unset comm=modprobe exe=/usr/bin/kmod subj=unconfined key=module-load
+```
+
+Example output for popular `copy-fail` exploit (failing - Debian 12 has
+kernel that accidentally mitigates that exploit):
+
+```
+type=KERN_MODULE msg=audit(1778264569.932:90): name="af_alg"
+type=KERN_MODULE msg=audit(1778264569.932:91): name="algif_aead"
+type=KERN_MODULE msg=audit(1778264569.936:92): name="authenc"
+type=KERN_MODULE msg=audit(1778264569.940:93): name="authencesn"
+```
+
+Reference: https://copy.fail/
+
+Example output for new "dirty-frag" exploit (also fails on Debian 12
+for unknown reason):
+
+```
+type=KERN_MODULE msg=audit(1778264656.396:102): name="xfrm_algo"
+type=KERN_MODULE msg=audit(1778264656.400:103): name="xfrm_user"
+type=KERN_MODULE msg=audit(1778264656.404:104): name="esp4"
+type=KERN_MODULE msg=audit(1778264656.416:105): name="echainiv"
+type=KERN_MODULE msg=audit(1778264656.420:106): name="ansi_cprng"
+type=KERN_MODULE msg=audit(1778264656.420:107): name="drbg"
+type=KERN_MODULE msg=audit(1778264656.428:108): name="jitterentropy_rng"
+type=KERN_MODULE msg=audit(1778264663.700:253): name="udp_tunnel"
+type=KERN_MODULE msg=audit(1778264663.708:254): name="ip6_udp_tunnel"
+type=KERN_MODULE msg=audit(1778264663.708:305): name="rxrpc"
+type=KERN_MODULE msg=audit(1778264663.728:255): name="pcbc"
+type=KERN_MODULE msg=audit(1778264663.728:256): name="fcrypt"
+type=KERN_MODULE msg=audit(1778264668.676:306): name="algif_skcipher"
+```
+
+Reference: https://github.com/V4bel/dirtyfrag/blob/master/assets/write-up.md
+
+Now studying:
+https://linux-audit.com/kernel/increase-kernel-integrity-with-disabled-linux-kernel-modules-loading/
+how to disable module loading after boot....
 
