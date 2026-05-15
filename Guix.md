@@ -148,6 +148,32 @@ fgrep -o ia32_emulation=1 /proc/cmdline
 
 Any Wine command (including `winecfg`) should now run fine...
 
+Replacing broken `virt-viewer`:
+* both SUSE and RedHat removed SPICE protocol support from `virt-viewer`
+  package (contains also `remote-viewer` that runs for `*.vv` launch
+  file from Proxmox).
+  So when you, for example, use `SPICE` link from Proxmox you will just
+  get error `unsupported graphic type 'spice'`.
+
+* Thanks to Guix solution is easy:
+  ```shell
+  sudo zypper remove virt-viewer # remove crippled version from SUSE
+  guix install virt-viewer       # restore freedom - SPICE support
+  ```
+
+  Reference:
+  * https://bugzilla.redhat.com/show_bug.cgi?id=1946939
+  * and for SUSE (LEAP 16.0): https://lists.opensuse.org/archives/list/packaging@lists.opensuse.org/thread/NBFJDBKBFU4TDQPGPYLFYUQRDU4IRG4Y/ or
+
+  ```shell
+  $ rpm -q --changelog virt-viewer | head
+
+  * Fri May 23 2025 carnold@suse.com
+  - Disable spice for running on SLES16 (jsc#PED-12706)
+    virt-viewer.spec
+  ```
+
+
 # Install notes
 
 This applies only when installing `Guix System` (as operating system). Tested
@@ -478,7 +504,6 @@ I use Guix with XFCE. Here is list of important packages (for me):
 * `keepass` (nice Windows version running on Mono .NET emulation)
 * `mc`
 * `vim`
-
 Tricky situation: browser - no plain Firefox there, offered alternatives:
 * `icecat` - I don't like link redirecting (caused by plugin `Privacy Redirect`), for example
   https://youtube.com will redirect you to `https://inv.nadeko.net` - I never asked for that!
