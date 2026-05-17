@@ -3,6 +3,7 @@
 Standard Guix system installer supports only installation to partition not to Logical Volume. We have
 to use so called [Manual Installation](https://guix.gnu.org/manual/1.5.0/en/html_node/Manual-Installation.html).
 
+Note: there is also [[NixOS on LVM]] page doing same install on NixOS for comparison.
 
 Tested setup:
 - LibVirt VM with 40GB Virtio-SCSI disk (I use SCSI instead of BLK to easily reduce later install to bare-metal computer - having
