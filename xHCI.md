@@ -10,20 +10,20 @@ not detected, just these strange errors appeared in `dmesg`
 
 ```
 usb 3-1.4: new high-speed USB device number 3 using xhci_hcd
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?                                                                                          
-usb 3-1.4: device descriptor read/64, error -110                                                                                                    
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?                
-usb 3-1.4: device descriptor read/64, error -110                                                                                                    
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?                
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?                                                                                          
-usb usb4-port4: attempt power cycle                                       
-usb 3-1.4: new high-speed USB device number 4 using xhci_hcd                                                                                        
-usb 3-1.4: device descriptor read/64, error -110                   
-usb 3-1.4: device descriptor read/64, error -110                          
-usb 3-1-port4: attempt power cycle                                                                                                                  
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?                
-usb usb4-port4: Cannot enable. Maybe the USB cable is bad?             
-usb usb4-port4: unable to enumerate USB device                                     
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb 3-1.4: device descriptor read/64, error -110
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb 3-1.4: device descriptor read/64, error -110
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb usb4-port4: attempt power cycle
+usb 3-1.4: new high-speed USB device number 4 using xhci_hcd
+usb 3-1.4: device descriptor read/64, error -110
+usb 3-1.4: device descriptor read/64, error -110
+usb 3-1-port4: attempt power cycle
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb usb4-port4: Cannot enable. Maybe the USB cable is bad?
+usb usb4-port4: unable to enumerate USB device
 ```
 
 Solution: attached USB 3 disk ADATA to Hub with its own Power supply.
@@ -38,7 +38,7 @@ Solution: attached USB 3 disk ADATA to Hub with its own Power supply.
       |__ Port 004: Dev 010, If 0, Class=Hub, Driver=hub/4p, 5000M
           ID 0bda:0411 Realtek Semiconductor Corp. Hub
           |__ Port 001: Dev 012, If 0, Class=Mass Storage, Driver=[none], 5000M
-              ID 125f:a64a A-DATA Technology Co., Ltd. 
+              ID 125f:a64a A-DATA Technology Co., Ltd.
           |__ Port 004: Dev 011, If 0, Class=Hub, Driver=hub/4p, 5000M
               ID 0bda:0411 Realtek Semiconductor Corp. Hub
   ```
