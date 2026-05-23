@@ -187,15 +187,21 @@ VGA compatible controller [0300]: NVIDIA Corporation GT218 [GeForce 210] [10de:0
 
 # Updating system
 
+> WARNING! You must always use shell profile for proper System command
+> execution using one of:
+> 1. `sudo -i` (-i) for login shell
+> 2. when already root, run `source ~/.bash_profile`
+> Otherwise it will result in nasty issues ("no parent commit" error, etc ...)
+
 ```shell
 guix pull       # fetch all updates
 guix package -u # update packages
-sudo guix system reconfigure /etc/config.scm # update system
+sudo -i guix system reconfigure /etc/config.scm # update system
 sudo reboot
 guix gc # remove obsolete packages, but see below
 # optional - get more info on your system:
-guix system describe
-guix system list-generations
+sudo -i guix system describe
+sudo -i guix system list-generations
 ```
 
 > WARNING! Commands below delete all previous generations (no rollback
@@ -208,7 +214,7 @@ guix package --delete-generations # deletes just symlinks to generations
 guix gc # really removes orphaned packages from store
 
 # system cleanup:
-sudo guix system delete-generations  # again just symlinks
+sudo -i guix system delete-generations  # again just symlinks
 guix gc # really removes orphaned packages from store
 
 # same for pull
@@ -283,6 +289,11 @@ $ guix gc
 
 note: currently hard linking saves    2.69 GiB
 guix gc: freed 130 MiB
+```
+
+To list system-wide installed packages use trick with `describe`:
+```shell
+sudo -i guix system describe -I
 ```
 
 # Setting up and running VM
@@ -361,9 +372,27 @@ TODO: ...
 
 # Playing with REPL
 
+Normally you shoud use `guix repl` so you will have available standard Guix modules
+(not just Guile). See https://guix.gnu.org/manual/1.5.0/en/html_node/Using-Guix-Interactively.html
+and https://www.futurile.net/2023/12/04/guile-repl-with-guix-package-repl-queries/, Example session:
+```shell
+guix repl
+
+scheme@(guix-user)> ,use (gnu)
+scheme@(guix-user)> ,binding
+scheme@(guix-user)> ,module (gnu)
+scheme@(gnu)> ,binding
+try-use-modules         #<variable 7fbc97391f40 value: #<syntax-transformer try-use-modules>>
+use-system-modules      #<variable 7fbcaccb0570 value: #<syntax-transformer use-system-modules>>
+use-package-modules     #<variable 7fbcaccb0650 value: #<syntax-transformer use-package-modules>>
+%public-modules         #<variable 7fbc991ccb80 value: ((gnu system) (gnu system mapped-devices) (gnu system file-systems) (gnu bootloader) (gnu bootloader grub) (gnu system keyboard) (gnu system pam) (gnu system shadow) (gnu system lin
+...
+```
+
 Sooner or later you will be hit with weird error. Here is how you can use
 REPL - interactive guile shell to find basic info:
 
+TODO: outdated...
 ```
 $ guile
 
