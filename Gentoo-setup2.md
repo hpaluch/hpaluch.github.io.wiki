@@ -69,10 +69,12 @@ automatically generated to `/etc/fstab` later...
 ```shell
 swapon /dev/vda4
 # below is trickery to use subvolume for rootfs in case of btrfs:
+mount /dev/vda3 /mnt
 btrfs su cr /mnt/@rootfs
 btrfs su cr /mnt/@home
+umount /mnt
 # now mount subvolume @rootfs as /
-mount -o compress,subvol=@rootfs /dev/vda3 /mnt/gentoo
+mount -o compress=zstd,subvol=@rootfs /dev/vda3 /mnt/gentoo
 # same for subvol @home on /home
 mkdir /mnt/gentoo/home
 mount -o subvol=@home /dev/vda3 /mnt/gentoo/home
@@ -89,7 +91,7 @@ Now it is time  to download and unpack stage file:
 
 ```shell
 cd /mnt/gentoo
-curl -fLO https://ftp.linux.cz/pub/linux/gentoo/releases/amd64/autobuilds/current-stage3-amd64-desktop-openrc/stage3-amd64-desktop-openrc-20250928T160345Z.tar.xz
+curl -fLO https://ftp.linux.cz/pub/linux/gentoo/releases/amd64/autobuilds/current-stage3-amd64-desktop-openrc/stage3-amd64-desktop-openrc-20260503T164604Z.tar.xz
 tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner
 ```
 
@@ -104,7 +106,9 @@ cp -L /etc/resolv.conf etc
 Now here is my `etc/portage/package.use/custom` common for all deployments
 where I plan to use Wayland with Sway:
 ```
-# /etc/portage/package.use/custom
+cd /mnt/gentoo
+touch etc/portage/package.use/zzz_custom # here will emerge auto-append constraints
+vim etc/portage/package.use/custom
 
 # Custom USE flags per app
 app-text/ghostscript-gpl -dbus
@@ -168,7 +172,7 @@ Now on build-server we can rebuild world using:
 # around 50 packages will be rebuild
 emerge --ask --verbose --update --deep --newuse @world
 # press 'n'
-# foudn all packages that will be rebuild 'R' flag and...
+# found all packages that will be rebuild 'R' flag and...
 ```
 
 NOTE: To avoid costly rebuilds (due USE flags change) I made small
@@ -228,7 +232,7 @@ Before kernel install grub (because package `installkernel` will be able to gene
 # ensure that GRUB_PLATFORM includes: efi-64 pc
 emerge -an sys-boot/grub
 # install grub (in my case in BIOS mode, so far):
-grub-install /dev/vda
+grub-install --efi=/efi /dev/vda
 ```
 
 Setup and install installkernel:
@@ -265,6 +269,7 @@ cp lvefi_defconfig linux/arch/x86/configs
 cd linux
 make lvefi_defconfig
 make menuconfig # finetune details
+touch /etc/kernel/preinst.d/05-check-chroot.install
 # build kernel, should also create ramdisk (dracut) and grub entry:
 make -j`nproc` && make modules_install && make install
 ```
