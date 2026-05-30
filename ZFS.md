@@ -902,6 +902,46 @@ As explained on https://community.spiceworks.com/t/zfs-what-is-the-difference-be
 
 Both actions will trigger resilver.
 
+# Bugs
+
+## Bugs: ZFS OOM
+
+It is now possible to cause OOM using trivial operations, because idiots
+form OpenZFS changed ARC limit from 1/2 of physmem to `all_mem` - 1GB - which is insane.
+
+* https://github.com/openzfs/zfs/commit/6a629f32344468ae81b264055916641480cb438d
+* https://github.com/openzfs/zfs/pull/15437
+* https://github.com/openzfs/zfs/issues/17052
+
+I was able to kill my system with OOM using just these commands:
+```shell
+git clone https://src.opensuse.org/products/SLFO.git
+cd SLFO
+git submodule update --init
+```
+
+Yes, just fetching hunders of git submodules (through git lfs filter) is enough to eat
+all RAM and kill system!
+
+Fix - force 8GB limit for ARC (I have 32GB of memory):
+- create file `/etc/modprobe.d/zfs.conf`
+  ```
+  options zfs zfs_arc_max=8589934592
+  ```
+- and run:
+  ```shell
+  depmod -a
+  dracut -fv
+  reboot
+  ```
+
+Why it is problem:
+* ZFS ARC "cache" is actually accounted as 'Kernel Memory' - NOT Cache
+* that's serious problem for Linux kernel, because only Cache can be
+  dropped immediatelly when kernel needs physical memory. But ZFS is Not
+  true cache - it takes time to release its memory. So kernel OOM's before
+  ZFS has chance to really free memory from ARC cache...
+
 # Resources
 
 * [[ZFS Proxmox]]
