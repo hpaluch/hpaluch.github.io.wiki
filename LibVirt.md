@@ -681,3 +681,24 @@ TODO: Filtering input ports - following
   port 80, for example, fake RST packets, while previous version is using
   connection tracking to pass only valid data.
 
+# Override virt-manager defaults
+
+I want to override virt-manager defaults:
+- disable console scaling
+- enable autoresize
+
+We can use so called "glib schema override" file:
+- create file `/usr/share/glib-2.0/schemas/90_virt-manager.gschema.override` with contents:
+
+```ini
+# override virt-manager defaults
+# to apply changes run: sudo glib-compile-schemas /usr/share/glib-2.0/schemas
+[org.virt-manager.virt-manager.console]
+scaling = 0
+resize-guest = 1
+```
+
+- and run `sudo glib-compile-schemas /usr/share/glib-2.0/schemas`
+- finally restart `virt-manager` and try to create new VM
+- you should see that our new defaults were applied
+
