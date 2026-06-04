@@ -702,3 +702,35 @@ resize-guest = 1
 - finally restart `virt-manager` and try to create new VM
 - you should see that our new defaults were applied
 
+# Moving LibVirt XMl from Fedora 44 to openSUSE LEAP 16.0
+
+Sometimes I transfer VMs between 2 different systems:
+* Fedora 44 Workstation
+* openSUSE LEAP 16.0
+
+Here are most important changes as diff when moving from Fedora to openSUSE:
+```diff
+--- fedora44-host/leap16-xfce.xml	2026-05-27 09:05:13.512957672 +0200
++++ leap16-host/leap16-xfce.xml	2026-05-27 19:37:49.723145233 +0200
+@@ -19,13 +12,13 @@
+   <currentMemory unit='KiB'>8388608</currentMemory>
+   <vcpu placement='static'>4</vcpu>
+   <os firmware='efi'>
+-    <type arch='x86_64' machine='pc-q35-10.2'>hvm</type>
++    <type arch='x86_64' machine='pc-q35-10.0'>hvm</type>
+     <firmware>
+       <feature enabled='yes' name='enrolled-keys'/>
+       <feature enabled='yes' name='secure-boot'/>
+     </firmware>
+-    <loader readonly='yes' secure='yes' type='pflash' format='qcow2'>/usr/share/edk2/ovmf/OVMF_CODE_4M.secboot.qcow2</loader>
+-    <nvram template='/usr/share/edk2/ovmf/OVMF_VARS_4M.secboot.qcow2' templateFormat='qcow2' format='qcow2'>/var/lib/libvirt/qemu/nvram/leap16-xfce_VARS.qcow2</nvram>
++    <loader readonly='yes' secure='yes' type='pflash' format='raw'>/usr/share/qemu/ovmf-x86_64-smm-ms-code.bin</loader>
++    <nvram template='/usr/share/qemu/ovmf-x86_64-smm-ms-vars.bin' templateFormat='raw' format='qcow2'>/var/lib/libvirt/qemu/nvram/leap16-xfce_VARS.qcow2</nvram>
+     <boot dev='hd'/>
+   </os>
+   <features>
+```
+
+Audio not working:
+- found that it was caused by `<audio id='1' type='none'/>`
+- must be changed to `<audio id='1' type='spice'/>`
