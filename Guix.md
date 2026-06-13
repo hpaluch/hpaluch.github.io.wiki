@@ -375,6 +375,27 @@ TODO: ...
 Normally you shoud use `guix repl` so you will have available standard Guix modules
 (not just Guile). See https://guix.gnu.org/manual/1.5.0/en/html_node/Using-Guix-Interactively.html
 and https://www.futurile.net/2023/12/04/guile-repl-with-guix-package-repl-queries/, Example session:
+
+Example: how to transform each string in list as "BEFORE X AFTER" - where "X" is string in list:
+```shell
+guix repl
+
+scheme@(guix-user)> '("aaa" "bbb")
+
+$1 = ("aaa" "bbb")
+
+scheme@(guix-user)> (list "ccc" "ddd")
+$2 = ("ccc" "ddd")
+
+;; srfi-26 contains 'cut':
+scheme@(guix-user) [1]> ,use (srfi srfi-26)
+scheme@(guix-user) [1]> (map (cut string-append "BEFORE " <> " AFTER") $2)
+
+$3 = ("BEFORE ccc AFTER" "BEFORE ddd AFTER")
+```
+I plan to use that to enumerate Xfce plugins (but we need to finally use `string->symbol` function)
+
+
 ```shell
 guix repl
 
