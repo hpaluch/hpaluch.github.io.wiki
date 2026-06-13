@@ -1153,7 +1153,7 @@ When I compare `emerge --info` from  hardened 17.1 profile and 23 profile I see 
 
 # Notes
 
-When tried on 2026-03 to upgrade Gentoo from 2025-10 was hit on 
+When tried on 2026-03 to upgrade Gentoo from 2025-10 was hit on
 grub update:
 ```
 ebuild     U  ] sys-boot/grub-2.12-r12:2/2.12-r12::gentoo [2.12-r7:2/2.12-r7::gentoo] \
@@ -1186,7 +1186,18 @@ perl-cleaner --modules
 time emerge --ask --verbose --update --deep --newuse @world
 ```
 
+# Unmasking package
 
+Example for `xfce-extra/xfce4-panel-profiles` following
+guide on: https://wiki.gentoo.org/wiki/Knowledge_Base:Unmasking_a_package
+
+```shell
+mkdir -p /etc/portage/package.accept_keywords
+touch /etc/portage/package.accept_keywords/zzz_autounmask
+emerge xfce-extra/xfce4-panel-profiles --autounmask-write --autounmask
+dispatch-conf
+emerge -an xfce-extra/xfce4-panel-profiles
+```
 
 
 # Resources
