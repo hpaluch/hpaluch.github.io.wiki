@@ -1199,6 +1199,23 @@ dispatch-conf
 emerge -an xfce-extra/xfce4-panel-profiles
 ```
 
+# Installing LibreWolf
+
+To install LibreWolf browser I have to follow: https://librewolf.net/installation/gentoo/
+
+```shell
+eselect repository add librewolf git https://codeberg.org/librewolf/gentoo.git
+emaint -r librewolf sync
+
+# next we have to unmask it:
+mkdir -p /etc/portage/package.accept_keywords
+touch /etc/portage/package.accept_keywords/zzz_autounmask
+emerge www-client/librewolf --autounmask-write --autounmask
+dispatch-conf # press 'u' to use new config
+
+# finally we can build it with:
+emerge -an www-client/librewolf
+```
 
 # Resources
 
