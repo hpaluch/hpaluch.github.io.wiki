@@ -63,3 +63,49 @@ Device          Start        End    Sectors Type-UUID                           
 
 - deleting Boot entry: `efibootmgr -b BOOT_NUMBER -B`, where `BOOT_NUMBER` is number extracted
   from `BootXXXX` entry.
+
+# Issues
+
+# Issues: wrong partition number with Legacy BIOS
+
+WARNING! Efibootmgr uses 1st partition as Default for boot path, which is wrong if you
+have, for example, hybrid boot layout with GRUB's legacy-bios partition as 1st one:
+
+```shell
+$ fdisk -l /dev/vda | sed -n '/^Disklabel/,$p'
+Disklabel type: gpt
+Disk identifier: B907DF9D-8F95-432B-B401-61C0CD48DF87
+
+Device        Start      End  Sectors  Size Type
+/dev/vda1      2048     4095     2048    1M BIOS boot
+/dev/vda2      4096  1003519   999424  488M EFI System
+/dev/vda3   1003520 36159487 35155968 16.8G Linux filesystem
+/dev/vda4  36159488 41940991  5781504  2.8G Linux swap
+
+# here are UUIDs that are used for efibootmgr:
+
+$ fdisk -x /dev/vda | sed -n '/^Device/,$p' | awk '{print $1,$6}'
+
+Device UUID
+/dev/vda1 263B4ADF-9969-4BC8-B8DA-02E38CC717A0
+/dev/vda2 42C0EAE3-5DD3-4ACB-AEA3-D2956B3CDFDA
+/dev/vda3 E3255EA4-D657-47C9-A915-0A9C093E5D68
+/dev/vda4 8818CFD9-AA5B-4813-83CB-E2AA23103A0B
+```
+
+In above case `efibootmgr` will specify path to `/dev/vda1` (see UUID right after `,GPT,` word) which is wrong.
+
+In that case you should specify both main disk (-d) and partition number (-p):
+
+```shell
+efibootmgr -c -p 2 -d /dev/vda -L "Debian 13" -l '\EFI\debian13\shimx64.efi'
+```
+
+And verify that these numbers matches default boot entry ("debian" - create on install):
+```shell
+$ efibootmgr | grep -i debian
+
+Boot0003* debian        HD(2,GPT,42c0eae3-5dd3-4acb-aea3-d2956b3cdfda,0x1000,0xf4000)/File(\EFI\debian\shimx64.efi)
+Boot0008* Debian 13     HD(2,GPT,42c0eae3-5dd3-4acb-aea3-d2956b3cdfda,0x1000,0xf4000)/File(\EFI\debian13\shimx64.efi)
+```
+
