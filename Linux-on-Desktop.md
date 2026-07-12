@@ -47,6 +47,17 @@ Total failure:
 - Totem - forces you to maximize Video on screen, does not allow 1:1 (original
   size playback), because its authors are...
 
+Note: I use following default options for MPV:
+- create file `~/.config/mpv/mpv.conf` with contents:
+
+```
+vo=gpu
+save-position-on-quit
+```
+
+1. to enable acceleration for video playback
+2. to resume playback where it was quit...
+
 # Audio player
 
 Mostly using:
