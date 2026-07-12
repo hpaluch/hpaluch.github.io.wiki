@@ -534,14 +534,51 @@ WARNING!  Experimental stuff (not working!):
 
 Have following `/etc/mk.conf`:
 ```make
+# https://github.com/oasislinux/oasis/wiki/pkgsrc
+ROOT_CMD := doas sh -c
 # change to number of CPU cores:
 MAKE_JOBS := 1C
 
+MKTOOLS := no
+USETOOLS := no
+MKGCC := no
+MKLLVMRT := no
+MKX11 := yes
 MKDEBUG := yes
 MKDEBUGLIB := yes
-MKX11  := yes
-USETOOLS := never
+MKUNPRIVED := yes
+MKUPDATE := no
 ```
+
+Ensure that you are in group `wsrc`:
+```shell
+doas usermod -G wheel,wsrc $USER
+# and login again
+```
+
+Now try this:
+```shell
+cd /usr/src
+make build DESTDIR=$HOME/obj
+# on error:
+make -C /usr/src/external/mit/xorg/tools DESTDIR=$HOME/obj
+# and rerun
+make build DESTDIR=$HOME/obj
+
+make -C external/mit/xorg/tools/makestrs CC=gcc
+
+
+# build deps
+make -C /usr/src/lib/libbz2
+make -C /usr/src/lib/libz
+make -C /usr/src/lib/libm
+make -C /usr/src/lib/libpci
+make -C /usr/src/lib/libarch
+# build X11
+make -C /usr/src/external/mit/xorg
+```
+
+
 
 Next running as root - does BOTH build AND install:
 ```shell
