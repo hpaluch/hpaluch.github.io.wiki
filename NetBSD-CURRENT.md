@@ -146,7 +146,7 @@ format	FFSv2
 endian	little-endian
 ```
 
-So we can now use FFSv2 bootlbock (from guide):
+So we can now use FFSv2 bootblock (from guide):
 
 ```shell
 tar -C /tmp -xf ~/base.tar.xz ./usr/mdec
@@ -486,7 +486,7 @@ cvs -qz3 update -dP
 
 - WARNING! Always read `/usr/src/UPDATING` after CVS update to find
   if manual steps are required to properly update CURRENT. If you encounter
-  any weird system behavior it never hurts to clean all build artifcats (see `find` command below)
+  any weird system behavior it never hurts to clean all build artifacts (see `find` command below)
   and rebuild everything from sources again.
 
 - NOTE: Repeat same steps for `/usr/xsrc` if you have installed X11
@@ -528,9 +528,28 @@ env CFLAGS=-g INSTALL_UNSTRIPPED=yes make replace
 
 Now when you try `gdb lynx` you should see that debug symbols were really loaded...
 
-# Shorcut build of just X11
+# Watching pkgsrc build queue
 
-WARNING!  Experimental stuff (not working!):
+I found following trick how to nicely see `pkgsrc` build queue with `lsof` command:
+
+```shell
+# first build and install lsof:
+
+$ cd ~/pkgsrc/sysutils/lsof
+$ make install
+
+# next: example to show only Current Working Directory of make commands:
+
+$ lsof -c /make/i -a -d cwd
+
+COMMAND   PID    USER   FD   TYPE DEVICE SIZE/OFF    NODE NAME
+make     1812 ansible  cwd   VDIR   19,0      512 5496310 /home/ansible/pkgsrc/emulators/qemu
+make    10079 ansible  cwd   VDIR   19,0      512 3084744 /home/ansible/pkgsrc/sysutils/spice-server
+```
+
+# Shortcut build of just X11
+
+> WARNING!  Experimental stuff (not working!):
 
 Have following `/etc/mk.conf`:
 ```make
