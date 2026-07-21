@@ -622,6 +622,31 @@ Warning! On NetBSD 11 Beta there was serious bug causing to generate empty
 server. See https://gnats.netbsd.org/59836 Probably fixed
 by: https://github.com/NetBSD/src/commit/025246054c2b2ce5d47c2d8943b71d93a4a0fb19
 
+# Using GDB on kernel crash dumps
+
+Warning: default sysctl disables DDB on panic when system is booted.
+I recommend to change in /etc/sysctl.conf:
+```
+ddb.onpanic?=1
+```
+
+When there is panic and DDB appears we should:
+```
+show panic
+sync # will save crash dump to swap, it will automatically stored under /var/crash after boot
+```
+To have full stacktrace we need
+- `netbsd.gdb` (from `/usr/src/sys/arch/amd64/compile/CONFIG_NAME/`
+- `netbsd.0.core` from `/var/crash`
+- we can then use:
+```shell
+gdb netbsd.gdb
+# yes it is now "kvm" (was "kcore"):
+target kvm netbsd.0.core
+```
+
+Details on: https://www.netbsd.org/docs/kernel/
+
 # Resources
 
 * Overall instructions on using NetBSD CURRENT: https://www.netbsd.org/docs/current/index.html
