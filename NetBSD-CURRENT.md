@@ -647,6 +647,29 @@ target kvm netbsd.0.core
 
 Details on: https://www.netbsd.org/docs/kernel/
 
+# Sending BREAK to invoked DDB on frozen kernel
+
+It is possible via QEMU Monitor command. using:
+```shell
+$ virsh list
+
+ Id   Name              State
+---------------------------------
+ 7    nb11rc6-fss-tgt   running
+
+$ virsh qemu-monitor-command 7  --hmp "info chardev"
+
+charchannel1: filename=spicevmc
+charchannel0: filename=disconnected:unix:/run/libvirt/qemu/channel/7-nb11rc6-fss-tgt/org.qemu.guest_agent.0,server=on
+charserial0: filename=pty:/dev/pts/11
+charmonitor: filename=unix:/var/lib/libvirt/qemu/domain-7-nb11rc6-fss-tgt/monitor.sock,server=on
+
+virsh qemu-monitor-command 7  --hmp "chardev-send-break charserial0"
+
+```
+
+
+
 # Resources
 
 * Overall instructions on using NetBSD CURRENT: https://www.netbsd.org/docs/current/index.html

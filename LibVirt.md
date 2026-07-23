@@ -734,3 +734,33 @@ Here are most important changes as diff when moving from Fedora to openSUSE:
 Audio not working:
 - found that it was caused by `<audio id='1' type='none'/>`
 - must be changed to `<audio id='1' type='spice'/>`
+
+# QEMU Monitor
+
+QEMU offers vast range of commands on its "Monitor console". However under LibVirt we have
+to use "batch command", for example:
+```shell
+virsh qemu-monitor-command VM_ID  --hmp "help"
+virsh qemu-monitor-command VM_ID  --hmp "help info"
+```
+where VM_ID is VM name or Number (shown with `virsh list`).
+
+Important feature - sending break on virtual serial port (to reveal NetBSD DDB):
+```shell
+$ virsh list
+
+ Id   Name              State
+---------------------------------
+ 7    nb11rc6-fss-tgt   running
+
+$ virsh qemu-monitor-command 7  --hmp "info chardev"
+
+charchannel1: filename=spicevmc
+charchannel0: filename=disconnected:unix:/run/libvirt/qemu/channel/7-nb11rc6-fss-tgt/org.qemu.guest_agent.0,server=on
+charserial0: filename=pty:/dev/pts/11
+charmonitor: filename=unix:/var/lib/libvirt/qemu/domain-7-nb11rc6-fss-tgt/monitor.sock,server=on
+
+virsh qemu-monitor-command 7  --hmp "chardev-send-break charserial0"
+```
+
+
