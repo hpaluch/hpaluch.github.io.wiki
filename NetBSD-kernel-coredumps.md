@@ -206,12 +206,173 @@ llerror 0
 
 In such case you have to:
 - Force Power Off of VM
-- revert snapshot
-- try to again generate Crash dump
+- add new virtual disk to VM - I used size 4GB - we will copy dump there - we need new disk
+  so it will survive snapshot-revert
+  - in virt-manager: Add Hardware -> Storage -> Size: 4GB, type Disk, Bus type VirtIO
+- boot from NetBSD ISO (you can use same `consdev com0` trick to log all commands on serial console, followed
+  by just `boot` command...
+- when asked for terminal I used `xterm`
+- confirm English message
+- go to Utility Menu
+- select `Run /bin/sh`
 
-After several tries you see on boot that there was detected core-dump and at will be saved to `/var/crash`
+Now we sill partition 2nd disk and store whole swap (where is awaiting crash dump) to it:
+```shell
+# sysctl hw.disknames
 
-TODO: more...
+hw.disknames = ld0 ld1 cd0
+
+( our is (ld1) )
+( find size )
+
+# fdisk ld1 | grep 'total sectors'
+
+fdisk: primary partition table invalid, no magic in sector 0
+fdisk: Cannot determine the number of heads
+total sectors: 8388608, bytes/sector: 512
+total sectors: 8388608
+
+( minus 64 from size for MBR and disklabel) :
+
+# echo $(( 8388608 - 64 ))
+
+8388544
+
+( create MBR partition with boot block (not required) )
+
+# fdisk -f -u -0 -i -s 169/64/8388544 -c /usr/mdec/mbr -b 1023/255/63  ld1
+
+# fdisk ld1
+
+Disk: /dev/rld1
+NetBSD disklabel disk geometry:
+cylinders: 8322, heads: 16, sectors/track: 63 (1008 sectors/cylinder)
+total sectors: 8388608, bytes/sector: 512
+
+BIOS disk geometry:
+cylinders: 523, heads: 255, sectors/track: 63 (16065 sectors/cylinder)
+total sectors: 8388608
+
+Partitions aligned to 2048 sector boundaries, offset 64
+
+Partition table:
+0: NetBSD (sysid 169)
+    start 64, size 8388544 (4096 MB, Cyls 0-522/42/32)
+        PBR is not bootable: All bytes are identical (0x00)
+1: <UNUSED>
+2: <UNUSED>
+3: <UNUSED>
+Bootselector disabled.
+No active partition.
+Drive serial number: 0 (0x00000000)
+
+(create disklabel)
+
+# disklabel -i ld1
+
+Enter '?' for help
+partition>?
+?       print this menu
+A       adjust the label size to the max disk size
+C       make partitions contiguous
+E       print disk label and current partition table
+I       change label information
+L       list all known file system types
+N       name the label
+P       print current partition table
+Q       quit
+R       rounding (c)ylinders (s)ectors
+W       write the current partition table
+[a-p]   define named partition
+partition>P
+5 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ c:   8388544        64     unused      0     0        # (Cyl.      0*-   8322*)
+ d:   8388608         0     unused      0     0        # (Cyl.      0 -   8322*)
+ e:   8388544        64     4.2BSD      0     0     0  # (Cyl.      0*-   8322*)
+partition>a
+Filesystem type [unused]: 4.4BSD
+Invalid file system typename `4.4BSD'
+Filesystem type [unused]: 4.2BSD
+Start offset ('x' to start after partition 'x') [0c, 0s, 0M]: 64
+Partition size ('$' for all remaining) [0c, 0s, 0M]: 8388544
+ a:   8388544        64     4.2BSD      0     0     0  # (Cyl.      0*-   8322*)
+partition>P
+5 partitions:
+#        size    offset     fstype [fsize bsize cpg/sgs]
+ a:   8388544        64     4.2BSD      0     0     0  # (Cyl.      0*-   8322*)
+ c:   8388544        64     unused      0     0        # (Cyl.      0*-   8322*)
+ d:   8388608         0     unused      0     0        # (Cyl.      0 -   8322*)
+ e:   8388544        64     4.2BSD      0     0     0  # (Cyl.      0*-   8322*)
+partition>W
+Label disk [n]?y
+disklabel: partitions a and e overlap
+Label written
+partition>Q
+
+(format new partition a)
+
+# newfs -O 2 ld1a
+
+(mount it)
+
+# mount /dev/ld1a /mnt
+
+(copy dump from swap partition)
+
+# dd if=/dev/ld0b | gzip -9c > /mnt/crash-swap1.bin.gz
+# umount /mnt
+
+(safe shutdown)
+# halt -p
+```
+
+Back on LibVirt Host:
+- Remove our 2nd disk from VM (but do NOT delete contents!!!)
+- revert snapshot back to usable filesystem, in my case: `virsh snapshot-revert nbsd-head5 safe-hp1try1`
+- reattach our 2nd drive to VM: Add Hardware -> Storage -> Select or Create Custom Storage -> Browse ->
+  Manage... -> select your correct pool (normal is default) and your image - in my case
+  it is `nbsd-head5-X.qcow2` with size of 4GB
+- ensure that you have attached NetBSD ISO and enable it in Boot Options (also Enable Boot menu)
+- now repeat steps to boot NetBSD from ISO and Run Shell
+- now do that to copy crash coredump to our swap partition:
+
+```shell
+# sysctl hw.disknames
+hw.disknames = ld0 ld1 cd0
+# mount -r /dev/ld1a /mnt
+# ls -lhs /mnt
+total 43M
+ 43M -rw-r--r--  1 root  wheel   43M Jul 25 08:22 crash-swap1.bin.gz
+
+(Now moment of truth - copy crash dump to our (reverted) NetBSD swap partition:)
+# gzcat /mnt/crash-swap1.bin.gz | dd of=/dev/ld0b
+
+(perform save shutdown):
+# sync
+# umount /mnt
+# halt -p
+```
+
+- now back in LibVirt/KVM host - again remove that second drive (without removal of data) - so
+  future snapshot revert will not affect it...
+- finally we can boot system as usual (using matching kernel - `hp1` in my case and watch if 
+  it will detect and save coredump
+
+```
+Checking for core dump...
+Jul 25 08:39:01 nbsd-head5 savecore: reboot after panic: dump forced via kernel debugger
+savecore: reboot after panic: dump forced via kernel debugger
+savecore: system went down at Sat Jul 25 07:58:51 2026
+
+savecore: /var/crash/bounds: No such file or directory
+savecore: writing compressed core to /var/crash/netbsd.0.core.gz
+savecore: writing compressed kernel to /var/crash/netbsd.0.gz
+```
+
+
+
+
 
 
 
