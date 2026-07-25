@@ -50,13 +50,14 @@ You should do following to prepare NetBSD guest for usable coredumps:
    ```
 
 4. init file `~/.gdbinit` (both in your user HOME and root's `/root`) I use following content:
-   ```
-  set logging file ~/gdb.log
-  set logging enabled on
-  set pagination off
-  set trace-commands on
-  ```
 
+   ```
+   set logging file ~/gdb.log
+   set logging enabled on
+   set pagination off
+   set trace-commands on
+   ```
+ 
 Here is example how I build custom kernel:
 ```shell
 # this will allow to do all builds as non-root user:
@@ -212,11 +213,11 @@ In such case you have to:
 - boot from NetBSD ISO (you can use same `consdev com0` trick to log all commands on serial console, followed
   by just `boot` command...
 - when asked for terminal I used `xterm`
-- confirm English message
+- confirm English language
 - go to Utility Menu
 - select `Run /bin/sh`
 
-Now we sill partition 2nd disk and store whole swap (where is awaiting crash dump) to it:
+Now we will partition 2nd disk and store whole swap (where is awaiting crash dump) to it:
 ```shell
 # sysctl hw.disknames
 
@@ -370,8 +371,8 @@ savecore: writing compressed core to /var/crash/netbsd.0.core.gz
 savecore: writing compressed kernel to /var/crash/netbsd.0.gz
 ```
 
-Now we should save all important files before we lost them. We need:
-- these binaries:
+Now we should save all important files before we lost them. We need
+these binaries:
 
 ```shell
 nbsd-head5$ mkdir ~/crashes/nbsd-head5-try5
@@ -402,7 +403,7 @@ nbsd-head5$ gzip -dkv *.gz
 ```
 
 We need to first find Process addresses (`STRUCT LWP *`) to be able
-to switch GDB to proces of our interest. We can do that with this command:
+to switch GDB to process (PID) of our interest. We can do that with this command:
 ```shell
 Crash version 11.99.7, image version 11.99.7.
 System panicked: dump forced via kernel debugger
@@ -429,14 +430,15 @@ $ gdb ~/crashes/nbsd-head5-try5/netbsd.gdb
 (gdb) target kvm ~/crashes/nbsd-head5-try5/netbsd.0.core
 ```
 
-But you will se that we are in not interested PID - one that rebooted system.
+But you will see that we are in not interested in default PID - one that rebooted system.
 Here is poorly documented switch - we want to see this process:
 ```shell
 PID     LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
 2175   2175 3   0         0   ffff8400b349ec00                 dd biolock
 ```
 
-So in GDB run this command:
+So in GDB run this command we have to specify `STRUCT LWP *` address prefixed with `0x` as shown
+below:
 ```
 (gdb) kvm proc 0xffff8400b349ec00
 +kvm proc 0xffff8400b349ec00
@@ -463,7 +465,7 @@ So in GDB run this command:
 ```
 What you now see - is detailed stacktrace of `dd` command.
 
-Now do that for suspected process `login` that probably deadlocked on normal `exit(2)` (=`sys_exit` call):
+Now we can do  same for suspected process `login` that probably deadlocked on normal `exit(2)` (=`sys_exit` call):
 ```
 # lookup process prom crash | ps:
 PID     LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
@@ -533,10 +535,3 @@ __func__ = "exit1"
 ```
 
 Really good! And that's all...
-
-
-
-
-
-
-
