@@ -370,6 +370,170 @@ savecore: writing compressed core to /var/crash/netbsd.0.core.gz
 savecore: writing compressed kernel to /var/crash/netbsd.0.gz
 ```
 
+Now we should save all important files before we lost them. We need:
+- these binaries:
+
+```shell
+nbsd-head5$ mkdir ~/crashes/nbsd-head5-try5
+nbsd-head5$ cd ~/crashes/nbsd-head5-try5
+nbsd-head5$ doas mv -v /var/crash/*.gz .
+
+/var/crash/netbsd.0.core.gz -> ./netbsd.0.core.gz
+/var/crash/netbsd.0.gz -> ./netbsd.0.gz
+
+nbsd-head5$ cp -v /usr/src/sys/arch/amd64/compile/HP/netbsd.gdb.gz .
+
+/usr/src/sys/arch/amd64/compile/HP/netbsd.gdb.gz -> ./netbsd.gdb.gz
+
+nbsd-head5$ doas chmod +r *
+nbsd-head5$ ls -lhs
+ 50M -rw-r--r--  1 root     wheel   50M Jul 25 08:39 netbsd.0.core.gz
+896K -rw-r--r--  1 root     wheel  877K Jul 25 08:39 netbsd.0.gz
+ 76M -rwxr-xr-x  1 ansible  users   75M Jul 25 08:41 netbsd.gdb.gz
+nbsd-head5$ 
+```
+
+You also need matching kernel sources under `/usr/src/sys`
+
+Now uncompress all these files (because most tools don't understand
+gzipped files) - while keeping (-k) existing compressed files:
+```shell
+nbsd-head5$ gzip -dkv *.gz
+```
+
+We need to first find Process addresses (`STRUCT LWP *`) to be able
+to switch GDB to proces of our interest. We can do that with this command:
+```shell
+Crash version 11.99.7, image version 11.99.7.
+System panicked: dump forced via kernel debugger
+Backtrace from time of crash is available.
+
+PID     LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
+2175   2175 3   0         0   ffff8400b349ec00                 dd biolock
+2229   2229 3   1       180   ffff8400b6144400                 sh wait
+2270   2270 3   0       180   ffff8400b349e800                 sh wait
+1698   1698 3   2       180   ffff8400b349e000              getty ttyraw
+1599   1599 3   0       180   ffff8400b6a6e800              getty ttyraw
+2110   2110 3   1       180   ffff8400b65f0c00              login fstcnt
+2174   2174 3   1       180   ffff8400b65f0800              login wait
+...
+0         0 3   3       200   ffffffff81a8c180            swapper uvm
+```
+
+Now finally run GDB (but in proper directory) and invoke these commands:
+```shell
+$ cd /usr/src/sys/arch/amd64/compile/HP
+$ gdb ~/crashes/nbsd-head5-try5/netbsd.gdb
+
+(now real magic happens)
+(gdb) target kvm ~/crashes/nbsd-head5-try5/netbsd.0.core
+```
+
+But you will se that we are in not interested PID - one that rebooted system.
+Here is poorly documented switch - we want to see this process:
+```shell
+PID     LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
+2175   2175 3   0         0   ffff8400b349ec00                 dd biolock
+```
+
+So in GDB run this command:
+```
+(gdb) kvm proc 0xffff8400b349ec00
++kvm proc 0xffff8400b349ec00
+0xffffffff80e37943 in mi_switch (l=l@entry=0xffff8400b349ec00) at ../../../../kern/kern_synch.c:811
+811			prevlwp = cpu_switchto(l, newl, returning);
+(gdb) bt
++bt
+#0  0xffffffff80e37943 in mi_switch (l=l@entry=0xffff8400b349ec00) at ../../../../kern/kern_synch.c:811
+#1  0xffffffff80e34279 in sleepq_block (timo=timo@entry=0, catch_p=catch_p@entry=false, syncobj=syncobj@entry=0xffffffff81592aa0 <cv_syncobj>, nlocks=nlocks@entry=0) at ../../../../kern/kern_sleepq.c:392
+#2  0xffffffff80dec0e2 in cv_timedwait (cv=0xffff8400b4018550, mtx=0xffffffff81abf200 <bufcache_lock>, timo=0) at ../../../../kern/kern_condvar.c:226
+#3  0xffffffff80ecbb87 in bbusy (bp=bp@entry=0xffff8400b40184d0, intr=intr@entry=false, timo=timo@entry=0, interlock=interlock@entry=0x0) at ../../../../kern/vfs_bio.c:2206
+#4  0xffffffff80ecbcc5 in getblk (vp=vp@entry=0xffff8400b4b557c0, blkno=1405332, size=size@entry=2048, slpflag=slpflag@entry=0, slptimeo=slptimeo@entry=0) at ../../../../kern/vfs_bio.c:1219
+#5  0xffffffff80ecc03b in bio_doread (vp=vp@entry=0xffff8400b4b557c0, blkno=<optimized out>, size=size@entry=2048, async=async@entry=0) at ../../../../kern/vfs_bio.c:692
+#6  0xffffffff80ecc1dd in bread (vp=vp@entry=0xffff8400b4b557c0, blkno=<optimized out>, size=size@entry=2048, flags=flags@entry=0, bpp=bpp@entry=0xffffa20279634de8) at ../../../../kern/vfs_bio.c:754
+#7  0xffffffff80f08f62 in spec_read (v=<optimized out>) at ../../../../miscfs/specfs/spec_vnops.c:1171
+#8  0xffffffff80efa153 in VOP_READ (vp=vp@entry=0xffff8400b4b557c0, uio=uio@entry=0xffffa20279634f00, ioflag=ioflag@entry=0, cred=cred@entry=0xffff8400b7c3c7c0) at ../../../../kern/vnode_if.c:785
+#9  0xffffffff80ef0a2a in vn_read (fp=<optimized out>, offset=0xffff8400b35c3680, uio=0xffffa20279634f00, cred=0xffff8400b7c3c7c0, flags=<optimized out>) at ../../../../kern/vfs_vnops.c:675
+#10 0xffffffff80e8980b in dofileread (fd=fd@entry=3, fp=<optimized out>, buf=0x7cd0e0d83000, nbyte=1048576, offset=<optimized out>, flags=flags@entry=1, retval=retval@entry=0xffffa20279634fb0) at ../../../../kern/sys_generic.c:156
+#11 0xffffffff80e898cd in sys_read (l=<optimized out>, uap=0xffffa20279635000, retval=0xffffa20279634fb0) at ../../../../kern/sys_generic.c:121
+#12 0xffffffff805cd9bb in sy_call (sy=0xffffffff81a87be8 <sysent+72>, l=0xffff8400b349ec00, uap=0xffffa20279635000, rval=0xffffa20279634fb0) at ../../../../sys/syscallvar.h:65
+#13 sy_invoke (sy=0xffffffff81a87be8 <sysent+72>, l=0xffff8400b349ec00, uap=0xffffa20279635000, rval=0xffffa20279634fb0, code=3) at ../../../../sys/syscallvar.h:94
+#14 syscall (frame=0xffffa20279635000) at ../../../../arch/x86/x86/syscall.c:137
+#15 0xffffffff8021025d in handle_syscall ()
+```
+What you now see - is detailed stacktrace of `dd` command.
+
+Now do that for suspected process `login` that probably deadlocked on normal `exit(2)` (=`sys_exit` call):
+```
+# lookup process prom crash | ps:
+PID     LID S CPU     FLAGS       STRUCT LWP *               NAME WAIT
+...
+2110   2110 3   1       180   ffff8400b65f0c00              login fstcnt
+
+# and enter in GDB:
+(gdb) kvm proc 0xffff8400b65f0c00
++kvm proc 0xffff8400b65f0c00
+0xffffffff80e37943 in mi_switch (l=l@entry=0xffff8400b65f0c00) at ../../../../kern/kern_synch.c:811
+811			prevlwp = cpu_switchto(l, newl, returning);
+(gdb) bt
++bt
+#0  0xffffffff80e37943 in mi_switch (l=l@entry=0xffff8400b65f0c00) at ../../../../kern/kern_synch.c:811
+#1  0xffffffff80e34279 in sleepq_block (timo=timo@entry=0, catch_p=catch_p@entry=true, syncobj=syncobj@entry=0xffffffff81592aa0 <cv_syncobj>, nlocks=nlocks@entry=0) at ../../../../kern/kern_sleepq.c:392
+#2  0xffffffff80debef6 in cv_wait_sig (cv=cv@entry=0xffffffff81b9d540 <fstrans_count_cv>, mtx=mtx@entry=0xffffffff81abf480 <fstrans_lock>) at ../../../../kern/kern_condvar.c:203
+#3  0xffffffff80ee84e3 in fstrans_setstate (mp=mp@entry=0xffff8400b65fc000, new_state=new_state@entry=FSTRANS_SUSPENDING) at ../../../../kern/vfs_trans.c:722
+#4  0xffffffff80f05737 in genfs_suspendctl (mp=0xffff8400b65fc000, cmd=<optimized out>) at ../../../../miscfs/genfs/genfs_vfsops.c:82
+#5  0xffffffff80ede894 in VFS_SUSPENDCTL (mp=0xffff8400b65fc000, a=a@entry=1) at ../../../../kern/vfs_subr.c:1666
+#6  0xffffffff80ee8925 in vfs_suspend (mp=mp@entry=0xffff8400b65fc000, nowait=nowait@entry=0) at ../../../../kern/vfs_trans.c:784
+#7  0xffffffff80eea258 in vrevoke_suspend_next (lastmp=<optimized out>, thismp=0xffff8400b65fc000) at ../../../../kern/vfs_vnode.c:1248
+#8  0xffffffff80eecdf9 in vrevoke (vp=0xffff8400b5856840) at ../../../../kern/vfs_vnode.c:1272
+#9  0xffffffff80f05c77 in genfs_revoke (v=<optimized out>) at ../../../../miscfs/genfs/genfs_vnops.c:310
+#10 0xffffffff80efa6ff in VOP_REVOKE (vp=vp@entry=0xffff8400b5856840, flags=flags@entry=1) at ../../../../kern/vnode_if.c:1071
+#11 0xffffffff80e042c7 in exit1 (l=l@entry=0xffff8400b65f0c00, exitcode=<optimized out>, signo=signo@entry=0) at ../../../../kern/kern_exit.c:420
+#12 0xffffffff80e04766 in sys_exit (l=0xffff8400b65f0c00, uap=0xffffa202791e9000, retval=<optimized out>) at ../../../../kern/kern_exit.c:188
+#13 0xffffffff805cd9bb in sy_call (sy=0xffffffff81a87bb8 <sysent+24>, l=0xffff8400b65f0c00, uap=0xffffa202791e9000, rval=0xffffa202791e8fb0) at ../../../../sys/syscallvar.h:65
+#14 sy_invoke (sy=0xffffffff81a87bb8 <sysent+24>, l=0xffff8400b65f0c00, uap=0xffffa202791e9000, rval=0xffffa202791e8fb0, code=1) at ../../../../sys/syscallvar.h:94
+#15 syscall (frame=0xffffa202791e9000) at ../../../../arch/x86/x86/syscall.c:137
+#16 0xffffffff8021025d in handle_syscall ()
+```
+To get more details we can select specific frame and even list related source code!:
+```
+gdb) frame 11
++frame 11
+#11 0xffffffff80e042c7 in exit1 (l=l@entry=0xffff8400b65f0c00, exitcode=<optimized out>, signo=signo@entry=0) at ../../../../kern/kern_exit.c:420
+420					VOP_REVOKE(vprevoke, REVOKEALL);
+(gdb) l
++l
+415	
+416			if (vprevoke != NULL || vprele != NULL) {
+417				if (vprevoke != NULL) {
+418					/* Releases proc_lock. */
+419					proc_sessrele(sp);
+420					VOP_REVOKE(vprevoke, REVOKEALL);
+421				} else
+422					mutex_exit(&proc_lock);
+423				if (vprele != NULL)
+424					vrele(vprele);
+
+(gdb) info locals
++info locals
+vprele = 0xffff8400b5856840
+vprevoke = 0xffff8400b5856840
+sp = 0xffff8400b6378c80
+tp = <optimized out>
+p = 0xffff8400b6933740
+child = <optimized out>
+next_child = <optimized out>
+old_parent = <optimized out>
+new_parent = <optimized out>
+pgrp = 0xffff8400b65ccfc0
+ksi = {ksi_flags = 18446744071584691584, ksi_list = {tqe_next = 0xffffffff81593580 <__func__.4>, tqe_prev = 0xffffffff80e65c87 <ld_rbto_compare_key>}, ksi_info = {_signo = -2130408559, _code = -1, _errno = 0, _pad = 0, _reason = {_rt = {_pid = -1289693824, _uid = 4294935552, _value = {sival_int = 1750081536, sival_ptr = 0xffffa20268502000}}, _child = {_pid = -1289693824, _uid = 4294935552, _status = 1750081536, _utime = 4294943234, _stime = 2162181966}, _fault = {_addr = 0xffff8400b320d580, _trap = 1750081536, _trap2 = -24062, _trap3 = -2132785330}, _poll = {_band = -136336436570752, _fd = 1750081536}, _syscall = {_sysnum = -1289693824, _retval = {-31744, 1750081536}, _error = -24062, _args = {18446744071576766286, 18446607737327389696, 0, 18446640730238521184, 18446744071577168525, 707, 18446744071584691584, 0}}, _ptrace_state = {_pe_report_event = -1289693824, _option = {_pe_other_pid = -31744, _pe_lwp = -31744}}}}, ksi_lid = 1750081992}
+kq = {tqh_first = 0x0, tqh_last = 0xffffa202791e8ea0}
+wakeinit = <optimized out>
+__func__ = "exit1"
+```
+
+Really good! And that's all...
+
 
 
 
