@@ -70,7 +70,7 @@ cd /usr/src/sys/arch/amd64/conf
 
 # note I use HP name (my initials) for my kernel configuration:
 cp GENERIC HP
-vi HP # U uncomment all DEBUG options there: DEBUG, LOCKDEBUG, DIAGNOSTIC
+vi HP # I uncomment all DEBUG options there: DEBUG, LOCKDEBUG, DIAGNOSTIC
 config HP
 cd ../compile/HP
 make depend && make -j 1C
@@ -292,8 +292,6 @@ partition>P
  d:   8388608         0     unused      0     0        # (Cyl.      0 -   8322*)
  e:   8388544        64     4.2BSD      0     0     0  # (Cyl.      0*-   8322*)
 partition>a
-Filesystem type [unused]: 4.4BSD
-Invalid file system typename `4.4BSD'
 Filesystem type [unused]: 4.2BSD
 Start offset ('x' to start after partition 'x') [0c, 0s, 0M]: 64
 Partition size ('$' for all remaining) [0c, 0s, 0M]: 8388544
