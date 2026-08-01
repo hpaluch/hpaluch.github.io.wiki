@@ -6,6 +6,12 @@ NetBSD CURRENT is latest development branch of NetBSD.
 
 We will mostly follow: https://www.netbsd.org/docs/current/index.html
 
+Note: I currently use set of scripts to configure installed CURRENT
+for my needs and install few basic packages from sources (because there
+are generally no binary packages for CURRENT available). Please
+see https://github.com/hpaluch/netbsd-files/blob/master/README.current.md
+for instructions.
+
 # Starting with RELEASE
 
 It is standard practice that we will install first official stable release
