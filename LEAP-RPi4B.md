@@ -68,7 +68,11 @@ Notice `Accelerated: yes` and `Device: V3D` (other than `llvmpipe`).
 
 But there is a catch: this OpenGL acceleration has somehow limited memory:
 - so far I'm able to play video up to around 1280x720
-- but not fullscreen 1920x1080 - there will start "Allocation memory error" messages
+- but not fullscreen 1920x1080 - there will start following: error messages
+  ```
+  DRM_IOCTL_MODE_CREATE_DUMB failed: Cannot allocate memory
+  Failed to create scanout resource
+  ```
 - similar problem is for `glxgears` Mesa demo - when I enlarge Window too much it starts
   printing Allocation memory errors and flickers...
 - this problem is not yet resolved
