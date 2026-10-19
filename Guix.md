@@ -577,6 +577,12 @@ Listing installed services:
   sudo herd status
   ```
 
+To get runtime dependency graph - example for `tmux` package:
+```shell
+guix graph -t references tmux > tmux-ref.dot
+dot -Tsvg tmux-ref.dot > tmux-ref.svg
+```
+
 # Resources
 
 * Scheme tutorial: https://files.spritely.institute/papers/scheme-primer.html
