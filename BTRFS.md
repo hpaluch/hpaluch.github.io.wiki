@@ -301,7 +301,7 @@ First I have to ...
   gentoo-xfce# ssh-keygen -t ed25519
   ```
 - now paste content of `~/.ssh/id_ed25519.pub` to Target machine to `/root/.ssh/authorized_keys`
-- remember to revoke possible read/write permissions on Target: 
+- remember to revoke possible read/write permissions on Target:
   ```shell
   fed41-gnome# chmod go-rwx authorized_keys
   ```
@@ -335,7 +335,7 @@ Delete subvolume 256 (commit): '//xfce-snap'
 ```
 Source machine is again in clean state and no longer needed.
 
-Now we have to prepare filesystem on Target machine to 
+Now we have to prepare filesystem on Target machine to
 - create read-write subvolume `GEN2-XFCE` from read-only snapshot `xfce-snap`
 - delete read-only snapshot `xfce-snap`
 
@@ -366,3 +366,48 @@ Note that to boot such system under `/mnt/target/GEN2-XFCE` I have to:
   }
   ```
 
+# What is BTRFS doing?
+
+Often you find BTRFS being busy with something but haveing no clue what is happening.
+
+I found that BPF may help a bit:
+
+```shell
+$ bpftrace -l | grep btrfs # see all btrfs related hooks
+
+...
+
+$ /usr/share/bcc/tools/funccount -i 5 't:btrfs:*'  # watch all BTRFS related Tracepoints (t)
+
+Tracing 105 functions for "b't:btrfs:*'"... Hit Ctrl-C to end.
+
+FUNC                                    COUNT
+btrfs:btrfs_ordered_extent_put              5
+btrfs:btrfs_finish_ordered_extent       20615
+
+FUNC                                    COUNT
+btrfs:btrfs_set_extent_bit                  2
+btrfs:btrfs_work_sched                      2
+btrfs:btrfs_work_queued                     2
+btrfs:alloc_extent_state                    2
+btrfs:add_delayed_ref_head                  2
+btrfs:add_delayed_data_ref                  2
+btrfs:btrfs_ordered_extent_mark_finished        2
+btrfs:btrfs_ordered_extent_put             11
+btrfs:btrfs_tree_read_unlock               12
+btrfs:btrfs_tree_unlock                    12
+btrfs:btrfs_tree_lock                      12
+btrfs:btrfs_tree_read_lock                 14
+btrfs:btrfs_finish_ordered_extent       53165
+```
+
+Explanation: `t` means that we trace all "tracepoint" - tracepoint is official annotated BPF hook that is
+most realiable (it includes even description of all data that are passed to this tracepoint).
+
+Warning! I still don't know much what specific call does, but have at least some clue what is going...
+
+Another useful BPF command is:
+```shell
+/usr/share/bcc/tools/biotop 2  # running with 2s refresh
+```
+It shows top block I/O processes.
