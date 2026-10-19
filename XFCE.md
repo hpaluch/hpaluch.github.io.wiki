@@ -320,3 +320,17 @@ xfce4-panel-profiles-1.0.14_2:
 ```
 
 Reported here: https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=281484
+
+# Disable maximize on top edge
+
+Xfce has very annoying default setting - when you move your Window and touch
+any screen edge, it will maximize - I really hate it - I often need to make
+some window smaller (to see background tasks), but this make it impossible.
+
+Found answer on: https://forum.xfce.org/viewtopic.php?id=12114
+
+> Settings > Window Manager Tweaks > Accesibility tab > Automatically tile
+> windows when moving toward the screen edge
+
+Yup, it works! (Just I'm unable to understand how this feature help disabled users?)
+
