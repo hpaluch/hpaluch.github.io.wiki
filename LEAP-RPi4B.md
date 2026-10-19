@@ -88,3 +88,12 @@ MPV video player by default uses SW rendering. I use GPU acceleration on both `x
 - later line Saves video position on exit (so it will resume from that position when `mpv` is run
   again.
 
+# Tumbleweed notes
+
+When I used following image:
+- https://download.opensuse.org/ports/aarch64/tumbleweed/appliances/openSUSE-Tumbleweed-ARM-XFCE-raspberrypi.aarch64.raw.xz
+
+I had issue to find out root's password (unlike LEAP applicance there was no user setup on first boot).
+Found it on: https://en.opensuse.org/HCL:Raspberry_Pi2
+- it is login: `root`, password: `linux`
+
