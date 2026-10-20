@@ -583,6 +583,46 @@ guix graph -t references tmux > tmux-ref.dot
 dot -Tsvg tmux-ref.dot > tmux-ref.svg
 ```
 
+Official Guix channel starts with 2020 year (even latest ISO!)
+- if you look carefully, you will find that right after installation
+  the initial commit is `9edb3f6` which shows:
+  ```shell
+  $ git show --pretty=reference 9edb3f6 | head -1
+
+  9edb3f66fd8 (Merge branch 'master' into staging, 2020-05-26)
+  ```
+- when I grepped source I found this in `guix/channels.scm`:
+  ```scheme
+  (define %guix-channel-introduction
+    ;; Introduction of the official 'guix channel.  The chosen commit is the
+    ;; first one that introduces '.guix-authorizations' on the 'staging'
+    ;; branch that was eventually merged in 'master'.  Any branch starting
+    ;; before that commit cannot be merged or it will be rejected by 'guix pull'
+    ;; & co.
+    (make-channel-introduction
+     "9edb3f66fd807b096b48283debdcddccfea34bad"     ;2020-05-26
+     (openpgp-fingerprint                           ;mbakke
+      "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA")))
+  
+  (define %default-channel-url
+    ;; URL of the default 'guix' channel.
+    "https://git.guix.gnu.org/guix.git")
+  
+  (define %default-guix-channel
+    (channel
+     (name 'guix)
+     (branch "master")
+     (url %default-channel-url)
+     (introduction %guix-channel-introduction)))
+  ```
+- so if you are curious, why first `guix pull` is so slow (on old dual-core Opteron
+  it takes 90 minutes). It is because it has to process data from 2020 to this year.
+
+Missing option to skip packages without "substitutes" (binary packages = meaning that
+package must be build from its source). There is opposite option (--no-substitutes),
+but not what I want (skip updating packages that would build from sources). Related
+discussion is on: https://lists.nongnu.org/archive/html/guix-devel/2019-08/msg00024.html
+
 # Resources
 
 * Scheme tutorial: https://files.spritely.institute/papers/scheme-primer.html
