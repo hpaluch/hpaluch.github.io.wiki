@@ -195,6 +195,7 @@ VGA compatible controller [0300]: NVIDIA Corporation GT218 [GeForce 210] [10de:0
 
 ```shell
 guix pull       # fetch all updates
+source ~/.bash_profile # Important! Otherwise next command will see OLD content!
 guix package -u # update packages
 sudo -i guix system reconfigure /etc/config.scm # update system
 sudo reboot
@@ -570,6 +571,18 @@ Tricky situation: browser - no plain Firefox there, offered alternatives:
 # Tips
 
 Unsorted tips.
+
+Customize `vimrc`:
+- I wanted to add `set background=dark` to `vimrc`, but it was not easy, because
+  once I did it, Vim ignored its `defaults.vim` skipping all standard settings
+- with the help of https://unix.stackexchange.com/a/571514 I created following `~/.vimrc`:
+  ```
+  " see https://unix.stackexchange.com/a/571514
+  unlet! skip_defaults_vim
+  source $VIMRUNTIME/defaults.vim
+  set background=dark
+  ```
+- that works fine (main addition is last line with `set background=dark`)
 
 Listing installed services:
 - from: https://unix.stackexchange.com/a/626469
