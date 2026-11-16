@@ -196,6 +196,11 @@ VGA compatible controller [0300]: NVIDIA Corporation GT218 [GeForce 210] [10de:0
 ```shell
 guix pull       # fetch all updates
 source ~/.bash_profile # Important! Otherwise next command will see OLD content!
+guix package -n -u # dry-run
+# Tip: if there are reported some "packages to be build" you can exclude large
+# ones form buing build on upgrade using:
+  guix package --do-not-upgrade='(mullvadbrowser|.*-chromium)' -u
+
 guix package -u # update packages
 sudo -i guix system reconfigure /etc/config.scm # update system
 sudo reboot
