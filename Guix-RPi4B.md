@@ -5,6 +5,64 @@ documentation.
 
 > Status: work in progress
 
+# Trying Cross-build
+
+Here I have Guix System (SD) and using modified guide from
+https://lists.nongnu.org/archive/html/help-guix/2021-11/msg00006.html
+
+```shell
+sudo -i bash
+guix install dosfstools
+
+# NOTE: /dev/vdb is my SD card passed to LibVirt VM (x86_64)
+
+# NOTE: EFI partition MUST have filesystem with label "EFI"
+# and Root partition MUST have filesystem label "Guix"
+mkfs.vfat -F32 -n EFI /dev/vdb1
+mkfs.ext4 -L Guix /dev/vdb2
+mount /dev/vdb2 /mnt
+mkdir -p /mnt/boot/efi
+mount /dev/vdb1 /mnt/boot/efi
+guix system init --system=aarch64-linux /home/ansible/raspberry-pi-64.tmpl /mnt
+# above command will warn that Virtio drivers are missing in initrd (because my VM
+# uses virtio instead of SD card interface) to skip:
+guix system init --system=aarch64-linux --skip-checks /home/ansible/raspberry-pi-64.tmpl /mnt
+```
+But got error:
+```shell
+whhile setting up the child process: in phase exec:
+ executing `/gnu/store/b83lyndhycrn6z7d716qhp0c3zl4l8rc-guile-3.0.9/bin/guile': No such file or directory
+
+# cause:
+guix install file
+source ~/.bash_profile
+file /gnu/store/b83lyndhycrn6z7d716qhp0c3zl4l8rc-guile-3.0.9/bin/guile
+
+/gnu/store/b83lyndhycrn6z7d716qhp0c3zl4l8rc-guile-3.0.9/bin/guile: \
+  ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), \
+  dynamically linked, interpreter /gnu/store/0mcy4zq0dhdfawn7ffmf4pw31px47hmk-glibc-2.41/lib/ld-linux-aarch64.so.1,\
+  for GNU/Linux 3.7.0, stripped
+```
+So it tries to run ARM64 binary on `x86_64` - but it should be possible to work-around that using
+`binfmt_misc`
+
+Some hope - in `maintenance/hydra/data-guix-gnu-org.scm` - modified:
+```scheme
+            (service qemu-binfmt-service-type
+                     (qemu-binfmt-configuration
+                      (platforms
+                       (lookup-qemu-platforms
+                        "arm"
+                        "aarch64"
+                        ))))
+```
+Added to service list of my `/etc/config.scm`.
+
+# Using Native build
+
+> WARNING! It is prohibitively slow (taking even day...)...
+> My build did not finish yet at all...
+
 We need at least 3 steps:
 
 1. boot Host ARM64 Guix using KVM and software ARM64 (aarch64) emulation, because there
