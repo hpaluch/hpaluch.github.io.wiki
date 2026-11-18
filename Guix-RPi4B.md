@@ -3,9 +3,79 @@
 It is so far most challenging OS - because there is too little
 documentation.
 
-> Status: work in progress
+Yes, it can be done (output from `fastfetch`, package `fastfetch-minimal`):
+```
+ ..                             `.    pi@raspberrypi-guix
+ `--..```..`           `..```..--`    -------------------
+   .-:///-:::.       `-:::///:-.      OS: Guix System aarch64
+      ````.:::`     `:::.````         Host: Raspberry Pi 4 Model B Rev 1.5
+           -//:`    -::-              Kernel: Linux 7.3.4-gnu
+            ://:   -::-               Uptime: 1 hour, 31 mins
+            `///- .:::`               Packages: 63 (guix-system), 6 (guix-user), 13 (guix-home)
+             -+++-:::.                Shell: bash 5.2.37
+              :+/:::-                 Display (VG249Q3A): 1920x1080 in 24", 60 Hz [External]
+              `-....`                 Terminal: /dev/pts/5
+                                      CPU: BCM2711 (4) @ 1.80 GHz
+                                      GPU: Broadcom bcm2711-vc5 [Integrated]
+                                      Memory: 646.66 MiB / 7.60 GiB (8%)
+                                      Swap: Disabled
+                                      Disk (/): 5.37 GiB / 57.04 GiB (9%) - ext4
+                                      Local IP (eth0): 192.168.0.100/24
+                                      Locale: en_US.utf8
 
-# Trying Cross-build
+```
+
+# Trying Cross-build: image
+
+I decided to use "image" way (and later copy image to SD card) - so I don't need
+to access SD card device at build time.
+
+Using:
+```shell
+# use command below to find template file:
+
+guix locate raspberry-pi-64.tmpl
+
+# file raspberry-pi-64.tmpl is also in  guix sources, under gnu/system/examples folder:
+
+guix system image --system=aarch64-linux ~/raspberry-pi-64.tmpl
+
+# on success it will print path to RAW image
+```
+
+> WARNING!
+>
+> In above `image` mode there are unexpected filesystem labels (mismatch with .tmpl
+> * Template `EFI` is `GNU-ESP` in image
+> * Template `Guix` is `Guix_image` in image
+> Don't ask me, why? I don't know...
+
+Once image is ready, simply `dd` it to your SD card. Remember to also
+copy required firmware blobs from any other Linux Distro:
+
+- copied following files from `Fedora-Xfce-Disk-45-20261030.n.0.aarch64.raw` (mounted with
+  `losetup -P -f filename.raw`
+- in both cases source and target is 1st partition (FAT32 for EFI)
+
+Below is initial filelist:
+```
+cm2711-rpi-4-b.dtb
+bootcode.bin
+config.txt
+fixup4.dat
+overlays/ <= copy whole folder
+rpi-u-boot.bin
+start4.elf
+ubootefi.var
+```
+
+That should be enough to properly boot Guix from that SD card...
+
+
+# Trying Cross-build: mounted SD card
+
+Another way - writing to mounted SD card...
+- I decide to not use it (it requires root access, etc...)
 
 Here I have Guix System (SD) and using modified guide from
 https://lists.nongnu.org/archive/html/help-guix/2021-11/msg00006.html
@@ -58,6 +128,83 @@ Some hope - in `maintenance/hydra/data-guix-gnu-org.scm` - modified:
 ```
 Added to service list of my `/etc/config.scm`.
 
+# Native build on RPI 4.b
+
+I have installed openSUSE LEAP 16.0 and Guix on top of it.
+(Have to also copy damn `/usr/etc/services` to `/etc/services` to make it
+work).
+
+When I tried build with:
+```shell
+$ time guix system image ~/guix/guix/gnu/system/examples/raspberry-pi-64.tmpl
+```
+After 5 hours (!) I got error:
+```
+fakeroot, while creating message channels: Permission denied
+This may be due to a lack of SYSV IPC support.
+fakeroot: error while starting the `faked' daemon.
+kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
+Backtrace:
+           2 (primitive-load "/gnu/store/sg5iga6ik44249r67nz6zskc0l5…")
+In gnu/build/image.scm:
+    203:4  1 (make-vfat-image #<<partition> size: 41943040 offset: …> …)
+In guix/build/utils.scm:
+    834:6  0 (invoke "fakeroot" "mkdosfs" "-n" "GNU-ESP" "-C" "/gnu…" …)
+
+guix/build/utils.scm:834:6: In procedure invoke:
+ERROR:
+  1. &invoke-error:
+      program: "fakeroot"
+      arguments: ("mkdosfs" "-n" "GNU-ESP" "-C" "/gnu/store/44smlk9ks4b6qi3md2wvnmwp4q302dzf-partition.img" "-F" "16" "40960" "-S" "512")
+      exit-status: 1
+```
+And yes - it was SELinux (LEAP 16.0 uses SELinux by default and Guix has its policy):
+```shell
+sudo ausearch -m avc
+time->Tue Nov 17 13:08:35 2026
+type=AVC msg=audit(1794917315.929:258): avc:  denied  { create } for  pid=150357 comm="faked" ipc_key=2022872663  scontext=system_u:system_r:guix_daemon.guix_daemon_t:s0 tcontext=system_u:system_r:guix_daemon.guix_daemon_t:s0 tclass=msgq permissive=0
+```
+
+First step:
+- switch SELinux to permissive mode, so we can catch all violations (in enforce
+  mode we catch only 1st violation because affected program exists prematurely) use any of:
+  1. `enforcing=0` boot parameter
+  2. change `SELINUX=permissive` in `/etc/selinux/config` and reboot
+- note: you should NOT disable SELinux completely because it will perform relabel on next
+  reboot once it is enable (which usually takes really lot of time)...
+- now try build again - it should finally succeed...
+
+Got this even more weird error:
+```
+Copying files into the device: set_inode_xattr: No data available while reading attribute "security.selinux" of "tmp-root"
+populate_fs2: No data available while copying xattrs on root directory
+mke2fs: No data available while populating file system
+Backtrace:
+           2 (primitive-load "/gnu/store/qcn62nw4062kwcys4rff5cp5y6j…")
+In gnu/build/image.scm:
+    127:4  1 (make-ext-image #<<partition> size: guess offset: 0 fi…> …)
+In guix/build/utils.scm:
+    834:6  0 (invoke "fakeroot" "mke2fs" "-t" "ext4" "-d" "tmp-root" …)
+
+guix/build/utils.scm:834:6: In procedure invoke:
+ERROR:
+  1. &invoke-error:
+      program: "fakeroot"
+      arguments: ("mke2fs" "-t" "ext4" "-d" "tmp-root" "-L" "Guix_image" "-U" "38af4c98-f41e-5ce6-3933-d02438af4c98" "-E" "root_owner=0:0,lazy_itable_init=1,lazy_journal_init=1" "-O" "^metadata_csum,^64bit" "/gnu/store/gwlxda32z63nxjh58pvcccwhmcdb6d91-partition.img" "2954537k")
+      exit-status: 1
+      term-signal: #f
+      stop-signal: #f
+environment variable `PATH' set to `/gnu/store/41sjkk7a71994i3nc2zzj4qd4m32dim6-e2fsprogs-1.47.2/bin:/gnu/store/41sjkk7a71994i3nc2zzj4qd4m32dim6-e2fsprogs-1.47.2/sbin:/gnu/store/i2jhsa1knwmkaj9b5jl2yvr7ammzmbx4-fakeroot-1.38/bin'
+installing bootloader...
+```
+
+Solution:
+- first we need to install `audit2allow` using:
+  ```shell
+  zypper in policycoreutils-python-utils
+  ```
+
+
 # Using Native build
 
 > WARNING! It is prohibitively slow (taking even day...)...
@@ -109,7 +256,7 @@ Now run `virt-manager` and:
 - click on Forward
 - in Provide Existing Storage path
   - click on Browse...
-  - select pool `default` 
+  - select pool `default`
   - select our `guix-aarch64.qcow2` (click on Refresh icon if it is not there)
   - in Choose operating system find latest `Guix version` - or use Debian if there is no Guix
 - now you can use defaults and boot VM
@@ -209,7 +356,7 @@ root ALL=(ALL) ALL
   (packages %base-packages)
 
   (services
-   (cons* 
+   (cons*
                  ;; Uncomment the line below to add an SSH server.
                  (service openssh-service-type)
                  ;; Use the DHCP client service rather than NetworkManager.
@@ -250,7 +397,7 @@ TODO:
 Copying proprietary boot files to SD card:
 - I copied following files from `Fedora-Xfce-Disk-45-20261030.n.0.aarch64.raw` (mounted with
   `losetup -P -f filename.raw`
-- in both cases source and target is 1st partition (FAT32 for EFI)   
+- in both cases source and target is 1st partition (FAT32 for EFI)
 
 Below is initial filelist:
 ```
