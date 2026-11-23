@@ -254,6 +254,11 @@ $ guix system -V | head -1
 guix system (GNU Guix) 1.5.0-7.5ceffb6
 ```
 
+Related commit is: b90597b98d46767207a0e92a84fb39c344472b69
+- try: https://codeberg.org/guix/guix/commit/b90597b98d46767207a0e92a84fb39c344472b69 but there
+  is such rate-limit that it is unlikely that Codeberg will show you web page...
+
+
 If interested, some details (because GRUB passed key in temporary file `/etc/luks_script`) 
 are also there:
 * https://issues.guix.gnu.org/81173
