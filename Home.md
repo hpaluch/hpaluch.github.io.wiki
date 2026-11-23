@@ -54,7 +54,7 @@ Here shall be published my tips manuals and tutorials.
 * [[GDB]]
 * [[Wine]]
 * [[Systemd Homed]]
-* [[Guix]] [[Guix on LVM]] [[Guix RPi4B]]
+* [[Guix]] [[Guix on LVM]] [[Guix RPi4B]] [[Guix LUKS]]
 * [[NixOS on LVM]]
 * [[xHCI]]
 * [[QEMU ARM]]
