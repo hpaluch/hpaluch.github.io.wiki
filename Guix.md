@@ -23,6 +23,9 @@ It has several advantages:
   concurrent `guix install ...` commands)
 
 But there are also serious challenges:
+- non-free firwmare disabled. That's *serious* problem - I'm unable to use even Intel Iris GPU
+  with acceleration, because its firmware is closed-source. Even worse situation is on Raspberry
+  Pi, where Guix system will left you with bare EFI Framebuffer - even resolution switching is problem.
 - it is impossible to follow Linux filesystem standard that expects files in traditional locations
 - packages that depend on specific absolute paths (runtime loaded shared libraries, or expecting
   data in hardcoded location) need tweaks and fixes
@@ -640,6 +643,17 @@ Missing option to skip packages without "substitutes" (binary packages = meaning
 package must be build from its source). There is opposite option (--no-substitutes),
 but not what I want (skip updating packages that would build from sources). Related
 discussion is on: https://lists.nongnu.org/archive/html/guix-devel/2019-08/msg00024.html
+
+# Using non-open source firmware
+
+As already stated - Guix does not allow using binary-only firmware - which is
+nearly all consumer hardware including popular Raspberry Pi and even Intel
+GPUs...
+
+One example of refused request is on: https://issues.guix.gnu.org/35915
+
+Possible workaround (not yet tested) is on: https://felsoci.sk/blog/installing-proprietary-firmware-on-guix.html
+
 
 # Resources
 

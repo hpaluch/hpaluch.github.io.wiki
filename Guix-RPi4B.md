@@ -3,6 +3,13 @@
 It is so far most challenging OS - because there is too little
 documentation.
 
+> WARNING!
+>
+> Guix policy forbids use of non-free firmware (firmware without source code)
+> which is ANY firmware on Raspberry Pi So while Guix boots on such platform it
+> is realistically usable as (nearly) headless server only...
+
+
 Yes, it can be done (output from `fastfetch`, package `fastfetch-minimal`):
 ```
  ..                             `.    pi@raspberrypi-guix
