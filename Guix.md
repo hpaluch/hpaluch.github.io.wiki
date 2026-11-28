@@ -654,6 +654,87 @@ One example of refused request is on: https://issues.guix.gnu.org/35915
 
 Possible workaround (not yet tested) is on: https://felsoci.sk/blog/installing-proprietary-firmware-on-guix.html
 
+# Fatal errors
+
+Various people (including me when using `nonguix` repo) are now experiencing
+fatal doing enything related wth substitutes as shown on:
+
+* https://guix.zulipchat.com/#narrow/channel/564622-general/topic/guix.20upgrade.20TIME-ERROR.20from.20substitute/near/644155038
+* https://codeberg.org/guix/guix/issues/12864#issuecomment-28680835
+* https://codeberg.org/guix/guix/pulls/12866#issuecomment-28696747
+
+
+Error from: https://guix.zulipchat.com/#narrow/channel/564622-general/topic/guix.20upgrade.20TIME-ERROR.20from.20substitute/near/644155038
+```
+substitute: Backtrace:
+substitute: In guix/ui.scm:
+substitute:   2493:10 19 (run-guix-command _ . _)
+substitute: In ice-9/boot-9.scm:
+substitute:   1784:12 18 (with-exception-handler _ _ #:unwind? _ #:unwind-for-type _)
+substitute:   1784:12 17 (with-exception-handler _ _ #:unwind? _ #:unwind-for-type _)
+substitute: In guix/scripts/substitute.scm:
+substitute:    320:26 16 (_)
+substitute: In guix/substitutes.scm:
+substitute:    433:27 15 (lookup-narinfos/diverse _ _ #<procedure 713c92c53c40 at guix/scripts/substitute.scm:277:8 (obj)> #:open-connection _ #:make-progress-reporter _)
+substitute:    377:17 14 (lookup-narinfos "https://guix.bordeaux.inria.fr" ("/gnu/store/00hflfhfgd607zprn4d660x37za8kc96-ghc-witherable-0.5" "/gnu/store/00kv21z02zghpg3qr5zpcpzi7isk907n-semirings-0.7.tar.gz" "/gnu/store/00w24y8dvjlxqcswhjcd93lzq3ycnx1i-uvwasi-0.0.23-checkout" "/gnu/store/02bydpcsl6gy57lhrwg7kxx02cn6sxb2-ghc-strict-0.5.1" "/gnu/store/02zzdksc57hxvkhk6n7gappbfrcjwf9r-ghc-bifunctors-5.6.2" "/gnu/store/05q92sp0b5qm5g3i6gpzqds4is0kplc9-ghc-generically-0.1.1" "/gnu/store/06w7vigh0aa8g0zsw…" …) …)
+substitute: In guix/combinators.scm:
+substitute:     67:26 13 (fold2 #<procedure 713c92c53b20 at guix/substitutes.scm:377:23 (path cached missing)> _ _ _)
+substitute: In guix/substitutes.scm:
+substitute:     341:2 12 (_ "/gnu/store/02zzdksc57hxvkhk6n7gappbfrcjwf9r-ghc-bifunctors-5.6.2" () ("/gnu/store/02bydpcsl6gy57lhrwg7kxx02cn6sxb2-ghc-strict-0.5.1" "/gnu/store/00w24y8dvjlxqcswhjcd93lzq3ycnx1i-uvwasi-0.0.23-checkout" "/gnu/store/00kv21z02zghpg3qr5zpcpzi7isk907n-semirings-0.7.tar.gz" "/gnu/store/00hflfhfgd607zprn4d660x37za8kc96-ghc-witherable-0.5"))
+substitute: In ice-9/boot-9.scm:
+substitute:   1778:15 11 (with-exception-handler #<procedure 713c92c2d030 at ice-9/boot-9.scm:1882:7 (exn)> _ #:unwind? _ #:unwind-for-type _)
+substitute: In ice-9/ports.scm:
+substitute:    439:17 10 (call-with-input-file _ _ #:binary _ #:encoding _ #:guess-encoding _)
+substitute: In guix/substitutes.scm:
+substitute:    350:17  9 (_ _)
+substitute: In srfi/srfi-19.scm:
+substitute:     391:2  8 (time>? #<time type: time-monotonic nanosecond: 836685000 second: 1795785540> #<time type: time-utc nanosecond: 0 second: 1795531513>)
+substitute:     170:6  7 (time-compare-check _ _ time>?)
+substitute: In ice-9/boot-9.scm:
+substitute:   1705:22  6 (raise-exception _ #:continuable? _)
+substitute: In guix/ui.scm:
+substitute:   1040:18  5 (_ _)
+substitute: In ice-9/boot-9.scm:
+substitute:   1705:22  4 (raise-exception _ #:continuable? _)
+substitute:   1831:13  3 (_ #<&compound-exception components: (#<&error> #<&origin origin: time>?> #<&message message: "TIME-ERROR type ~A: ~S"> #<&irritants irritants: (incompatible-time-types (#<time type: time-monotonic nanosecond: 836685000 second: 1795785540> . #<time type: time-utc nanosecond: 0 second: 1795531513>))> #<&exception-with-kind-and-args kind: misc-error args: (time>? "TIME-ERROR type ~A: ~S" (incompatible-time-types (#<time type: time-monotonic nanosecond: 836685000 second: 1795785540…>)
+substitute:   1705:22  2 (raise-exception _ #:continuable? _)
+substitute: In guix/ui.scm:
+substitute:   1040:18  1 (_ _)
+substitute: In ice-9/boot-9.scm:
+substitute:   1705:22  0 (raise-exception _ #:continuable? _)
+substitute:
+substitute: ice-9/boot-9.scm:1705:22: In procedure raise-exception:
+substitute: In procedure time>?: TIME-ERROR type incompatible-time-types: (#<time type: time-monotonic nanosecond: 836685000 second: 1795785540> . #<time type: time-utc nanosecond: 0 second: 1795531513>)
+guix upgrade: error: `/gnu/store/c37zr9dprxb7i6clqhbmj2ha48q1hagw-guix-command substitute' died unexpectedly
+```
+
+Possible workaround for broken Guix System:
+
+- we need to get past commit: https://codeberg.org/guix/guix/commit/fd3fec4f38fcaf09b44d39bd8ff42611e7748b34
+- posted on https://codeberg.org/guix/guix/pulls/12866#issuecomment-28703854
+- use `--no-substitutes`:
+  ```shell
+  sudo -i guix pull --no-substitutes
+  sudo -i guix system reconfigure --no-substitutes  /etc/config.scm
+  sudo reboot
+  ```
+
+Another problem:
+```
+~$ sudo -i guix pull
+Updating channel 'nonguix' from Git repository at 'https://gitlab.com/nonguix/nonguix'...
+Updating channel 'guix' from Git repository at 'https://git.guix.gnu.org/guix.git'...
+indexing objects  92% ▕███████████████████████████████████████████████████████████████████████████████████████▉       ▏guix pull: error: Git error: missing delta bases
+```
+
+Solution adapted from google for `root` user:
+```shell
+sudo -i bash
+# must run directly as root to properly expand (~) and (*):
+rm -rf ~/.cache/guix/checkouts*
+guix pull
+exit 
+```
 
 # Resources
 
