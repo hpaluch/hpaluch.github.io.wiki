@@ -223,7 +223,10 @@ guix package --delete-generations # deletes just symlinks to generations
 guix gc # really removes orphaned packages from store
 
 # system cleanup:
-sudo -i guix system delete-generations  # again just symlinks
+sudo -i guix system list-generations # list all generations
+sudo -i guix system list-generations 1..10 # filter list to 1 to 10
+sudo -i guix system delete-generations 1..10  # delete only generations up to 10
+# (without argument delete-generations will delete everything but last active)
 guix gc # really removes orphaned packages from store
 
 # same for pull
