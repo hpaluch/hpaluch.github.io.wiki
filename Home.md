@@ -20,7 +20,7 @@ Here shall be published my tips manuals and tutorials.
 * [[AlmaLinux8]] [[AlmaLinux9]] [[AlmaLinuxHardenedWP]] [[Firewalld in Azure]] - hardening Alma Linux 9 for
   WordPress
 * [[AppArmor]]
-* [[Arch Linux]] [[Arch Linux NVIDIA GT218]]
+* [[Arch Linux]] [[Arch Linux NVIDIA GT218]] [[Arch Linux LUKS]]
 * [[Audit]]
 * [[BPF]]
 * [[Clonezilla]]
