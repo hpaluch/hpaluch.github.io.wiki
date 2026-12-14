@@ -182,3 +182,34 @@ $ /lib64/ld-linux-x86-64.so.2 --help | grep supported
   x86-64-v2 (supported, searched)
 ```
 
+# Issues
+
+## Issues: USB-C provides only USB 2 speed
+
+While encountering terrible transfer speeds from one USB disk to another ...
+
+... I have found (with `lsusb -t`) that its USB C port supports only USB 2
+(480Mbit/s) speeds, while it should support USB 3 (5 Gbit/s) speeds. I have no
+explanation, why it happens.
+
+Below is merged list of USB ports - always attached SanDisk USB Stick (USB 3
+compatible):
+
+```
+$ lsusb -t # added annotations
+
+/:  Bus 001.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/1p, 480M
+/:  Bus 002.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/1p, 20000M/x2
+/:  Bus 003.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/12p, 480M # <= root hub announces 480M only
+    |__ Port 001: Dev 004, If 0, Class=Mass Storage, Driver=usb-storage, 480M # <= right USB A port (USB 2)
+    |__ Port 002: Dev 003, If 0, Class=Mass Storage, Driver=usb-storage, 480M # <= USB-C port
+    |__ Port 008: Dev 002, If 0, Class=Video, Driver=uvcvideo, 480M
+    |__ Port 008: Dev 002, If 1, Class=Video, Driver=uvcvideo, 480M
+/:  Bus 004.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/4p, 10000M
+    |__ Port 001: Dev 002, If 0, Class=Mass Storage, Driver=usb-storage, 5000M # <= left USB A port (true USB 3)
+```
+
+In other words - the only USB 3 port is "left A" connector (rectangle on left
+side of notebook).  While USB-C (rounded rectangle on left side) provides USB 2
+speed only.
+
