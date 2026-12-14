@@ -33,6 +33,8 @@ on 60% (which is very good)...
 # I have 32GB RAM - and reducing dirty buffers to around 512MB:
 sysctl -w vm.dirty_background_ratio=2
 sysctl -w vm.dirty_ratio=4
+# more tests:
+cryptsetup --perf-same_cpu_crypt refresh luks-4tb
 ```
 
 Always use 4K sectors to avoid read/write amplification (default is 512 bytes), for example:
