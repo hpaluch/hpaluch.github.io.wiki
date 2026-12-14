@@ -20,6 +20,11 @@ Note: in setup - only local HDD OS are shown (not USB HDD), however
 when you use F12 for boot menu you will normally see also bootable OS
 from USB HDD.
 
+> Note: EFI has one tricky behaviour - that when you want to boot from
+> *removable* drive you must use bootloader pathname `EFI/BOOT/BOOTX64.EFI`.
+> Any other pathname is ignored by UEFI as long as such disk is removable and
+> will not show such OS in boot menu.
+
 Note: notebook has fan, however BIOS is by default in "Ultra Quiet mode" so it
 is very quiet (even more quiet than [[Cubi]]).
 
