@@ -54,7 +54,13 @@ ENTER (confirm "3")
 ENTER (confirm 1st free sector)
 ENTER (use all available space)
 
-p # print:
+# Now very important - to make systemd to find LUKS root part automatically we must
+# change its type !!!
+t # toggle ID
+ENTER # partition #3
+23 # change to "Linux root (x86-64)" - special type for SYSTEMD!
+
+now press 'p' to print:
 
 Disklabel type: gpt
 Disk identifier: 0E125755-30BA-40A5-8F15-748E71F3199E
@@ -62,7 +68,7 @@ Disk identifier: 0E125755-30BA-40A5-8F15-748E71F3199E
 Device       Start      End  Sectors  Size Type
 /dev/vda1     2048     4095     2048    1M BIOS boot
 /dev/vda2     4096  2101247  2097152    1G EFI System
-/dev/vda3  2101248 67106815 65005568   31G Linux filesystem
+/dev/vda3  2101248 67106815 65005568   31G Linux root (x86-64)
 
 v # verfiy - no errors should be there
 w # write partition table will also quit fdisk
@@ -182,6 +188,21 @@ Undocumented: I needed to specify LUKS UUID to boot succesfully:
   GRUB_ENABLE_CRYPTODISK=y
   ```
 
+> WARNING!
+>
+> Normally `rd.luks.uuid=...` should not be needed thanks to Root partition type
+> that tells systemd where find root (or LUKS).
+>
+> But there is another problem when it is removed: grub insists of passing `root=FSUUID`
+> and sd-encrypt behaves chaotically - waiting for root filesystem being available
+> which can't happened until LUKS is open - so it fail. So we have 2 options - both bad:
+>
+> 1. remove `rd.luks.uuid=...` but also remove any `root=...` from generated `/boot/grub/grub.cfg`
+>    which is annoying
+> 2. keep `rd.luks.uuid=...` which will be processed before `root=...` so it will work properly...
+>
+> Yes that's ridiculous but that happened to me...
+
 ```
 # and also genereate grub config!
 grub-mkconfig -o /boot/grub/grub.cfg
@@ -221,7 +242,14 @@ WARNING! You will need to enter FDE password 2 times (until I found correct para
 1. for GRUB
 2. for kernel LUKS
 
-TODO: I need to find out proper hooks in sd-encrypt to utilize grub's `/etc/luks_script`
+> TODO: I need to find out proper hooks in sd-encrypt to utilize grub's `/etc/luks_script`
+> I know that something like this (used by Guix) in `/boot/grub/grub.cfg` should work:
+> 
+> - original line: `initrd  /@root/boot/initramfs-linux.img`
+> - modified line: `initrd newc:/etc/luks_script:(proc)/luks_script /@root/boot/initramfs-linux.img`
+>
+> with `rd.luks.key=/etc/luks_script` boot arg - but somehow it does not work...
+
 
 Note: network will not work, yet you need to login as `root` on local console and run:
 ```shell
