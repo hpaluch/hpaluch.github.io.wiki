@@ -23,7 +23,7 @@ Find your disk:
 $ lsblk -d -o+model
 
 NAME  MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS           MODEL
-loop0   7:0    0    1G  1 loop /run/archiso/airootfs 
+loop0   7:0    0    1G  1 loop /run/archiso/airootfs
 sr0    11:0    1  1.2G  1 rom  /run/archiso/bootmnt  QEMU DVD-ROM
 vda   254:0    0   32G  0 disk
 ```
@@ -168,7 +168,20 @@ pacman -S --needed qemu-guest-agent
 
 Now tricky stuff - configure ramdisk and grub:
 - from https://wiki.archlinux.org/title/Dm-crypt/System_configuration#Unlocking_in_early_userspace
-- changed 
+- changed
+
+
+Now extract LUKS partition UID and setup proper crypttab entry:
+```shell
+# extract LUKS partition UUID
+uuid=$( lsblk -f -Q 'FSTYPE == "crypto_LUKS"' -n | awk '{print $4}' )
+echo $uuid
+  # => eaafec16-e164-45b5-8b27-cf925507f15e
+echo "root UUID=$uuid none x-initrd.attach" >> /etc/crypttab
+cat /etc/crypttab
+  ...
+  root UUID=eaafec16-e164-45b5-8b27-cf925507f15e none x-initrd.attach
+```
 
 And:
 ```shell
@@ -176,48 +189,26 @@ mkinitcpio -P
 grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=arch /dev/vda
 ```
 
-Undocumented: I needed to specify LUKS UUID to boot succesfully:
-- find your LUKS partition UUID:
-  ```shell
-  $  lsblk -f | grep LUKS
-    `-vda3        crypto_LUKS 2                            eaafec16-e164-45b5-8b27-cf925507f15e  
-  ```
+Required changes to GRUB:
 - now add to `/etc/default/grub`:
   ```shell
-  GRUB_CMDLINE_LINUX_DEFAULT="rd.luks.uuid=eaafec16-e164-45b5-8b27-cf925507f15e"
   GRUB_ENABLE_CRYPTODISK=y
   ```
+- And standard:
+  ```
+  # and also genereate grub config!
+  grub-mkconfig -o /boot/grub/grub.cfg
+  ```
 
-> WARNING!
->
-> Normally `rd.luks.uuid=...` should not be needed thanks to Root partition type
-> that tells systemd where find root (or LUKS).
->
-> But there is another problem when it is removed: grub insists of passing `root=FSUUID`
-> and sd-encrypt behaves chaotically - waiting for root filesystem being available
-> which can't happened until LUKS is open - so it fail. So we have 2 options - both bad:
->
-> 1. remove `rd.luks.uuid=...` but also remove any `root=...` from generated `/boot/grub/grub.cfg`
->    which is annoying
-> 2. keep `rd.luks.uuid=...` which will be processed before `root=...` so it will work properly...
->
-> Yes that's ridiculous but that happened to me...
-
-```
-# and also genereate grub config!
-grub-mkconfig -o /boot/grub/grub.cfg
-```
-
-Now configure network 
+Now configure network
 - choices are on: https://wiki.archlinux.org/title/Network_configuration
 - I selected: https://wiki.archlinux.org/title/Dhcpcd
   ```shell
-  pacman -S --needed dhcpcd 
+  pacman -S --needed dhcpcd
   ```
 
 Finalize settings
 - from: https://wiki.archlinux.org/title/Installation_guide
-
 
 ```shell
 # set password for root
@@ -265,3 +256,7 @@ You can log remotely via SSH as non-privileged user (`ansible` in my example).
 Use `su -` to become root (requires root's password). You can later install
 `sudo` or `doas` or whatever wrapper you like.
 
+# Resources
+
+* official guide (using 2nd key for open): https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system#Avoiding_having_to_enter_the_passphrase_twice
+* my post: https://bbs.archlinux.org/viewtopic.php?pid=2316535#p2316535 (reply prefers using 2nd key)
