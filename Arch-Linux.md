@@ -572,6 +572,46 @@ You can fix it by overriding this line to:
 Tip: under regular terminal just using `lynx -display_charset utf-8` should work (xfce4-terminal
 uses UTF-8 as default).
 
+# Non-root ZFS
+
+How to use ZFS on Arch Linux on non-root (ZFS used elsewhere - not on  `/boot` or `/`) - I need
+ZFS just for external disks and one secondary disk mounted later on boot.
+
+Official guide:
+- https://wiki.archlinux.org/title/ZFS
+
+Using unofficial binary repository:
+
+- Warning! You should use `linux-lts` as your main kernel, because latest kernels are often
+  incompatible with ZFS!
+
+```shell
+# run all commands as root:
+
+pacman-key --recv-keys 3A9917BF0DED5C13F69AC68FABEC0A1208037BE9
+pacman-key --finger 3A9917BF0DED5C13F69AC68FABEC0A1208037BE9
+pacman-key --lsign-key 3A9917BF0DED5C13F69AC68FABEC0A1208037BE9
+
+echo 'Server = https://github.com/archzfs/archzfs/releases/download/experimental' > /etc/pacman.d/archzfs_mirrorlist
+echo '3A9917BF0DED5C13F69AC68FABEC0A1208037BE9:4:' > /usr/share/pacman/keyrings/archzfs-trusted
+echo -e '[archzfs]\nInclude = /etc/pacman.d/archzfs_mirrorlist' >> /etc/pacman.conf
+
+pacman -Sy
+```
+
+
+# Root ZFS
+
+TODO
+
+Needed following resources:
+* creating custom ISO with ZFS support (utils + kernel module):
+  - https://wiki.archlinux.org/title/Archiso#ArchZFS_example
+  - https://wiki.archlinux.org/title/Install_Arch_Linux_on_ZFS#Create_a_custom_ISO
+* booting custom ISO and installing
+  - https://wiki.archlinux.org/title/Install_Arch_Linux_on_ZFS
+
+
 # Resources
 
 * Infrastructure
