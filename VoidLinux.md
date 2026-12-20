@@ -113,6 +113,18 @@ uri_default = "qemu:///system"
 > I was hit by it because I used nested LibVirt - so Void VM was already on network 192.168.122.0/24 and
 > suddenly found that nested VM is unable to access DNS or Internet at all.
 
+# Support lvm-thin
+
+I have installed Void on same disk as Proxmox VE that uses lvm-thin, but Void
+does not preload required module causing initramfs init to fail and drop to
+prompt (you can continue boot anyway by typing "exit" twice...)
+
+To fix it, add to `/etc/dracut.conf`
+```
+force_drivers+=" dm-thin-pool "
+```
+
+And run `dracut -f` to regenerate initramfs
 
 # Resources
 
