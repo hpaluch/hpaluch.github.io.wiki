@@ -56,7 +56,7 @@ Here shall be published my tips manuals and tutorials.
 * [[Systemd Homed]]
 * [[Guix]] [[Guix on LVM]] [[Guix RPi4B]] [[Guix LUKS]]
 * [[LUKS]]
-* [[NixOS on LVM]]
+* [[NixOS]] [[NixOS on LVM]]
 * [[xHCI]]
 * [[QEMU ARM]]
 
